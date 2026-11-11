@@ -154,3 +154,4 @@ export const StatusBadge = ({ status, className = '' }) => {
       );
   }
 };
+
