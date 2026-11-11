@@ -4,19 +4,20 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Power, MapPin, Clock, CheckCircle2, ChevronRight, Activity, 
   AlertCircle, Wifi, QrCode, Camera, UploadCloud, X, Wallet, TrendingUp,
-  Map, Fingerprint, Award, Star
+  Fingerprint, Award, Star, ShieldCheck, Briefcase
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import './WorkerPortal.css';
+import { BentoGrid, BentoTile, StatTile, StatusBadge, Button, DataTable } from './bento';
+import './bento/Bento.css';
 
-const WorkerPortal = ({ requests, onUpdate, currentUser }) => {
-  const [activeTab, setActiveTab] = useState('attendance');
+const WorkerPortal = ({ requests = [], onUpdate, currentUser }) => {
+  const [activeTab, setActiveTab] = useState('attendance'); // 'attendance' | 'jobs' | 'rankings' | 'earnings'
   const [isClockedIn, setIsClockedIn] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [shiftStart, setShiftStart] = useState(null);
   
-  // New State for Photo Proof
+  // State for Photo Proof
   const [showProofUpload, setShowProofUpload] = useState(false);
   const [proofFile, setProofFile] = useState(null);
   const fileInputRef = useRef(null);
@@ -29,7 +30,7 @@ const WorkerPortal = ({ requests, onUpdate, currentUser }) => {
   const WS_URL = `ws://localhost:8000/ws/location/${workerIdentifier}/`;
   const { sendMessage } = useWebSocket(WS_URL, {
     onOpen: () => console.log('GPS WebSocket connected'),
-    shouldReconnect: (closeEvent) => true,
+    shouldReconnect: () => true,
   });
 
   // Watch GPS Position when clocked in
@@ -62,7 +63,7 @@ const WorkerPortal = ({ requests, onUpdate, currentUser }) => {
         setIsVerifying(false);
         setIsClockedIn(true);
         setShiftStart(new Date());
-      }, 2500);
+      }, 1500);
     }
   };
 
@@ -71,7 +72,7 @@ const WorkerPortal = ({ requests, onUpdate, currentUser }) => {
       alert("Please Clock In before accepting assignments.");
       return;
     }
-    onUpdate(id, 'In Progress');
+    if (onUpdate) onUpdate(id, 'In Progress');
     setActiveTab('attendance'); 
   };
 
@@ -80,17 +81,19 @@ const WorkerPortal = ({ requests, onUpdate, currentUser }) => {
   };
 
   const handleFinalizeCompletion = (id) => {
-    onUpdate(id, 'Resolved');
+    if (onUpdate) onUpdate(id, 'Resolved');
     setShowProofUpload(false);
     setProofFile(null);
     
-    // Trigger Gamification Confetti
-    confetti({
-      particleCount: 150,
-      spread: 70,
-      origin: { y: 0.6 },
-      colors: ['#10b981', '#3b82f6', '#f59e0b']
-    });
+    try {
+      confetti({
+        particleCount: 100,
+        spread: 60,
+        origin: { y: 0.6 }
+      });
+    } catch (e) {
+      // Confetti fallback
+    }
   };
 
   useEffect(() => {
@@ -107,271 +110,351 @@ const WorkerPortal = ({ requests, onUpdate, currentUser }) => {
     return `${h}:${m}:${s}`;
   };
 
-  const cardVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.4 } }
-  };
-
   return (
-    <div className="worker-portal-container">
-      <header className="terminal-header">
-        <div className="t-header-top">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: '100%', maxWidth: '1440px', margin: '0 auto' }}>
+      
+      {/* Field Terminal Header */}
+      <div 
+        style={{ 
+          display: 'flex', 
+          justifyContent: 'space-between', 
+          alignItems: 'center', 
+          flexWrap: 'wrap', 
+          gap: '12px',
+          padding: '16px 20px',
+          background: 'var(--surface-solid)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: 'var(--radius-lg)'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ padding: '8px', borderRadius: 'var(--radius-md)', background: 'var(--canvas-bg)', border: '1px solid var(--border-control)' }}>
+            <Briefcase size={24} />
+          </div>
           <div>
-            <h1>Field Terminal</h1>
-            <div className="network-status">
-               <Wifi size={12} className="pulse-wifi" />
-               <span>Altsan Secure Sync: Active</span>
+            <h1 style={{ fontSize: '20px', fontWeight: '800', margin: 0 }}>Staff Operations Terminal</h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-muted)' }}>
+              <Wifi size={12} />
+              <span>Altsan Geofence Sync: {isClockedIn ? 'Active (Site Verified)' : 'Standby'}</span>
             </div>
           </div>
-          <div className="t-clock-display">
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ fontFamily: 'monospace', fontSize: '16px', fontWeight: '700', padding: '6px 14px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-control)', background: 'var(--canvas-bg)' }}>
             {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
           </div>
         </div>
-        
-        <div className="t-nav-tabs">
-          <button className={`t-tab ${activeTab === 'attendance' ? 'active' : ''}`} onClick={() => setActiveTab('attendance')}>
-            Dashboard
-          </button>
-          <button className={`t-tab ${activeTab === 'jobs' ? 'active' : ''}`} onClick={() => setActiveTab('jobs')}>
-            Job Board
-            {availableJobs.length > 0 && <span className="job-badge">{availableJobs.length}</span>}
-          </button>
-          <button className={`t-tab ${activeTab === 'rankings' ? 'active' : ''}`} onClick={() => setActiveTab('rankings')}>
-            Rankings
-          </button>
-          <button className={`t-tab ${activeTab === 'earnings' ? 'active' : ''}`} onClick={() => setActiveTab('earnings')}>
-            Shift & Payout
-          </button>
-        </div>
-      </header>
+      </div>
 
-      <main className="terminal-main">
-        <AnimatePresence mode="wait">
-          {activeTab === 'attendance' && (
-            <motion.div key="attendance" initial="hidden" animate="visible" exit={{ opacity: 0, y: -20 }} variants={cardVariants} className="t-pane">
-              
-              <div className="clock-section">
-                <div className="clock-status-ring">
-                  <motion.button 
-                    whileTap={!isVerifying ? { scale: 0.95 } : {}}
-                    className={`power-btn ${isClockedIn ? 'on' : 'off'} ${isVerifying ? 'verifying' : ''}`}
-                    onClick={handleClockToggle}
-                    disabled={isVerifying}
-                  >
-                    {isVerifying ? <Fingerprint size={48} className="scanning-icon" /> : <Power size={48} />}
-                  </motion.button>
+      {/* Tabs */}
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        {[
+          { id: 'attendance', label: 'Shift & Mission' },
+          { id: 'jobs', label: `Available Jobs (${availableJobs.length})` },
+          { id: 'rankings', label: 'Leaderboard & Rating' },
+          { id: 'earnings', label: 'Payout Summary' }
+        ].map(tab => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              style={{
+                padding: '8px 16px',
+                borderRadius: 'var(--radius-pill)',
+                border: isActive ? '1px solid var(--border-control)' : '1px solid transparent',
+                background: isActive ? 'var(--surface-solid)' : 'transparent',
+                color: 'var(--text-primary)',
+                fontWeight: isActive ? '700' : '500',
+                fontSize: '14px',
+                cursor: 'pointer',
+                minHeight: '40px'
+              }}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ── TAB 1: ATTENDANCE & CURRENT MISSION ── */}
+      {activeTab === 'attendance' && (
+        <BentoGrid>
+          {/* Clock In / Out Bento Tile (6x2 Glass) */}
+          <BentoTile size="6x2" variant="glass" ariaLabel="Geofence Clock Core">
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', textAlign: 'center', gap: '16px' }}>
+              <button
+                onClick={handleClockToggle}
+                disabled={isVerifying}
+                style={{
+                  width: '96px',
+                  height: '96px',
+                  borderRadius: '50%',
+                  background: isClockedIn ? 'var(--surface-solid)' : 'var(--canvas-bg)',
+                  border: '3px solid var(--border-control)',
+                  color: 'var(--text-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: isVerifying ? 'wait' : 'pointer',
+                  boxShadow: 'var(--shadow-elevation)',
+                  transition: 'transform 0.15s ease'
+                }}
+                title={isClockedIn ? 'Tap to Clock Out' : 'Tap to Clock In'}
+              >
+                {isVerifying ? <Fingerprint size={42} /> : <Power size={42} />}
+              </button>
+
+              <div>
+                <h3 style={{ fontSize: '18px', fontWeight: '800', margin: '0 0 4px' }}>
+                  {isVerifying ? 'VERIFYING GEOFENCE...' : isClockedIn ? 'ACTIVE ON SHIFT' : 'STANDBY (NOT CLOCKED IN)'}
+                </h3>
+                <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>
+                  {isVerifying ? 'Confirming GPS coordinate inside society geofence...' :
+                   isClockedIn ? `Elapsed Shift: ${getShiftDuration()}` :
+                   'Tap power button above to punch in.'}
+                </p>
+              </div>
+            </div>
+          </BentoTile>
+
+          {/* Shift Stats (6x2) */}
+          <BentoTile size="6x2" variant="solid" ariaLabel="Today's Shift Status">
+            <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h3 style={{ fontSize: '16px', fontWeight: '700', margin: 0 }}>Shift Status Summary</h3>
+                <StatusBadge status={isClockedIn ? 'present' : 'unfilled'} />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', margin: '14px 0' }}>
+                <div style={{ padding: '12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)', background: 'var(--canvas-bg)' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Assigned Site</div>
+                  <strong style={{ fontSize: '14px' }}>Palm Heights Gate A</strong>
                 </div>
-                <div className="clock-status-text">
-                  <h2 style={{ color: isVerifying ? '#3b82f6' : isClockedIn ? '#10B981' : '#6B7280' }}>
-                    {isVerifying ? 'VERIFYING GPS...' : isClockedIn ? 'SYSTEM ACTIVE' : 'SYSTEM STANDBY'}
-                  </h2>
-                  <p>
-                    {isVerifying ? 'Locating device in geofence...' : 
-                     isClockedIn ? `Shift Duration: ${getShiftDuration()}` : 
-                     'Tap the core to clock in.'}
-                  </p>
+                <div style={{ padding: '12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)', background: 'var(--canvas-bg)' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Shift Duration</div>
+                  <strong style={{ fontSize: '14px' }}>{getShiftDuration()}</strong>
                 </div>
               </div>
 
-              <div className="current-mission">
-                <div className="mission-header">
-                  <Activity size={18} className="mission-icon" />
-                  <h3>Current Mission</h3>
-                </div>
-                
-                {activeAssignment ? (
-                  <div className="mission-card">
-                    <div className="m-card-top">
-                      <span className="m-id">ID: {activeAssignment.id}</span>
-                      <span className="m-status pulse">{activeAssignment.status}</span>
-                    </div>
-                    <div className="m-details">
-                      <h4>{activeAssignment.service}</h4>
-                      <p className="m-loc"><MapPin size={14} /> {activeAssignment.location}</p>
-                      <div className="m-issue">
-                        <AlertCircle size={14} />
-                        <p>{activeAssignment.issue}</p>
-                      </div>
-                    </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--text-muted)' }}>
+                <ShieldCheck size={14} />
+                <span>GPS telemetry streaming to supervisor console</span>
+              </div>
+            </div>
+          </BentoTile>
 
-                    {!showProofUpload ? (
-                      <div className="mission-actions">
-                        <button className="m-scan-btn">
-                          <QrCode size={18} /> Scan Location
-                        </button>
-                        <button className="m-complete-btn" onClick={handleInitiateCompletion}>
-                          <CheckCircle2 size={18} /> Complete Job
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="proof-upload-section">
-                        <h4>Photo Proof Required</h4>
-                        <p>Please upload a photo of the completed work before finalizing.</p>
-                        
-                        <div className={`proof-dropzone ${proofFile ? 'has-file' : ''}`} onClick={() => fileInputRef.current?.click()}>
-                           <input 
-                              type="file" accept="image/*" className="hidden-file-input" ref={fileInputRef}
-                              onChange={(e) => { if (e.target.files[0]) setProofFile(e.target.files[0]); }}
-                           />
-                           {proofFile ? (
-                             <div className="proof-file">
-                                <Camera size={20} className="text-emerald" />
-                                <span>{proofFile.name}</span>
-                                <X size={16} onClick={(e) => { e.stopPropagation(); setProofFile(null); }} className="close-icon" />
-                             </div>
-                           ) : (
-                             <div className="proof-prompt">
-                                <UploadCloud size={24} /> Tap to Capture / Upload Photo
-                             </div>
-                           )}
-                        </div>
-                        
-                        <div className="proof-actions">
-                          <button className="m-scan-btn" onClick={() => setShowProofUpload(false)}>Cancel</button>
-                          <button 
-                            className="m-complete-btn" 
-                            disabled={!proofFile}
-                            onClick={() => handleFinalizeCompletion(activeAssignment.id)}
-                            style={{ opacity: !proofFile ? 0.5 : 1 }}
-                          >
-                            Finalize & Submit
-                          </button>
-                        </div>
-                      </div>
-                    )}
+          {/* Current Mission (12x2 Solid Surface) */}
+          <BentoTile size="12x2" variant="solid" ariaLabel="Current Assigned Task">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: '700', margin: 0 }}>Current Active Assignment</h3>
+              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Dispatched by Society Supervisor</span>
+            </div>
+
+            {activeAssignment ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
+                  <div>
+                    <span style={{ fontSize: '11px', fontWeight: '700', padding: '3px 8px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-subtle)', background: 'var(--canvas-bg)' }}>
+                      #{activeAssignment.id}
+                    </span>
+                    <h4 style={{ fontSize: '18px', fontWeight: '700', margin: '6px 0 4px' }}>{activeAssignment.service}</h4>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--text-muted)' }}>
+                      <MapPin size={14} /> <span>{activeAssignment.location}</span>
+                    </div>
+                  </div>
+
+                  <StatusBadge status="late" />
+                </div>
+
+                <div style={{ padding: '12px 16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)', background: 'var(--canvas-bg)', fontSize: '13px' }}>
+                  <AlertCircle size={14} style={{ display: 'inline', marginRight: '6px' }} />
+                  <span>{activeAssignment.issue || 'Standard facility maintenance task.'}</span>
+                </div>
+
+                {!showProofUpload ? (
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
+                    <Button variant="secondary" icon={QrCode}>Scan Location QR</Button>
+                    <Button variant="primary" icon={CheckCircle2} onClick={handleInitiateCompletion}>Complete Job</Button>
                   </div>
                 ) : (
-                  <div className="empty-mission">
-                    <CheckCircle2 size={32} style={{ opacity: 0.3 }} />
-                    <p>No active missions.</p>
-                    {isClockedIn && (
-                      <button className="t-text-btn" onClick={() => setActiveTab('jobs')}>
-                        Check Job Board <ChevronRight size={16} />
-                      </button>
-                    )}
+                  <div style={{ padding: '16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-control)', background: 'var(--canvas-bg)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <strong style={{ fontSize: '14px' }}>Photo Evidence Sign-off</strong>
+                    <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: 0 }}>
+                      Take or upload a photo of the completed site work before closing this assignment.
+                    </p>
+
+                    <div 
+                      onClick={() => fileInputRef.current?.click()}
+                      style={{
+                        padding: '20px',
+                        borderRadius: 'var(--radius-md)',
+                        border: '2px dashed var(--border-control)',
+                        textAlign: 'center',
+                        cursor: 'pointer',
+                        background: 'var(--surface-solid)'
+                      }}
+                    >
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        style={{ display: 'none' }} 
+                        ref={fileInputRef}
+                        onChange={(e) => { if (e.target.files[0]) setProofFile(e.target.files[0]); }}
+                      />
+                      {proofFile ? (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                          <Camera size={20} />
+                          <span style={{ fontSize: '13px', fontWeight: '600' }}>{proofFile.name}</span>
+                          <X size={16} onClick={(e) => { e.stopPropagation(); setProofFile(null); }} style={{ cursor: 'pointer' }} />
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--text-muted)' }}>
+                          <UploadCloud size={24} />
+                          <span>Tap to take or choose photo proof</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                      <Button variant="secondary" onClick={() => setShowProofUpload(false)}>Cancel</Button>
+                      <Button 
+                        variant="primary" 
+                        disabled={!proofFile} 
+                        onClick={() => handleFinalizeCompletion(activeAssignment.id)}
+                      >
+                        Submit & Complete
+                      </Button>
+                    </div>
                   </div>
                 )}
               </div>
-            </motion.div>
-          )}
-
-          {activeTab === 'jobs' && (
-            <motion.div key="jobs" initial="hidden" animate="visible" exit={{ opacity: 0, y: -20 }} className="t-pane jobs-grid">
-              {availableJobs.length === 0 ? (
-                <div className="empty-mission" style={{ marginTop: '40px' }}>
-                  <p>No open jobs available on the network.</p>
-                </div>
-              ) : (
-                availableJobs.map((job, idx) => (
-                  <motion.div key={job.id} variants={cardVariants} initial="hidden" animate="visible" transition={{ delay: idx * 0.1 }} className="dispatch-ticket">
-                    <div className="ticket-edge" />
-                    <div className="ticket-content">
-                      <div className="t-meta">
-                        <span className="t-id">{job.id}</span>
-                        <span className="t-time"><Clock size={12}/> {job.time}</span>
-                      </div>
-                      <h3>{job.service}</h3>
-                      <p className="t-loc"><MapPin size={14} /> {job.location}</p>
-                      <button className="t-accept-btn" onClick={() => handleAcceptJob(job.id)}>
-                        Accept Mission
-                      </button>
-                    </div>
-                  </motion.div>
-                ))
-              )}
-            </motion.div>
-          )}
-
-          {activeTab === 'earnings' && (
-            <motion.div key="earnings" initial="hidden" animate="visible" exit={{ opacity: 0, y: -20 }} className="t-pane">
-               <div className="earnings-summary">
-                  <div className="e-card main">
-                     <Wallet size={24} className="e-icon" />
-                     <span className="balance-label">Available Balance</span>
-                     <h2>₹48,550.00</h2>
-                  </div>
-                  <div className="e-card side">
-                     <TrendingUp size={20} className="e-icon text-emerald" />
-                     <span>Jobs Done</span>
-                     <h3>12</h3>
-                  </div>
-               </div>
-
-               <div className="shift-history">
-                  <div className="mission-header">
-                     <Clock size={18} className="mission-icon" />
-                     <h3>Recent Shifts</h3>
-                  </div>
-                  
-                  {[
-                     { day: 'Today', hours: '6.5 hrs', earned: '₹1,300.00', status: 'Pending' },
-                     { day: 'Yesterday', hours: '8.0 hrs', earned: '₹1,600.00', status: 'Paid' },
-                     { day: 'Mon, Oct 12', hours: '7.2 hrs', earned: '₹1,440.00', status: 'Paid' }
-                  ].map((shift, idx) => (
-                     <div key={idx} className="shift-row">
-                        <div className="s-left">
-                           <strong>{shift.day}</strong>
-                           <span>{shift.hours} logged</span>
-                        </div>
-                        <div className="s-right">
-                           <strong>{shift.earned}</strong>
-                           <span className={`s-status ${shift.status.toLowerCase()}`}>{shift.status}</span>
-                        </div>
-                     </div>
-                  ))}
-               </div>
-            </motion.div>
-          )}
-
-          {activeTab === 'rankings' && (
-            <motion.div key="rankings" initial="hidden" animate="visible" exit={{ opacity: 0, y: -20 }} className="t-pane">
-              <div className="rankings-hero">
-                <div className="rank-badge gold glow-gold">
-                  <Award size={40} />
-                </div>
-                <h2>Elite Technician</h2>
-                <p>Top 5% of network responders</p>
-                
-                <div className="xp-bar-container">
-                  <div className="xp-labels">
-                    <span>Rank: Silver</span>
-                    <span>1,250 / 2,000 XP to Gold</span>
-                  </div>
-                  <div className="xp-track">
-                    <div className="xp-fill" style={{ width: '62%' }}></div>
-                  </div>
-                </div>
+            ) : (
+              <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
+                <CheckCircle2 size={36} style={{ margin: '0 auto 12px', opacity: 0.5 }} />
+                <p style={{ fontSize: '15px', fontWeight: '600' }}>No active assignments</p>
+                <p style={{ fontSize: '13px' }}>You are clocked in and ready. Check the Job Board to claim an open task.</p>
+                <Button variant="secondary" size="sm" onClick={() => setActiveTab('jobs')}>View Job Board</Button>
               </div>
+            )}
+          </BentoTile>
+        </BentoGrid>
+      )}
 
-              <div className="leaderboard-section">
-                <div className="mission-header">
-                  <Star size={18} className="mission-icon text-orange" />
-                  <h3>Weekly Leaderboard</h3>
-                </div>
-                <div className="leaderboard-list">
-                  {[
-                    { rank: 1, name: 'Marcus D.', jobs: 42, score: '9,450', isMe: false },
-                    { rank: 2, name: 'Sarah M.', jobs: 38, score: '8,120', isMe: false },
-                    { rank: 3, name: 'You', jobs: 35, score: '7,800', isMe: true },
-                    { rank: 4, name: 'David K.', jobs: 31, score: '6,900', isMe: false },
-                  ].map((user) => (
-                    <div key={user.rank} className={`lb-row ${user.isMe ? 'lb-me' : ''}`}>
-                      <div className="lb-left">
-                        <div className={`lb-rank rank-${user.rank}`}>{user.rank}</div>
-                        <strong>{user.name}</strong>
-                      </div>
-                      <div className="lb-right">
-                        <span className="lb-jobs">{user.jobs} jobs</span>
-                        <span className="lb-score">{user.score} XP</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+      {/* ── TAB 2: JOBS BOARD ── */}
+      {activeTab === 'jobs' && (
+        <BentoGrid>
+          {availableJobs.length === 0 ? (
+            <BentoTile size="12x2" variant="solid" ariaLabel="Empty Job Board">
+              <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
+                <Briefcase size={36} style={{ margin: '0 auto 12px', opacity: 0.5 }} />
+                <p style={{ fontSize: '15px', fontWeight: '600' }}>No open jobs available</p>
+                <p style={{ fontSize: '13px' }}>All currently posted tasks have been claimed or fulfilled.</p>
               </div>
-            </motion.div>
+            </BentoTile>
+          ) : (
+            availableJobs.map(job => (
+              <BentoTile key={job.id} size="4x2" variant="solid" ariaLabel={`Job #${job.id}`}>
+                <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between' }}>
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+                      <span style={{ fontSize: '11px', fontWeight: '700', padding: '3px 8px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-subtle)', background: 'var(--canvas-bg)' }}>
+                        #{job.id}
+                      </span>
+                      <StatusBadge status="unfilled" />
+                    </div>
+
+                    <h4 style={{ fontSize: '16px', fontWeight: '700', margin: '4px 0' }}>{job.service}</h4>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-muted)' }}>
+                      <MapPin size={12} /> <span>{job.location}</span>
+                    </div>
+                  </div>
+
+                  <div style={{ paddingTop: '12px', borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '12px', fontWeight: '700' }}>{job.cost || '₹250'}</span>
+                    <Button variant="primary" size="sm" onClick={() => handleAcceptJob(job.id)}>
+                      Claim Job
+                    </Button>
+                  </div>
+                </div>
+              </BentoTile>
+            ))
           )}
-        </AnimatePresence>
-      </main>
+        </BentoGrid>
+      )}
+
+      {/* ── TAB 3: RANKINGS & RATING ── */}
+      {activeTab === 'rankings' && (
+        <BentoGrid>
+          <StatTile
+            size="4x1"
+            title="Operational Rating"
+            value="4.9 / 5.0"
+            caption="Based on 42 resident reviews"
+            icon={Star}
+          />
+          <StatTile
+            size="4x1"
+            title="Jobs Completed"
+            value="38"
+            caption="This month"
+            icon={Award}
+          />
+          <StatTile
+            size="4x1"
+            title="SLA Compliance"
+            value="98.2%"
+            caption="On-time completion rate"
+            icon={CheckCircle2}
+          />
+
+          <BentoTile size="12x2" variant="solid" ariaLabel="Monthly Quality Leaderboard">
+            <h3 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '14px' }}>Society Staff Leaderboard</h3>
+            <DataTable
+              headers={['Rank', 'Staff Member', 'Role', 'Tasks Fulfilled', 'Rating']}
+              rows={[
+                [<strong>#1</strong>, <span>Ramesh Patil</span>, <span>Plumbing & Mechanical</span>, <span>42</span>, <span>⭐ 4.95</span>],
+                [<strong>#2</strong>, <span>Sunil Kumar</span>, <span>Electrical & HVAC</span>, <span>38</span>, <span>⭐ 4.90</span>],
+                [<strong>#3</strong>, <span>Amit Shinde</span>, <span>Housekeeping Lead</span>, <span>35</span>, <span>⭐ 4.88</span>]
+              ]}
+            />
+          </BentoTile>
+        </BentoGrid>
+      )}
+
+      {/* ── TAB 4: EARNINGS & PAYOUT ── */}
+      {activeTab === 'earnings' && (
+        <BentoGrid>
+          <StatTile
+            size="6x1"
+            title="Accrued Payout (Current Period)"
+            value="₹48,550.00"
+            caption="Direct bank transfer on the 1st of next month"
+            icon={Wallet}
+          />
+          <StatTile
+            size="6x1"
+            title="Total Shift Hours"
+            value="164.5 hrs"
+            caption="Bi-weekly audited shift log"
+            icon={Clock}
+          />
+
+          <BentoTile size="12x2" variant="solid" ariaLabel="Disbursement History">
+            <h3 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '14px' }}>Recent Task Disbursements</h3>
+            <DataTable
+              headers={['Date', 'Task Reference', 'Site / Society', 'Disbursement', 'Status']}
+              rows={[
+                [<span>11 Nov 2026</span>, <span>#99 - Generator Check</span>, <span>Tower B</span>, <span>₹450.00</span>, <StatusBadge status="present" />],
+                [<span>10 Nov 2026</span>, <span>#98 - Clubhouse Leak</span>, <span>Wing A</span>, <span>₹350.00</span>, <StatusBadge status="present" />],
+                [<span>09 Nov 2026</span>, <span>#97 - Lift Inspection</span>, <span>Main Lobby</span>, <span>₹500.00</span>, <StatusBadge status="present" />]
+              ]}
+            />
+          </BentoTile>
+        </BentoGrid>
+      )}
+
     </div>
   );
 };
