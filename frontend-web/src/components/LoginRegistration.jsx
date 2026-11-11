@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, ArrowRight, ScanFace } from 'lucide-react';
+import { CheckCircle2, ScanFace, Building2 } from 'lucide-react';
 import { authApi, userApi } from '../utils/api';
 import { getLoginErrorMessage } from '../utils/errorMessages';
 import altsanLogo from '../assets/altsan-logo.png';
-import './Auth.css';
+import '../tokens/tokens.css';
+import './bento/Bento.css';
 
 const LoginRegistration = ({ onLoginSuccess }) => {
   const [isLogin, setIsLogin] = useState(true);
@@ -27,8 +28,8 @@ const LoginRegistration = ({ onLoginSuccess }) => {
     try {
       if (isLogin) {
         setIsScanning(true);
-        // Simulate biometric scan for 2 seconds
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        // Biometric scan simulation
+        await new Promise(resolve => setTimeout(resolve, 800));
         setIsScanning(false);
         
         // Step 1: Authenticate and get JWT tokens
@@ -50,7 +51,6 @@ const LoginRegistration = ({ onLoginSuccess }) => {
             role: serverRole
           });
         } catch (profileErr) {
-          // Fallback to form-selected role if /user/me/ fails
           console.warn("Could not fetch profile, using default:", profileErr);
           onLoginSuccess({
             username: formData.username,
@@ -69,7 +69,6 @@ const LoginRegistration = ({ onLoginSuccess }) => {
           
           setIsRegisterSuccess(true);
           
-          // After showing success animation, auto-login
           setTimeout(async () => {
             try {
               const loginRes = await authApi.login({
@@ -87,12 +86,12 @@ const LoginRegistration = ({ onLoginSuccess }) => {
               });
             } catch (autoLoginErr) {
               setIsRegisterSuccess(false);
-              setIsLogin(true); // Switch to login form
-              setError('Account created! Please sign in.');
+              setIsLogin(true);
+              setError('Account created! Please sign in with your credentials.');
             }
-          }, 2000);
+          }, 1500);
         } catch (regErr) {
-          const errMsg = regErr.response?.data?.error || 'Registration failed. Please try again.';
+          const errMsg = regErr.response?.data?.error || 'Registration failed. Please check your details and try again.';
           setError(errMsg);
         }
       }
@@ -107,34 +106,62 @@ const LoginRegistration = ({ onLoginSuccess }) => {
   };
 
   return (
-    <div className="auth-container">
+    <div 
+      style={{
+        minHeight: '100dvh',
+        width: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '24px',
+        boxSizing: 'border-box',
+        background: 'var(--bento-bg-gradient)',
+        backgroundAttachment: 'fixed',
+        color: 'var(--bento-text-primary)',
+        fontFamily: 'var(--bento-font-sans)',
+        position: 'relative'
+      }}
+    >
       {/* Biometric Scanning Overlay */}
       <AnimatePresence>
         {isScanning && (
           <motion.div 
-            className="registration-overlay"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(33, 37, 41, 0.85)',
+              backdropFilter: 'blur(12px)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 2000
+            }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-             <div className="biometric-scanner">
-               <ScanFace size={64} className="text-blue" />
-               <div className="scanner-laser"></div>
-             </div>
-             <motion.h2 
-               initial={{ y: 10, opacity: 0 }} 
-               animate={{ y: 0, opacity: 1 }} 
-               transition={{ delay: 0.2 }}
-             >
-               Verifying Identity
-             </motion.h2>
-             <motion.p
-               initial={{ y: 10, opacity: 0 }} 
-               animate={{ y: 0, opacity: 1 }} 
-               transition={{ delay: 0.3 }}
-             >
-               Please look at the screen...
-             </motion.p>
+            <div 
+              style={{
+                width: '80px',
+                height: '80px',
+                borderRadius: '20px',
+                background: 'var(--bento-surface-solid)',
+                border: '1.5px solid var(--bento-border-control)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: '20px'
+              }}
+            >
+              <ScanFace size={48} style={{ color: 'var(--bento-cream)' }} />
+            </div>
+            <h2 style={{ fontFamily: 'var(--bento-font-display)', fontSize: '22px', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--bento-cream)' }}>
+              Verifying Security Identity
+            </h2>
+            <p style={{ color: 'var(--bento-text-muted)', fontSize: '14px', margin: 0 }}>
+              Checking cryptographic session...
+            </p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -143,184 +170,208 @@ const LoginRegistration = ({ onLoginSuccess }) => {
       <AnimatePresence>
         {isRegisterSuccess && (
           <motion.div 
-            className="registration-overlay"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(33, 37, 41, 0.9)',
+              backdropFilter: 'blur(12px)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 2000
+            }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-             <div className="check-circle scale-in-anim">
-               <CheckCircle2 size={40} strokeWidth={3} />
-             </div>
-             <motion.h2 
-               initial={{ y: 10, opacity: 0 }} 
-               animate={{ y: 0, opacity: 1 }} 
-               transition={{ delay: 0.2 }}
-             >
-               Account Created!
-             </motion.h2>
-             <motion.p
-               initial={{ y: 10, opacity: 0 }} 
-               animate={{ y: 0, opacity: 1 }} 
-               transition={{ delay: 0.3 }}
-             >
-               Logging you into your new dashboard...
-             </motion.p>
+            <div 
+              style={{
+                width: '72px',
+                height: '72px',
+                borderRadius: '50%',
+                background: 'var(--bento-surface-solid)',
+                border: '2px solid var(--bento-cream)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--bento-cream)',
+                marginBottom: '18px'
+              }}
+            >
+              <CheckCircle2 size={40} strokeWidth={2.5} />
+            </div>
+            <h2 style={{ fontFamily: 'var(--bento-font-display)', fontSize: '24px', fontWeight: 800, color: 'var(--bento-cream)' }}>
+              Account Created Successfully
+            </h2>
+            <p style={{ color: 'var(--bento-text-muted)', fontSize: '14px' }}>
+              Redirecting you to your active society dashboard...
+            </p>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div className="auth-glass-pane">
-        <div className="auth-header">
-          <div className="auth-logo-wrap">
-            <img src={altsanLogo} alt="Altsan Logo" className="auth-logo-img" />
+      {/* Centered Bento Glass Card */}
+      <div 
+        style={{
+          width: '100%',
+          maxWidth: '440px',
+          background: 'var(--bento-surface-stat)',
+          border: '1px solid var(--bento-border-glass)',
+          borderRadius: '24px',
+          padding: '36px 32px',
+          boxShadow: 'var(--bento-shadow-lg)',
+          boxSizing: 'border-box',
+          position: 'relative'
+        }}
+      >
+        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+          <div 
+            style={{
+              width: '64px',
+              height: '64px',
+              borderRadius: '16px',
+              background: 'var(--bento-surface-solid)',
+              border: '1.5px solid var(--bento-border-control)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 16px'
+            }}
+          >
+            <img src={altsanLogo} alt="Altsan Logo" style={{ height: '42px', width: 'auto', objectFit: 'contain' }} />
           </div>
-          <h1>{isLogin ? 'Welcome Back' : 'Create Account'}</h1>
-          <p className="auth-subtitle">
+          <h1 style={{ fontFamily: 'var(--bento-font-display)', fontSize: '26px', fontWeight: 800, margin: '0 0 6px 0', letterSpacing: '-0.5px' }}>
+            {isLogin ? 'Welcome Back' : 'Create Account'}
+          </h1>
+          <p style={{ fontSize: '14px', color: 'var(--bento-text-muted)', margin: 0 }}>
             {isLogin 
-              ? 'Enter your credentials to manage your society.' 
+              ? 'Enter your credentials to manage your society operations.' 
               : 'Register your details to access the facility network.'}
           </p>
         </div>
 
-        <form className="auth-form" onSubmit={handleSubmit}>
+        {error && (
+          <div 
+            role="alert" 
+            style={{
+              padding: '12px 14px',
+              borderRadius: 'var(--bento-radius-control)',
+              background: 'var(--bento-destructive-bg)',
+              border: '1.5px solid var(--bento-destructive-border)',
+              color: 'var(--bento-destructive-text)',
+              fontSize: '13px',
+              fontWeight: 600,
+              marginBottom: '18px',
+              lineHeight: 1.4
+            }}
+          >
+            {error}
+          </div>
+        )}
 
-          {isLogin && import.meta.env.DEV && (
-            <div className="demo-accounts-pill-box">
-              <span className="demo-label">1-Tap Demo Quick Select:</span>
-              <div className="demo-pills">
-                <button 
-                  type="button" 
-                  className="demo-pill" 
-                  onClick={() => { setFormData({ ...formData, username: 'admin', password: 'password123' }); setError(''); }}
-                >
-                  👑 Director
-                </button>
-                <button 
-                  type="button" 
-                  className="demo-pill" 
-                  onClick={() => { setFormData({ ...formData, username: 'chairman1', password: 'password123' }); setError(''); }}
-                >
-                  🏢 Chairman
-                </button>
-                <button 
-                  type="button" 
-                  className="demo-pill" 
-                  onClick={() => { setFormData({ ...formData, username: 'supervisor1', password: 'password123' }); setError(''); }}
-                >
-                  👷 Supervisor
-                </button>
-                <button 
-                  type="button" 
-                  className="demo-pill" 
-                  onClick={() => { setFormData({ ...formData, username: 'member1', password: 'password123' }); setError(''); }}
-                >
-                  🏠 Member
-                </button>
-                <button 
-                  type="button" 
-                  className="demo-pill" 
-                  onClick={() => { setFormData({ ...formData, username: 'worker1', password: 'password123' }); setError(''); }}
-                >
-                  ⚡ Worker
-                </button>
-              </div>
-            </div>
-          )}
-
-          {error && (
-            <div style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', padding: '12px 16px', borderRadius: '12px', fontSize: '14px', fontWeight: '600', marginBottom: '8px' }}>
-              {error}
-            </div>
-          )}
-
-          <div className="input-group">
-            <label>Username</label>
-            <input 
-              type="text" 
-              placeholder="e.g. sarah_murphy" 
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column' }}>
+          
+          <div className="bento-form-group">
+            <label htmlFor="auth-username" className="bento-label">
+              <span>Username or Identifier <span aria-hidden="true">*</span></span>
+            </label>
+            <input
+              id="auth-username"
+              type="text"
               required
               value={formData.username}
-              onChange={(e) => setFormData({...formData, username: e.target.value})}
+              onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+              placeholder="e.g. 9876543210 or your_username"
+              className="bento-input"
+              autoComplete="username"
             />
           </div>
 
-          <AnimatePresence mode="wait">
-            {!isLogin && (
-              <motion.div 
-                key="email-field"
-                className="input-group"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                style={{ overflow: 'hidden' }}
-              >
-                <label>Email Address</label>
-                <input 
-                  type="email" 
-                  placeholder="sarah@example.com" 
-                  required
-                  value={formData.email}
-                  onChange={(e) => setFormData({...formData, email: e.target.value})}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {!isLogin && (
+            <div className="bento-form-group">
+              <label htmlFor="auth-email" className="bento-label">
+                <span>Email Address <span aria-hidden="true">*</span></span>
+              </label>
+              <input
+                id="auth-email"
+                type="email"
+                required
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                placeholder="name@society.com"
+                className="bento-input"
+                autoComplete="email"
+              />
+            </div>
+          )}
 
-          <div className="input-group">
-            <label>Password</label>
-            <input 
-              type="password" 
-              placeholder="••••••••" 
+          <div className="bento-form-group">
+            <label htmlFor="auth-password" className="bento-label">
+              <span>Password <span aria-hidden="true">*</span></span>
+            </label>
+            <input
+              id="auth-password"
+              type="password"
               required
               value={formData.password}
-              onChange={(e) => setFormData({...formData, password: e.target.value})}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              placeholder="••••••••••••"
+              className="bento-input"
+              autoComplete={isLogin ? 'current-password' : 'new-password'}
             />
           </div>
 
-          <AnimatePresence mode="wait">
-            {!isLogin && (
-              <motion.div 
-                key="role-field"
-                className="input-group"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                style={{ overflow: 'hidden' }}
+          {!isLogin && (
+            <div className="bento-form-group">
+              <label htmlFor="auth-role" className="bento-label">
+                <span>Account Role</span>
+              </label>
+              <select
+                id="auth-role"
+                value={formData.role}
+                onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                className="bento-input"
               >
-                <label>Account Type</label>
-                <select 
-                  value={formData.role}
-                  onChange={(e) => setFormData({...formData, role: e.target.value})}
-                >
-                  <option value="MEMBER">Resident / Facility Member</option>
-                  <option value="CHAIRMAN">Chairman / Manager</option>
-                  <option value="WORKER">Service Provider / Worker</option>
-                  <option value="DIRECTOR">Executive Director</option>
-                </select>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                <option value="MEMBER">Resident / Member</option>
+                <option value="SUPERVISOR">Facility Supervisor</option>
+                <option value="CHAIRMAN">Society Chairman</option>
+                <option value="DIRECTOR">Operations Director</option>
+                <option value="WORKER">Facility Worker</option>
+              </select>
+            </div>
+          )}
 
-          <button type="submit" className="btn-auth-submit" disabled={loading}>
-            {loading ? (
-               <div className="spinner"></div> 
-            ) : (
-               <>
-                 {isLogin ? 'Sign In Securely' : 'Complete Registration'}
-                 <ArrowRight size={18} style={{ marginLeft: '8px' }} />
-               </>
-            )}
+          <button
+            type="submit"
+            disabled={loading}
+            className="bento-btn bento-btn-primary"
+            style={{ width: '100%', marginTop: '8px' }}
+          >
+            {loading ? 'Authenticating...' : (isLogin ? 'Sign In' : 'Complete Registration')}
           </button>
         </form>
 
-        <div className="auth-footer">
-          <p>
-            {isLogin ? "Don't have an account?" : "Already have an account?"}
-            <button type="button" className="btn-toggle" onClick={() => { setIsLogin(!isLogin); setError(''); }}>
-              {isLogin ? 'Register Now' : 'Sign In'}
-            </button>
-          </p>
+        <div style={{ marginTop: '24px', textAlign: 'center', fontSize: '14px', color: 'var(--bento-text-muted)' }}>
+          <span>{isLogin ? "Don't have an account?" : "Already registered?"}</span>
+          <button
+            type="button"
+            onClick={() => { setIsLogin(!isLogin); setError(''); }}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--bento-text-primary)',
+              fontWeight: 700,
+              marginLeft: '8px',
+              cursor: 'pointer',
+              fontSize: '14px',
+              textDecoration: 'underline'
+            }}
+          >
+            {isLogin ? 'Register Now' : 'Sign In Instead'}
+          </button>
         </div>
+
       </div>
     </div>
   );
