@@ -147,4 +147,27 @@ export const societyApi = {
   updateSettings: (societyId, data) => api.put(`society-settings/${societyId}/`, data),
 };
 
+export const rosterApi = {
+  getDaily: () => api.get('roster/daily/'),
+  getShifts: () => api.get('roster/shifts/'),
+  getPosts: () => api.get('roster/posts/'),
+  getReplacements: () => api.get('roster/replacements/'),
+  createShift: (data) => api.post('roster/shifts/', data),
+};
+
+export const attendanceApi = {
+  getAll: () => api.get('attendance/'),
+  clockIn: (data) => api.post('attendance/clock-in/', data),
+  clockOut: (data) => api.post('attendance/clock-out/', data),
+};
+
+export const housekeepingApi = {
+  getAreas: () => api.get('housekeeping/areas/'),
+  getTasks: () => api.get('housekeeping/tasks/'),
+  getInspections: () => api.get('housekeeping/inspections/'),
+  getComplaints: () => api.get('housekeeping/complaints/'),
+  createComplaint: (data) => api.post('housekeeping/complaints/', data),
+  getQualityScore: () => api.get('housekeeping/quality-score/'),
+};
+
 export default api;

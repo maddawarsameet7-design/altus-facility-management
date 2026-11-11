@@ -35,9 +35,12 @@ import PaymentCheckout from './components/PaymentCheckout';
 import TrackingMap from './components/TrackingMap';
 import NotificationCenter from './components/NotificationCenter';
 import ProductTour from './components/ProductTour';
+import AppShell from './components/bento/AppShell';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { Bell, Sun, Moon, Building2 } from 'lucide-react';
 import altsanLogo from './assets/altsan-logo.png';
+import './tokens/tokens.css';
+import './components/bento/Bento.css';
 import './App.css';
 
 // New Mobile-First Floating Pill Navigation Item
@@ -238,125 +241,91 @@ const MainLayout = () => {
     );
   }
 
+  const location = useLocation();
+
+  const getNavItemsForRole = (role) => {
+    switch (role) {
+      case 'supervisor':
+        return [
+          { path: '/supervisor', label: 'Today Board', icon: Home },
+          { path: '/admin/verification', label: 'Staff Verification', icon: UserCircle },
+          { path: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+          { path: '/tracking', label: 'Site Tracking', icon: Briefcase }
+        ];
+      case 'chairman':
+        return [
+          { path: '/chairman', label: 'Society Overview', icon: Shield },
+          { path: '/', label: 'Operations Feed', icon: Home },
+          { path: '/book', label: 'Book Service', icon: PlusCircle },
+          { path: '/tickets', label: 'Digital Tickets', icon: FileText }
+        ];
+      case 'director':
+        return [
+          { path: '/director', label: 'Director Portal', icon: Home },
+          { path: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+          { path: '/admin/verification', label: 'Worker Verification', icon: UserCircle }
+        ];
+      case 'worker':
+        return [
+          { path: '/worker', label: 'Active Tasks', icon: Briefcase },
+          { path: '/tracking', label: 'Site Location', icon: Home }
+        ];
+      case 'member':
+      default:
+        return [
+          { path: '/', label: 'Resident Home', icon: Home },
+          { path: '/book', label: 'Book Service', icon: PlusCircle },
+          { path: '/tickets', label: 'My Tickets', icon: FileText }
+        ];
+    }
+  };
+
+  const navItems = getNavItemsForRole(currentRole);
+
   return (
-    <div className={`app-main-wrapper role-${currentRole}`}>
-      {/* Top Header / User Context */}
-      <header className="mobile-app-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
-            <img src={altsanLogo} alt="Altsan Logo" className="header-brand-logo" />
-          </Link>
-          <div className="header-user-info">
-            <p className="greeting">Welcome, {currentUser || 'User'}</p>
-            <div className="header-badge-row">
-            <span className="role-badge">{currentRole}</span>
-            {currentSociety ? (
-              <span className="society-badge" title="Active Client Society">
-                <Building2 size={12} />
-                <span>{currentSociety.name}</span>
-              </span>
-            ) : (
-              <button className="join-society-pill-btn" onClick={() => setShowJoinModal(true)}>
-                <PlusCircle size={12} />
-                <span>Join Society</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <button className="header-action-btn" onClick={() => setShowJoinModal(true)} title="Join Society with Code">
-             <Building2 size={19} />
-          </button>
-          <button className="header-action-btn theme-toggle" onClick={toggleTheme} aria-label="Toggle Theme">
-             {isDark ? <Sun size={20} /> : <Moon size={20} />}
-          </button>
-          <button className="header-action-btn notif-btn" onClick={() => setShowNotifications(true)} aria-label="Notifications" style={{ position: 'relative' }}>
-             <Bell size={20} />
-             <span className="notif-badge"></span>
-          </button>
-          <button className="header-action-btn" onClick={handleSignOut} aria-label="Sign Out">
-             <LogOut size={20} />
-          </button>
-        </div>
-      </header>
-
-      <main className="app-viewport">
-        <Routes>
-          <Route 
-            path="/" 
-            element={
-              <Dashboard 
-                currentRole={currentRole} 
-                requests={globalRequests} 
-                setShowReviewFor={setShowReviewFor} 
-                setActiveChat={setActiveChat}
-                setActiveCheckout={setActiveCheckout}
-              />
-            } 
-          />
-          <Route 
-            path="/book" 
-            element={
-              <BookingWizard 
-                currentRole={currentRole} 
-                onClose={() => navigate('/')}
-                onSuccess={handleBookingSuccess}
-              />
-            } 
-          />
-          <Route path="/tickets" element={<MemberTickets currentRole={currentRole} requests={globalRequests} />} />
-          <Route path="/chairman" element={<ChairmanPortal />} />
-          <Route path="/worker" element={<WorkerPortal requests={globalRequests} onUpdate={updateRequestStatus} currentUser={currentUser} />} />
-          <Route path="/supervisor" element={<SupervisorConsole requests={globalRequests} onUpdate={updateRequestStatus} />} />
-          <Route path="/director" element={<DirectorPortal />} />
-          <Route path="/admin/verification" element={<WorkerVerification />} />
-          <Route path="/admin/analytics" element={<AdminAnalytics />} />
-          <Route path="/tracking" element={<TrackingMap />} />
-        </Routes>
-      </main>
-
-      {/* Floating Bottom Nav Pill */}
-      <nav className="floating-bottom-nav">
-        <div className="nav-pill-container">
-          
-          {/* Specific Routing mapped by Role */}
-          {currentRole === 'chairman' && (
-            <>
-              <BottomNavLink to="/" icon={Home} />
-              <BottomNavLink to="/chairman" icon={Shield} />
-              <BottomNavLink to="/book" icon={PlusCircle} />
-              <BottomNavLink to="/tickets" icon={FileText} />
-            </>
-          )}
-
-          {currentRole === 'member' && (
-            <>
-              <BottomNavLink to="/" icon={Home} />
-              <BottomNavLink to="/book" icon={PlusCircle} />
-              <BottomNavLink to="/tickets" icon={FileText} />
-            </>
-          )}
-
-          {currentRole === 'worker' && (
-            <BottomNavLink to="/worker" icon={Briefcase} />
-          )}
-
-          {currentRole === 'supervisor' && (
-            <>
-              <BottomNavLink to="/supervisor" icon={Home} />
-              <BottomNavLink to="/admin/verification" icon={UserCircle} />
-            </>
-          )}
-
-          {currentRole === 'director' && (
-            <>
-              <BottomNavLink to="/director" icon={Home} />
-              <BottomNavLink to="/admin/analytics" icon={BarChart3} />
-            </>
-          )}
-        </div>
-      </nav>
+    <AppShell
+      currentRole={currentRole}
+      currentUser={currentUser || 'User'}
+      currentSociety={currentSociety}
+      navItems={navItems}
+      activePath={location.pathname}
+      onNavigate={(path) => navigate(path)}
+      onSignOut={handleSignOut}
+      onToggleTheme={toggleTheme}
+      isDark={isDark}
+    >
+      <Routes>
+        <Route 
+          path="/" 
+          element={
+            <Dashboard 
+              currentRole={currentRole} 
+              requests={globalRequests} 
+              setShowReviewFor={setShowReviewFor} 
+              setActiveChat={setActiveChat}
+              setActiveCheckout={setActiveCheckout}
+            />
+          } 
+        />
+        <Route 
+          path="/book" 
+          element={
+            <BookingWizard 
+              currentRole={currentRole} 
+              onClose={() => navigate('/')}
+              onSuccess={handleBookingSuccess}
+            />
+          } 
+        />
+        <Route path="/tickets" element={<MemberTickets currentRole={currentRole} requests={globalRequests} />} />
+        <Route path="/chairman" element={<ChairmanPortal />} />
+        <Route path="/worker" element={<WorkerPortal requests={globalRequests} onUpdate={updateRequestStatus} currentUser={currentUser} />} />
+        <Route path="/supervisor" element={<SupervisorConsole requests={globalRequests} onUpdate={updateRequestStatus} />} />
+        <Route path="/director" element={<DirectorPortal />} />
+        <Route path="/admin/verification" element={<WorkerVerification />} />
+        <Route path="/admin/analytics" element={<AdminAnalytics />} />
+        <Route path="/tracking" element={<TrackingMap />} />
+      </Routes>
 
       {/* Cross-Platform Review Trigger */}
       <AnimatePresence>
@@ -404,7 +373,7 @@ const MainLayout = () => {
       {/* Global Product Tour */}
       <ProductTour />
 
-    </div>
+    </AppShell>
   );
 };
 
