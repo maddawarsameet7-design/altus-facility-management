@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Altsan Bento Grid & Glass UI — Static Preview Suite</title>
+  <link rel="stylesheet" href="../src/tokens/tokens.css">
+  <link rel="stylesheet" href="../src/components/bento/Bento.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--bento-font-sans);
+      background: var(--bento-bg-gradient);
+      color: var(--bento-text-primary);
+      min-height: 100vh;
+    }
+
+    .suite-nav {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bento-surface-solid);
+      border-bottom: 1.5px solid var(--bento-border-solid);
+      box-shadow: var(--bento-shadow-md);
+    }
+
+    .tabs-btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .suite-container {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .preview-frame-container {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      margin-top: 16px;
+    }
+
+    iframe {
+      border: 1.5px solid var(--bento-border-control);
+      border-radius: var(--bento-radius-tile);
+      background: var(--bento-bg-canvas);
+      box-shadow: var(--bento-shadow-lg);
+      transition: width 0.3s ease, height 0.3s ease;
+    }
+  </style>
+</head>
+<body class="dark-theme">
+
+  <nav class="suite-nav" aria-label="Suite Navigation">
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <span style="font-family: var(--bento-font-display); font-weight: 800; font-size: 20px;">
+        Altsan Bento UI Previews
+      </span>
+      <span style="font-size: 11px; padding: 3px 8px; border-radius: 9999px; background: var(--bento-accent-plum); color: var(--bento-cream); font-weight: 700;">
+        Phase 3 Inspection
+      </span>
+    </div>
+
+    <!-- Screen Switcher -->
+    <div class="tabs-btn-group">
+      <button type="button" class="bento-btn bento-btn-primary" id="btn-login" onclick="loadPreview('login-preview.html', 'btn-login')">
+        1. Login Page
+      </button>
+      <button type="button" class="bento-btn bento-btn-secondary" id="btn-supervisor" onclick="loadPreview('supervisor-today-preview.html', 'btn-supervisor')">
+        2. Supervisor Today Board
+      </button>
+      <button type="button" class="bento-btn bento-btn-secondary" id="btn-chairman" onclick="loadPreview('chairman-overview-preview.html', 'btn-chairman')">
+        3. Chairman Overview
+      </button>
+    </div>
+
+    <!-- Viewport Switcher -->
+    <div style="display: flex; gap: 8px;">
+      <button type="button" class="bento-btn bento-btn-secondary" onclick="resizeFrame(1440, 900)">
+        1440 x 900
+      </button>
+      <button type="button" class="bento-btn bento-btn-secondary" onclick="resizeFrame(768, 1024)">
+        768 x 1024
+      </button>
+      <button type="button" class="bento-btn bento-btn-secondary" onclick="resizeFrame(390, 844)">
+        390 x 844
+      </button>
+    </div>
+  </nav>
+
+  <main class="suite-container">
+    <div class="preview-frame-container">
+      <iframe id="preview-iframe" src="login-preview.html" width="1440" height="900" title="Bento Static Preview Viewport"></iframe>
+    </div>
+  </main>
+
+  <script>
+    function loadPreview(url, activeBtnId) {
+      document.getElementById('preview-iframe').src = url;
+      ['btn-login', 'btn-supervisor', 'btn-chairman'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (id === activeBtnId) {
+          btn.className = 'bento-btn bento-btn-primary';
+        } else {
+          btn.className = 'bento-btn bento-btn-secondary';
+        }
+      });
+    }
+
+    function resizeFrame(w, h) {
+      const frame = document.getElementById('preview-iframe');
+      frame.width = w;
+      frame.height = h;
+    }
+  </script>
+</body>
+</html>

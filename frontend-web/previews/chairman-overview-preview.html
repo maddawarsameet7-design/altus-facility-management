@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bento Preview — Chairman Overview (1440x900 & 390x844)</title>
+  <link rel="stylesheet" href="../src/tokens/tokens.css">
+  <link rel="stylesheet" href="../src/components/bento/Bento.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--bento-font-sans);
+      background: var(--bento-bg-gradient);
+      background-attachment: fixed;
+      color: var(--bento-text-primary);
+    }
+
+    .preview-toolbar {
+      position: fixed;
+      top: 14px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      background: var(--bento-surface-solid);
+      border: 1.5px solid var(--bento-border-control);
+      border-radius: var(--bento-radius-pill);
+      box-shadow: var(--bento-shadow-md);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .preview-wrapper {
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    body.viewport-390 .bento-app-layout {
+      max-width: 390px;
+      box-shadow: 0 0 50px rgba(0,0,0,0.5);
+      border-left: 1px solid var(--bento-border-solid);
+      border-right: 1px solid var(--bento-border-solid);
+    }
+
+    body.viewport-390 .bento-sidebar {
+      display: none !important;
+    }
+
+    body.viewport-390 .bento-mobile-bottom-nav {
+      display: flex !important;
+    }
+
+    /* Modal for Raise Complaint */
+    .bento-modal-backdrop {
+      display: none;
+    }
+    .bento-modal-backdrop.open {
+      display: flex;
+    }
+  </style>
+</head>
+<body class="dark-theme">
+
+  <!-- Interactive Controls Bar for Preview Auditing -->
+  <aside class="preview-toolbar" aria-label="Preview Controls">
+    <span style="color: var(--bento-text-muted);">Preview:</span>
+    <button type="button" class="bento-btn" style="min-height: 28px; padding: 2px 10px; font-size: 11px;" onclick="setViewport('1440')">Desktop (1440x900)</button>
+    <button type="button" class="bento-btn" style="min-height: 28px; padding: 2px 10px; font-size: 11px;" onclick="setViewport('390')">Phone (390x844)</button>
+    <button type="button" class="bento-btn" style="min-height: 28px; padding: 2px 10px; font-size: 11px;" onclick="toggleTheme()">Theme: <span id="theme-label">Dark</span></button>
+    <button type="button" class="bento-btn" style="min-height: 28px; padding: 2px 10px; font-size: 11px;" onclick="toggleHindi()">Lang: <span id="lang-label">English</span></button>
+  </aside>
+
+  <div class="preview-wrapper">
+    <div class="bento-app-layout" style="width: 100%;">
+      
+      <!-- ── Desktop Sidebar ── -->
+      <aside class="bento-sidebar bento-glass-shell">
+        <div class="bento-sidebar-header">
+          <div class="bento-sidebar-brand">
+            <img src="../src/assets/altsan-logo.png" alt="Altsan Logo" class="bento-sidebar-logo">
+            <span style="font-family: var(--bento-font-display); font-weight: 800; font-size: 18px;">Altsan</span>
+          </div>
+        </div>
+
+        <nav class="bento-sidebar-nav" aria-label="Navigation">
+          <button type="button" class="bento-nav-item active">
+            <div class="bento-nav-indicator"></div>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            <span id="nav-overview">Society Overview</span>
+          </button>
+          <button type="button" class="bento-nav-item">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span id="nav-audit">Audits & Quality</span>
+          </button>
+          <button type="button" class="bento-nav-item">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="nav-complaints">Complaints Log</span>
+          </button>
+        </nav>
+
+        <div style="padding: 16px 14px; border-top: 1px solid var(--bento-border-subtle);">
+          <div style="font-size: 13px; font-weight: 700;">Dr. Rajesh Kulkarni</div>
+          <div style="font-size: 11px; color: var(--bento-text-muted);">Management Chairman</div>
+        </div>
+      </aside>
+
+      <!-- ── Main Content Area ── -->
+      <div class="bento-main-container">
+        
+        <header class="bento-header bento-glass-shell">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 9999px; background: var(--bento-surface-stat); border: 1px solid var(--bento-border-control);">
+              <span style="font-size: 13px; font-weight: 700;">Grand Heights Residential Association</span>
+            </div>
+          </div>
+          <button type="button" class="bento-btn bento-btn-primary" style="min-height: 36px; padding: 4px 14px; font-size: 13px;" onclick="toggleModal()">
+            + Raise Society Complaint
+          </button>
+        </header>
+
+        <main class="bento-content-body">
+          
+          <div class="bento-grid">
+            
+            <!-- ── HINDI STRING WRAPPING & ACCESSIBILITY AUDIT TILE (12 cols) ── -->
+            <article class="bento-tile col-span-12 bento-tile-glass" style="border-left: 3.5px solid var(--bento-accent-plum);">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--bento-text-muted); letter-spacing: 0.8px;">
+                  Multilingual Compliance Check & Title Wrap
+                </span>
+                <span class="bento-status-badge bento-status-present">Tested 390 / 768 / 1440</span>
+              </div>
+              <h2 style="font-family: var(--bento-font-display); font-size: 20px; font-weight: 800; margin: 0 0 6px 0; line-height: 1.4;" id="txt-hindi-banner">
+                सोसाइटी परिसर की स्वच्छता, सुरक्षा और उपकरण निरीक्षण रिपोर्ट — 12 नवंबर 2026 (अंतिम अद्यतन)
+              </h2>
+              <p style="font-size: 13px; color: var(--bento-text-muted); margin: 0; line-height: 1.5;">
+                Sample long multilingual string validating that zero truncation, overflow, or clipping occurs across all phone and desktop viewport dimensions.
+              </p>
+            </article>
+
+            <!-- ── MONTHLY QUALITY SCORE RING TILE (4 cols) ── -->
+            <article class="bento-tile col-span-4 bento-tile-glass" style="align-items: center; text-align: center;">
+              <span class="bento-stat-label" style="align-self: flex-start;">Monthly Facility Quality Score</span>
+              
+              <div style="margin: 20px 0;">
+                <div class="bento-progress-ring-container" style="width: 120px; height: 120px;">
+                  <svg width="120" height="120" style="transform: rotate(-90deg);">
+                    <circle cx="60" cy="60" r="50" stroke="var(--bento-border-subtle)" stroke-width="8" fill="none" />
+                    <circle cx="60" cy="60" r="50" stroke="var(--bento-cream)" stroke-width="8" stroke-dasharray="314" stroke-dashoffset="31.4" stroke-linecap="round" fill="none" />
+                  </svg>
+                  <div class="bento-progress-ring-center">
+                    <span class="bento-progress-ring-val" style="font-size: 28px;">92%</span>
+                    <span style="font-size: 10px; color: var(--bento-text-muted); text-transform: uppercase;">Grade A</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 8px; justify-content: center; width: 100%;">
+                <span class="bento-status-badge bento-status-present">Cleanliness 95%</span>
+                <span class="bento-status-badge bento-status-late">Security 89%</span>
+              </div>
+            </article>
+
+            <!-- ── STAFFING TODAY (NAMES & COUNTS ONLY - 4 cols) ── -->
+            <article class="bento-tile col-span-4 bento-tile-glass">
+              <div class="bento-stat-header">
+                <span class="bento-stat-label">Staffing Today</span>
+                <span class="bento-status-badge bento-status-present">17 On Duty</span>
+              </div>
+              
+              <p style="font-size: 12px; color: var(--bento-text-muted); margin: 0 0 10px 0;">Names and counts only (as required):</p>
+              
+              <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px;">
+                <div style="display: flex; justify-content: space-between; padding: 6px 10px; background: var(--bento-surface-solid); border-radius: 8px; border: 1px solid var(--bento-border-solid);">
+                  <span>Security (Main & Back Gate)</span>
+                  <span style="font-weight: 700;">6 Personnel</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 6px 10px; background: var(--bento-surface-solid); border-radius: 8px; border: 1px solid var(--bento-border-solid);">
+                  <span>Housekeeping (Towers A, B, C)</span>
+                  <span style="font-weight: 700;">8 Personnel</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 6px 10px; background: var(--bento-surface-solid); border-radius: 8px; border: 1px solid var(--bento-border-solid);">
+                  <span>Maintenance (Electric & Plumbing)</span>
+                  <span style="font-weight: 700;">3 Personnel</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- ── CHECKLIST COMPLETION BY AREA (4 cols) ── -->
+            <article class="bento-tile col-span-4 bento-tile-glass">
+              <div class="bento-stat-header">
+                <span class="bento-stat-label">Checklist Completion</span>
+                <span class="bento-status-badge bento-status-present">88%</span>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 6px;">
+                <div>
+                  <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px;">
+                    <span>Clubhouse & Swimming Pool</span>
+                    <span>100%</span>
+                  </div>
+                  <div style="height: 6px; width: 100%; background: var(--bento-surface-solid); border-radius: 9999px; overflow: hidden;">
+                    <div style="height: 100%; width: 100%; background: var(--bento-cream);"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px;">
+                    <span>Basement Parking & EV Chargers</span>
+                    <span>85%</span>
+                  </div>
+                  <div style="height: 6px; width: 100%; background: var(--bento-surface-solid); border-radius: 9999px; overflow: hidden;">
+                    <div style="height: 100%; width: 85%; background: var(--bento-cream);"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px;">
+                    <span>Lobby & Elevator Shafts</span>
+                    <span>80%</span>
+                  </div>
+                  <div style="height: 6px; width: 100%; background: var(--bento-surface-solid); border-radius: 9999px; overflow: hidden;">
+                    <div style="height: 100%; width: 80%; background: var(--bento-cream);"></div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- ── OPEN COMPLAINTS (SOLID SURFACE TABLE - 12 cols) ── -->
+            <section class="bento-tile col-span-12 bento-tile-solid" style="padding: 24px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <div>
+                  <h3 style="font-family: var(--bento-font-display); font-size: 18px; font-weight: 800; margin: 0;">
+                    Active Resident Complaints & Issues
+                  </h3>
+                  <p style="font-size: 13px; color: var(--bento-text-muted); margin: 4px 0 0 0;">
+                    Governed issues tracked on solid surface with dim-grey boundary.
+                  </p>
+                </div>
+                <button type="button" class="bento-btn bento-btn-primary" style="min-height: 32px; padding: 2px 12px; font-size: 12px;" onclick="toggleModal()">
+                  + Raise New Issue
+                </button>
+              </div>
+
+              <div class="bento-table-wrapper">
+                <table class="bento-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Ticket ID</th>
+                      <th scope="col">Issue Summary</th>
+                      <th scope="col">Location</th>
+                      <th scope="col">Reported By</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td style="font-family: monospace; font-weight: 700;">#ALT-401</td>
+                      <td>Elevator Door Sensor Recalibration Required</td>
+                      <td>Tower A — Lift 2</td>
+                      <td>Rohan Mehta (Flat 402)</td>
+                      <td><span class="bento-status-badge bento-status-late">Under Review</span></td>
+                    </tr>
+                    <tr>
+                      <td style="font-family: monospace; font-weight: 700;">#ALT-398</td>
+                      <td>Water Pressure Fluctuation During Morning Hours</td>
+                      <td>Tower C — Penthouse Line</td>
+                      <td>Pooja Hegde (Flat 1401)</td>
+                      <td><span class="bento-status-badge bento-status-covered">In Progress</span></td>
+                    </tr>
+                    <tr>
+                      <td style="font-family: monospace; font-weight: 700;">#ALT-392</td>
+                      <td>Security Camera 4 Feed Intermittent Signal</td>
+                      <td>Clubhouse Perimeter</td>
+                      <td>Arjun Nair (Society Committee)</td>
+                      <td><span class="bento-status-badge bento-status-present">Resolved</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+          </div>
+
+        </main>
+      </div>
+
+      <!-- ── Mobile Bottom Navigation Bar ── -->
+      <nav class="bento-mobile-bottom-nav bento-glass-shell" aria-label="Mobile Navigation">
+        <button type="button" class="bento-btn bento-btn-icon" style="background: var(--bento-surface-solid); border: 1px solid var(--bento-border-control);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></button>
+        <button type="button" class="bento-btn bento-btn-icon" style="background: transparent; border: none; color: var(--bento-text-muted);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg></button>
+        <button type="button" class="bento-btn bento-btn-icon" style="background: transparent; border: none; color: var(--bento-text-muted);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg></button>
+      </nav>
+
+    </div>
+  </div>
+
+  <!-- ── Raise Complaint Modal (Real Backdrop-Filter) ── -->
+  <div class="bento-modal-backdrop" id="complaint-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="bento-modal-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3 id="modal-title" style="font-family: var(--bento-font-display); font-size: 20px; font-weight: 800; margin: 0;">
+          Raise Society Governance Complaint
+        </h3>
+        <button type="button" class="bento-btn bento-btn-secondary" style="min-height: 28px; padding: 2px 8px; font-size: 11px;" onclick="toggleModal()">Close</button>
+      </div>
+
+      <form onsubmit="event.preventDefault(); toggleModal();">
+        <div class="bento-form-group">
+          <label for="complaint-area" class="bento-label">Facility / Block Area</label>
+          <input id="complaint-area" type="text" class="bento-input" placeholder="e.g. Tower B Gymnasium, Basement Level 1" required>
+        </div>
+
+        <div class="bento-form-group">
+          <label for="complaint-desc" class="bento-label">Description of Issue</label>
+          <textarea id="complaint-desc" class="bento-input" rows="4" placeholder="Detail the facility irregularity or maintenance issue..." required style="resize: vertical;"></textarea>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <button type="button" class="bento-btn bento-btn-secondary" onclick="toggleModal()">Cancel</button>
+          <button type="submit" class="bento-btn bento-btn-primary">Submit Governance Ticket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let isDark = true;
+    let isHindi = false;
+
+    function setViewport(size) {
+      if (size === '390') {
+        document.body.classList.add('viewport-390');
+      } else {
+        document.body.classList.remove('viewport-390');
+      }
+    }
+
+    function toggleTheme() {
+      isDark = !isDark;
+      document.body.className = isDark ? 'dark-theme' : 'light-theme';
+      document.getElementById('theme-label').textContent = isDark ? 'Dark' : 'Light';
+    }
+
+    function toggleModal() {
+      const modal = document.getElementById('complaint-modal');
+      modal.classList.toggle('open');
+    }
+
+    function toggleHindi() {
+      isHindi = !isHindi;
+      document.getElementById('lang-label').textContent = isHindi ? 'Hindi' : 'English';
+      
+      if (isHindi) {
+        document.getElementById('nav-overview').textContent = 'सोसाइटी अवलोकन';
+        document.getElementById('nav-audit').textContent = 'गुणवत्ता और ऑडिट';
+        document.getElementById('nav-complaints').textContent = 'शिकायत सूची';
+      } else {
+        document.getElementById('nav-overview').textContent = 'Society Overview';
+        document.getElementById('nav-audit').textContent = 'Audits & Quality';
+        document.getElementById('nav-complaints').textContent = 'Complaints Log';
+      }
+    }
+  </script>
+</body>
+</html>

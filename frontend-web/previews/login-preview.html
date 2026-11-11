@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bento Preview — Login Page (1440x900 & 390x844)</title>
+  <link rel="stylesheet" href="../src/tokens/tokens.css">
+  <link rel="stylesheet" href="../src/components/bento/Bento.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--bento-font-sans);
+      background: var(--bento-bg-gradient);
+      background-attachment: fixed;
+      color: var(--bento-text-primary);
+    }
+
+    /* Floating Viewport & Theme Control Bar */
+    .preview-toolbar {
+      position: fixed;
+      top: 16px;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      background: var(--bento-surface-solid);
+      border: 1.5px solid var(--bento-border-control);
+      border-radius: var(--bento-radius-pill);
+      box-shadow: var(--bento-shadow-md);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .preview-viewport-frame {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100vh;
+      box-sizing: border-box;
+      padding: 60px 20px 20px;
+      transition: all 0.3s ease;
+    }
+
+    /* Login Card: Centered Glass Card */
+    .login-bento-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bento-surface-stat);
+      border: 1px solid var(--bento-border-glass);
+      border-radius: 24px;
+      padding: 38px 32px;
+      box-shadow: var(--bento-shadow-lg);
+      box-sizing: border-box;
+      position: relative;
+    }
+
+    .login-logo-tile {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: var(--bento-surface-solid);
+      border: 1px solid var(--bento-border-control);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 18px;
+    }
+
+    .login-logo-img {
+      height: 42px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .login-title {
+      font-family: var(--bento-font-display);
+      font-size: 26px;
+      font-weight: 800;
+      text-align: center;
+      margin: 0 0 8px 0;
+      letter-spacing: -0.5px;
+    }
+
+    .login-subtitle {
+      font-size: 14px;
+      color: var(--bento-text-muted);
+      text-align: center;
+      margin: 0 0 28px 0;
+      line-height: 1.4;
+    }
+
+    /* 390x844 Mobile Mode Frame */
+    body.viewport-390 .login-bento-card {
+      max-width: 350px;
+      padding: 28px 22px;
+    }
+  </style>
+</head>
+<body class="dark-theme">
+
+  <!-- Interactive Controls Bar for Preview Auditing -->
+  <aside class="preview-toolbar" aria-label="Preview Controls">
+    <span style="color: var(--bento-text-muted);">Preview:</span>
+    <button type="button" class="bento-btn" style="min-height: 32px; padding: 4px 12px; font-size: 12px;" onclick="setViewport('1440')">Desktop (1440x900)</button>
+    <button type="button" class="bento-btn" style="min-height: 32px; padding: 4px 12px; font-size: 12px;" onclick="setViewport('390')">Phone (390x844)</button>
+    <button type="button" class="bento-btn" style="min-height: 32px; padding: 4px 12px; font-size: 12px;" onclick="toggleTheme()">Theme: <span id="theme-label">Dark</span></button>
+    <button type="button" class="bento-btn" style="min-height: 32px; padding: 4px 12px; font-size: 12px;" onclick="toggleHindi()">Lang: <span id="lang-label">English</span></button>
+  </aside>
+
+  <div class="preview-viewport-frame" id="viewport-frame">
+    
+    <main class="login-bento-card" role="main">
+      <div class="login-logo-tile">
+        <img src="../src/assets/altsan-logo.png" alt="Altsan Logo" class="login-logo-img">
+      </div>
+
+      <h1 class="login-title" id="txt-title">Welcome Back</h1>
+      <p class="login-subtitle" id="txt-subtitle">Sign in to your society operations portal</p>
+
+      <form onsubmit="event.preventDefault();" style="display: flex; flex-direction: column;">
+        
+        <div class="bento-form-group">
+          <label for="input-identifier" class="bento-label" id="lbl-identifier">
+            Phone or Email Address
+          </label>
+          <input
+            id="input-identifier"
+            type="text"
+            class="bento-input"
+            placeholder="e.g. 9876543210 or resident@altsan.com"
+            required
+            autocomplete="username"
+          >
+        </div>
+
+        <div class="bento-form-group">
+          <label for="input-password" class="bento-label" id="lbl-password">
+            Password
+          </label>
+          <input
+            id="input-password"
+            type="password"
+            class="bento-input"
+            placeholder="••••••••••••"
+            required
+            autocomplete="current-password"
+          >
+        </div>
+
+        <button type="submit" class="bento-btn bento-btn-primary" style="margin-top: 12px; width: 100%;" id="btn-submit">
+          Sign In
+        </button>
+
+      </form>
+
+      <div style="margin-top: 24px; text-align: center; font-size: 13px; color: var(--bento-text-muted);">
+        <span id="txt-footer">Need access to your residential block? Contact society supervisor.</span>
+      </div>
+
+    </main>
+
+  </div>
+
+  <script>
+    let isDark = true;
+    let isHindi = false;
+
+    function setViewport(size) {
+      const frame = document.getElementById('viewport-frame');
+      if (size === '390') {
+        document.body.classList.add('viewport-390');
+        frame.style.maxWidth = '390px';
+      } else {
+        document.body.classList.remove('viewport-390');
+        frame.style.maxWidth = '100%';
+      }
+    }
+
+    function toggleTheme() {
+      isDark = !isDark;
+      document.body.className = isDark ? 'dark-theme' : 'light-theme';
+      document.getElementById('theme-label').textContent = isDark ? 'Dark' : 'Light';
+    }
+
+    function toggleHindi() {
+      isHindi = !isHindi;
+      document.getElementById('lang-label').textContent = isHindi ? 'Hindi' : 'English';
+      
+      if (isHindi) {
+        document.getElementById('txt-title').textContent = 'वापसी पर स्वागत है';
+        document.getElementById('txt-subtitle').textContent = 'सोसाइटी परिसर प्रबंधन और संचालन पोर्टल में साइन इन करें';
+        document.getElementById('lbl-identifier').textContent = 'फ़ोन नंबर या ईमेल पता';
+        document.getElementById('lbl-password').textContent = 'पासवर्ड';
+        document.getElementById('btn-submit').textContent = 'साइन इन करें';
+        document.getElementById('txt-footer').textContent = 'सोसाइटी ब्लॉक तक पहुंच की आवश्यकता है? पर्यवेक्षक से संपर्क करें।';
+      } else {
+        document.getElementById('txt-title').textContent = 'Welcome Back';
+        document.getElementById('txt-subtitle').textContent = 'Sign in to your society operations portal';
+        document.getElementById('lbl-identifier').textContent = 'Phone or Email Address';
+        document.getElementById('lbl-password').textContent = 'Password';
+        document.getElementById('btn-submit').textContent = 'Sign In';
+        document.getElementById('txt-footer').textContent = 'Need access to your residential block? Contact society supervisor.';
+      }
+    }
+  </script>
+</body>
+</html>
