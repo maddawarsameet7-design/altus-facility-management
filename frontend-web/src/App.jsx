@@ -292,6 +292,16 @@ const MainLayout = () => {
       onNavigate={(path) => navigate(path)}
       onSignOut={handleSignOut}
       onToggleTheme={toggleTheme}
+      onRoleChange={(newRole) => {
+        const normalized = newRole.toLowerCase();
+        setCurrentRole(normalized);
+        localStorage.setItem('altsan_role', normalized);
+        if (normalized === 'supervisor') navigate('/supervisor');
+        else if (normalized === 'chairman') navigate('/chairman');
+        else if (normalized === 'director') navigate('/director');
+        else if (normalized === 'worker') navigate('/worker');
+        else navigate('/');
+      }}
       isDark={isDark}
     >
       <Routes>

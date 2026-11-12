@@ -16,7 +16,7 @@ const LoginRegistration = ({ onLoginSuccess }) => {
     username: '',
     email: '',
     password: '',
-    role: 'MEMBER'
+    role: 'SUPERVISOR'
   });
   const [loading, setLoading] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
@@ -44,19 +44,22 @@ const LoginRegistration = ({ onLoginSuccess }) => {
         localStorage.setItem('altsan_token', access);
         localStorage.setItem('altsan_refresh', refresh);
         
-        // Step 2: Fetch the real user profile from the server
+        // Step 2: Determine active portal role
+        const targetRole = formData.role || 'SUPERVISOR';
         try {
           const profileResponse = await userApi.me();
-          const serverRole = profileResponse.data.role || 'MEMBER';
+          const serverRole = profileResponse.data.role && profileResponse.data.role !== 'MEMBER'
+            ? profileResponse.data.role
+            : targetRole;
           onLoginSuccess({
             username: profileResponse.data.username || formData.username,
             role: serverRole
           });
         } catch (profileErr) {
-          console.warn("Could not fetch profile, using default:", profileErr);
+          console.warn("Could not fetch profile, using selected portal role:", profileErr);
           onLoginSuccess({
             username: formData.username,
-            role: 'MEMBER'
+            role: targetRole
           });
         }
       } else {
@@ -350,25 +353,23 @@ const LoginRegistration = ({ onLoginSuccess }) => {
             />
           </div>
 
-          {!isLogin && (
-            <div className="bento-form-group">
-              <label htmlFor="auth-role" className="bento-label">
-                <span>Account Role</span>
-              </label>
-              <select
-                id="auth-role"
-                value={formData.role}
-                onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                className="bento-input"
-              >
-                <option value="MEMBER">Resident / Member</option>
-                <option value="SUPERVISOR">Facility Supervisor</option>
-                <option value="CHAIRMAN">Society Chairman</option>
-                <option value="DIRECTOR">Operations Director</option>
-                <option value="WORKER">Facility Worker</option>
-              </select>
-            </div>
-          )}
+          <div className="bento-form-group">
+            <label htmlFor="auth-role" className="bento-label">
+              <span>{isLogin ? 'Target Portal View' : 'Account Role'}</span>
+            </label>
+            <select
+              id="auth-role"
+              value={formData.role}
+              onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+              className="bento-input"
+            >
+              <option value="SUPERVISOR">Facility Supervisor (Today Board)</option>
+              <option value="CHAIRMAN">Society Chairman (Overview)</option>
+              <option value="DIRECTOR">Operations Director (Command Center)</option>
+              <option value="MEMBER">Resident / Member Console</option>
+              <option value="WORKER">Field Operations Terminal</option>
+            </select>
+          </div>
 
           <button
             type="submit"

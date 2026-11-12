@@ -24,6 +24,7 @@ export const AppShell = ({
   onNavigate,
   onSignOut,
   onToggleTheme,
+  onRoleChange,
   isDark = true,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -143,6 +144,43 @@ export const AppShell = ({
                 {currentSociety?.name || 'Grand Heights Society'}
               </span>
             </div>
+
+            {/* Role Switcher Pill */}
+            {onRoleChange && (
+              <div 
+                style={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  gap: '6px', 
+                  padding: '5px 12px', 
+                  borderRadius: 'var(--bento-radius-pill)', 
+                  background: 'var(--bento-surface-stat)',
+                  border: '1px solid var(--bento-border-control)'
+                }}
+              >
+                <span style={{ fontSize: '11px', color: 'var(--bento-text-muted)', fontWeight: 600 }}>Role:</span>
+                <select
+                  value={currentRole.toLowerCase()}
+                  onChange={(e) => onRoleChange(e.target.value)}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--bento-text-primary)',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    outline: 'none'
+                  }}
+                  aria-label="Switch Active Portal Role View"
+                >
+                  <option value="supervisor" style={{ background: 'var(--bento-surface-solid)', color: 'var(--bento-text-primary)' }}>Supervisor</option>
+                  <option value="chairman" style={{ background: 'var(--bento-surface-solid)', color: 'var(--bento-text-primary)' }}>Chairman</option>
+                  <option value="director" style={{ background: 'var(--bento-surface-solid)', color: 'var(--bento-text-primary)' }}>Director</option>
+                  <option value="member" style={{ background: 'var(--bento-surface-solid)', color: 'var(--bento-text-primary)' }}>Resident</option>
+                  <option value="worker" style={{ background: 'var(--bento-surface-solid)', color: 'var(--bento-text-primary)' }}>Worker</option>
+                </select>
+              </div>
+            )}
           </div>
 
           {/* Right Action Icons */}
