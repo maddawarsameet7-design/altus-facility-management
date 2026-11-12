@@ -19,8 +19,10 @@ const useStore = create((set, get) => ({
   setCurrentSociety: (society) => {
     if (society) {
       localStorage.setItem('altsan_current_society', JSON.stringify(society));
+      localStorage.setItem('altsan_society_id', society.id);
     } else {
       localStorage.removeItem('altsan_current_society');
+      localStorage.removeItem('altsan_society_id');
     }
     set({ currentSociety: society });
   },
@@ -33,32 +35,54 @@ const useStore = create((set, get) => ({
       const userData = meRes.data;
       set({ user: userData, memberships: userData.memberships || [] });
 
-      // If user has societies list endpoint access (Director or Member with active societies)
-      const socRes = await societyApi.list();
-      const socList = Array.isArray(socRes.data) ? socRes.data : (socRes.data?.results || []);
+      // Fetch societies list (DIRECTOR sees all, others see own societies)
+      let socList = [];
+      try {
+        const socRes = await societyApi.list();
+        socList = Array.isArray(socRes.data) ? socRes.data : (socRes.data?.results || []);
+      } catch (err) {
+        console.warn("Could not fetch societies list from /api/societies/:", err);
+      }
+
+      // If user is not Director but has memberships, map memberships to society items
+      if (socList.length === 0 && userData.memberships && userData.memberships.length > 0) {
+        socList = userData.memberships
+          .filter(m => m.is_active)
+          .map(m => ({
+            id: m.society,
+            name: m.society_name || 'Society',
+            client_type: m.client_type || 'SOCIETY',
+            role: m.role
+          }));
+      }
+
       set({ societies: socList });
 
-      // If no current society selected, select the first active membership society
+      // Ensure active society is valid
       const current = get().currentSociety;
-      if (!current && userData.memberships && userData.memberships.length > 0) {
-        const activeM = userData.memberships.find(m => m.is_active) || userData.memberships[0];
-        const selected = {
-          id: activeM.society,
-          name: activeM.society_name,
-          role: activeM.role,
-          client_type: activeM.client_type,
-          is_active: activeM.is_active
-        };
-        get().setCurrentSociety(selected);
-      } else if (!current && socList.length > 0 && userData.role === 'DIRECTOR') {
-        const selected = {
-          id: socList[0].id,
-          name: socList[0].name,
-          role: 'DIRECTOR',
-          client_type: socList[0].client_type,
-          is_active: true
-        };
-        get().setCurrentSociety(selected);
+      const isValidCurrent = current && socList.some(s => String(s.id) === String(current.id));
+
+      if (!isValidCurrent) {
+        if (userData.memberships && userData.memberships.length > 0) {
+          const activeM = userData.memberships.find(m => m.is_active) || userData.memberships[0];
+          const selected = {
+            id: activeM.society,
+            name: activeM.society_name,
+            role: activeM.role,
+            client_type: activeM.client_type,
+            is_active: activeM.is_active
+          };
+          get().setCurrentSociety(selected);
+        } else if (socList.length > 0) {
+          const selected = {
+            id: socList[0].id,
+            name: socList[0].name,
+            role: userData.role,
+            client_type: socList[0].client_type,
+            is_active: true
+          };
+          get().setCurrentSociety(selected);
+        }
       }
     } catch (err) {
       console.warn("Could not fetch user societies", err);

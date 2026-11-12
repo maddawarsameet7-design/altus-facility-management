@@ -160,7 +160,10 @@ const ChairmanPortal = () => {
 
   const handleCreateInvite = async (e) => {
     e.preventDefault();
-    if (!societyId) return;
+    if (!societyId) {
+      setError('No active society selected. Please select or join a society first.');
+      return;
+    }
     setLoading(true);
     setError('');
     try {

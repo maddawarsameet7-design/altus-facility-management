@@ -19,9 +19,11 @@ import {
 } from 'lucide-react';
 import { BentoGrid, BentoTile, StatTile, ProgressRing, StatusBadge, DataTable, FormField, Button } from './bento';
 import { workerApi, requestApi, rosterApi, attendanceApi, housekeepingApi } from '../utils/api';
+import useStore from '../store/useStore';
 import './bento/Bento.css';
 
 const SupervisorConsole = ({ requests = [], onUpdate }) => {
+  const { currentSociety } = useStore();
   const [activeTab, setActiveTab] = useState('today'); // 'today' | 'roster' | 'workers' | 'housekeeping' | 'complaints'
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
@@ -83,12 +85,13 @@ const SupervisorConsole = ({ requests = [], onUpdate }) => {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [currentSociety?.id]);
 
   const handleCreateRosterShift = async (e) => {
     e.preventDefault();
     try {
       await rosterApi.createShift({
+        society: currentSociety?.id,
         name: rosterForm.shiftName,
         start_time: rosterForm.startTime,
         end_time: rosterForm.endTime,

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { dashboardApi, societyApi, workerApi } from '../utils/api';
+import useStore from '../store/useStore';
 import { 
   Building2, Users, Activity,
   Briefcase, ArrowUpRight, DollarSign, BellRing, ChevronRight,
@@ -11,6 +12,7 @@ import { BentoGrid, BentoTile, StatTile, DataTable, FormField, Button, StatusBad
 import './bento/Bento.css';
 
 const DirectorPortal = () => {
+  const { fetchUserSocieties } = useStore();
   const [stats, setStats] = useState(null);
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'societies' | 'sites' | 'verification'
   const [societies, setSocieties] = useState([]);
@@ -86,6 +88,7 @@ const DirectorPortal = () => {
       setShowCreateSociety(false);
       setSocietyForm({ name: '', client_type: 'SOCIETY', address: '', billing_email: '', gstin: '' });
       await fetchData();
+      if (fetchUserSocieties) fetchUserSocieties();
     } catch (err) {
       setFormMsg({ type: 'error', text: err.response?.data?.error || 'Failed to create society.' });
     } finally {

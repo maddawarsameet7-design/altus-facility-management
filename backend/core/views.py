@@ -139,9 +139,37 @@ class DashboardStatsView(APIView):
                 return Response({'role': role, 'error': 'Worker profile not found'}, status=404)
 
         # ── Member / Chairman: their requests (scoped to their societies) ────
+        target_soc = (
+            request.query_params.get('society') or 
+            request.query_params.get('society_id') or 
+            request.headers.get('X-Society-ID')
+        )
+
         if role in ('MEMBER', 'CHAIRMAN'):
             society_ids = list(get_user_society_ids(user))
-            my_requests = ServiceRequest.objects.filter(reporter=user, society__in=society_ids)
+            str_soc_ids = [str(s) for s in society_ids]
+            if target_soc and str(target_soc) in str_soc_ids:
+                scoped_socs = [target_soc]
+            else:
+                scoped_socs = society_ids
+
+            if role == 'CHAIRMAN':
+                req_qs = ServiceRequest.objects.filter(society__in=scoped_socs)
+                return Response({
+                    'role': role,
+                    'total_requests': req_qs.count(),
+                    'open_requests': req_qs.exclude(status='Resolved').count(),
+                    'resolved_requests': req_qs.filter(status='Resolved').count(),
+                    'total_members': Membership.objects.filter(society__in=scoped_socs, is_active=True).count(),
+                    'pending_members': Membership.objects.filter(society__in=scoped_socs, is_active=False).count(),
+                    'total_paid': float(
+                        PaymentTransaction.objects.filter(
+                            request__society__in=scoped_socs, status='SUCCESS'
+                        ).aggregate(t=Sum('amount'))['t'] or 0
+                    ),
+                })
+
+            my_requests = ServiceRequest.objects.filter(reporter=user, society__in=scoped_socs)
             return Response({
                 'role': role,
                 'total_requests': my_requests.count(),
@@ -149,7 +177,7 @@ class DashboardStatsView(APIView):
                 'resolved_requests': my_requests.filter(status='Resolved').count(),
                 'total_paid': float(
                     PaymentTransaction.objects.filter(
-                        request__reporter=user, request__society__in=society_ids, status='SUCCESS'
+                        request__reporter=user, request__society__in=scoped_socs, status='SUCCESS'
                     ).aggregate(t=Sum('amount'))['t'] or 0
                 ),
             })
@@ -158,15 +186,27 @@ class DashboardStatsView(APIView):
         # Supervisors see only their societies; Directors see everything
         if role == 'SUPERVISOR':
             society_ids = list(get_user_society_ids(user))
-            req_qs = ServiceRequest.objects.filter(society__in=society_ids)
-            total_workers = WorkerProfile.objects.filter(assignments__request__society__in=society_ids).distinct().count()
-            verified_workers = WorkerProfile.objects.filter(assignments__request__society__in=society_ids, verification_status='VERIFIED').distinct().count()
+            str_soc_ids = [str(s) for s in society_ids]
+            if target_soc and str(target_soc) in str_soc_ids:
+                scoped_socs = [target_soc]
+            else:
+                scoped_socs = society_ids
+
+            req_qs = ServiceRequest.objects.filter(society__in=scoped_socs)
+            total_workers = WorkerProfile.objects.filter(assignments__request__society__in=scoped_socs).distinct().count()
+            verified_workers = WorkerProfile.objects.filter(assignments__request__society__in=scoped_socs, verification_status='VERIFIED').distinct().count()
             pending_workers = 0
         else:
-            req_qs = ServiceRequest.objects.all()
-            total_workers = WorkerProfile.objects.count()
-            verified_workers = WorkerProfile.objects.filter(verification_status='VERIFIED').count()
-            pending_workers = WorkerProfile.objects.filter(verification_status='PENDING').count()
+            if target_soc:
+                req_qs = ServiceRequest.objects.filter(society_id=target_soc)
+                total_workers = WorkerProfile.objects.filter(assignments__request__society_id=target_soc).distinct().count()
+                verified_workers = WorkerProfile.objects.filter(assignments__request__society_id=target_soc, verification_status='VERIFIED').distinct().count()
+                pending_workers = WorkerProfile.objects.filter(verification_status='PENDING').count()
+            else:
+                req_qs = ServiceRequest.objects.all()
+                total_workers = WorkerProfile.objects.count()
+                verified_workers = WorkerProfile.objects.filter(verification_status='VERIFIED').count()
+                pending_workers = WorkerProfile.objects.filter(verification_status='PENDING').count()
 
         total_requests = req_qs.count()
         open_requests = req_qs.exclude(status='Resolved').count()

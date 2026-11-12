@@ -50,13 +50,30 @@ class SocietyScopedMixin:
         user = self.request.user
         role = getattr(user, 'role', '')
 
+        # Active tenant selector (via query parameter or X-Society-ID header)
+        target_soc = (
+            self.request.query_params.get('society') or 
+            self.request.query_params.get('society_id') or 
+            self.request.headers.get('X-Society-ID')
+        )
+
         if role == 'DIRECTOR':
+            if target_soc:
+                return qs.filter(**{f"{self.society_field}": target_soc})
             return qs
 
         if role == 'WORKER':
             return qs.none()
 
         society_ids = get_user_society_ids(user)
+        str_society_ids = [str(s) for s in society_ids]
+
+        if target_soc:
+            if str(target_soc) in str_society_ids:
+                return qs.filter(**{f"{self.society_field}": target_soc})
+            # If target society is not one the user belongs to, return none for isolation
+            return qs.none()
+
         return qs.filter(**{f"{self.society_field}__in": society_ids})
 
     # ── Object-level: 404 instead of 403 for cross-society access ────────────
@@ -95,15 +112,31 @@ class SocietyScopedMixin:
         role = getattr(user, 'role', '')
 
         if role == 'DIRECTOR':
-            society_id = request.data.get('society_id') or request.data.get('society')
+            society_id = (
+                request.data.get('society_id') or 
+                request.data.get('society') or 
+                request.headers.get('X-Society-ID')
+            )
             if society_id:
                 try:
                     return Society.objects.get(pk=society_id)
-                except Society.DoesNotExist:
+                except (Society.DoesNotExist, ValueError):
                     raise Http404
             return None
 
         if role in ('MEMBER', 'CHAIRMAN'):
+            preferred_soc = (
+                request.data.get('society_id') or 
+                request.data.get('society') or 
+                request.headers.get('X-Society-ID')
+            )
+            if preferred_soc:
+                membership = Membership.objects.filter(
+                    user=user, is_active=True, society_id=preferred_soc
+                ).select_related('society').first()
+                if membership:
+                    return membership.society
+
             membership = Membership.objects.filter(
                 user=user, is_active=True
             ).select_related('society').order_by('-joined_at').first()
@@ -117,19 +150,26 @@ class SocietyScopedMixin:
             return membership.society
 
         if role == 'SUPERVISOR':
-            society_id = request.data.get('society_id') or request.data.get('society')
-            if not society_id:
-                from rest_framework.exceptions import ValidationError
-                raise ValidationError(
-                    {"society_id": "Supervisors must specify society_id."}
-                )
+            society_id = (
+                request.data.get('society_id') or 
+                request.data.get('society') or 
+                request.headers.get('X-Society-ID')
+            )
             society_ids = [str(s) for s in get_user_society_ids(user)]
+            if not society_id:
+                if len(society_ids) == 1:
+                    society_id = society_ids[0]
+                else:
+                    from rest_framework.exceptions import ValidationError
+                    raise ValidationError(
+                        {"society_id": "Supervisors must specify society_id."}
+                    )
             if str(society_id) not in society_ids:
                 from rest_framework.exceptions import PermissionDenied
                 raise PermissionDenied("You are not a supervisor of that society.")
             try:
                 return Society.objects.get(pk=society_id)
-            except Society.DoesNotExist:
+            except (Society.DoesNotExist, ValueError):
                 raise Http404
 
         return None

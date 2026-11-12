@@ -86,6 +86,8 @@ const MainLayout = () => {
     requests: globalRequests, 
     setRequests,
     currentSociety,
+    societies,
+    setCurrentSociety,
     fetchUserSocieties
   } = useStore();
 
@@ -99,7 +101,7 @@ const MainLayout = () => {
   const fetchRequests = useCallback(async () => {
     try {
       console.log("Fetching service requests...");
-      const response = await requestApi.getAll();
+      const response = await requestApi.getAll(currentSociety?.id);
       
       const rawData = Array.isArray(response.data) ? response.data : (response.data?.results || []);
 
@@ -139,7 +141,7 @@ const MainLayout = () => {
     } catch (err) {
       console.error("API Fetch Error:", err);
     }
-  }, [setRequests]);
+  }, [setRequests, currentSociety?.id]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -148,7 +150,7 @@ const MainLayout = () => {
       const interval = setInterval(fetchRequests, 10000);
       return () => clearInterval(interval);
     }
-  }, [isAuthenticated, fetchRequests, fetchUserSocieties]);
+  }, [isAuthenticated, fetchRequests, fetchUserSocieties, currentSociety?.id]);
 
   const updateRequestStatus = async (id, newStatus) => {
     try {
@@ -287,6 +289,12 @@ const MainLayout = () => {
       currentRole={currentRole}
       currentUser={currentUser || 'User'}
       currentSociety={currentSociety}
+      societies={societies}
+      onSelectSociety={(soc) => {
+        setCurrentSociety(soc);
+        fetchRequests();
+      }}
+      onOpenJoinModal={() => setShowJoinModal(true)}
       navItems={navItems}
       activePath={location.pathname}
       onNavigate={(path) => navigate(path)}

@@ -19,6 +19,9 @@ export const AppShell = ({
   currentRole = 'supervisor',
   currentUser = 'User',
   currentSociety = { name: 'Lotus Residency' },
+  societies = [],
+  onSelectSociety,
+  onOpenJoinModal,
   navItems = [],
   activePath = '/',
   onNavigate,
@@ -127,22 +130,87 @@ export const AppShell = ({
               <Menu size={20} />
             </button>
 
-            {/* Society / Site Switcher */}
+            {/* Society / Tenant Switcher */}
             <div 
               style={{ 
                 display: 'flex', 
                 alignItems: 'center', 
                 gap: '8px', 
-                padding: '6px 14px', 
+                padding: '4px 10px', 
                 borderRadius: 'var(--bento-radius-pill)', 
                 background: 'var(--bento-surface-stat)',
                 border: '1px solid var(--bento-border-control)'
               }}
             >
-              <Building2 size={16} />
-              <span style={{ fontSize: '13px', fontWeight: 700 }}>
-                {currentSociety?.name || 'Grand Heights Society'}
-              </span>
+              <Building2 size={16} style={{ color: 'var(--bento-accent-plum)', flexShrink: 0 }} />
+              {societies && societies.length > 1 ? (
+                <select
+                  value={currentSociety?.id || ''}
+                  onChange={(e) => {
+                    const selId = e.target.value;
+                    const found = societies.find(s => String(s.id) === String(selId));
+                    if (found && onSelectSociety) {
+                      onSelectSociety(found);
+                    }
+                  }}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--bento-text-primary)',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    outline: 'none',
+                    maxWidth: '170px'
+                  }}
+                  aria-label="Switch Active Tenant Society"
+                >
+                  {societies.map((soc) => (
+                    <option 
+                      key={soc.id} 
+                      value={soc.id}
+                      style={{ background: 'var(--bento-surface-solid)', color: 'var(--bento-text-primary)' }}
+                    >
+                      {soc.name} {soc.role ? `(${soc.role})` : ''}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span 
+                  style={{ 
+                    fontSize: '13px', 
+                    fontWeight: 700, 
+                    maxWidth: '160px', 
+                    whiteSpace: 'nowrap', 
+                    overflow: 'hidden', 
+                    textOverflow: 'ellipsis' 
+                  }}
+                  title={currentSociety?.name || 'Grand Heights Society'}
+                >
+                  {currentSociety?.name || 'Grand Heights Society'}
+                </span>
+              )}
+
+              {onOpenJoinModal && (
+                <button
+                  type="button"
+                  onClick={onOpenJoinModal}
+                  title="Join a society with invite code"
+                  style={{
+                    background: 'var(--bento-surface-glass)',
+                    border: '1px solid var(--bento-border-control)',
+                    color: 'var(--bento-accent-orange)',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    padding: '2px 8px',
+                    borderRadius: 'var(--bento-radius-pill)',
+                    lineHeight: '1.4'
+                  }}
+                >
+                  + Join
+                </button>
+              )}
             </div>
 
             {/* Role Switcher Pill */}

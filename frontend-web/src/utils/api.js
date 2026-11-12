@@ -50,12 +50,23 @@ const api = axios.create({
   timeout: 10000,
 });
 
-// Add a request interceptor to include JWT token
+// Add a request interceptor to include JWT token and active Tenant Society ID
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('altsan_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    const societyId = localStorage.getItem('altsan_society_id') || (() => {
+      try {
+        const stored = localStorage.getItem('altsan_current_society');
+        return stored ? JSON.parse(stored)?.id : null;
+      } catch {
+        return null;
+      }
+    })();
+    if (societyId) {
+      config.headers['X-Society-ID'] = societyId;
     }
     return config;
   },
