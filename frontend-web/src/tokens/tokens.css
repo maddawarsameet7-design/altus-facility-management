@@ -72,66 +72,71 @@ body.dark-theme {
   --bento-surface-glass-fallback: #282d33;
 }
 
-/* ─── Light Theme Semantic Colors ─── */
+/* ─── Light Theme Semantic Colors (Day Mode 60-25-15) ───
+   60% Warm Cream #FAF3E1 | 25% Dim Grey #4A4A4A | 15% Vibrant Orange #FF6D1F */
 [data-theme="light"],
 body.light-theme {
-  --bento-bg-canvas: #F3EEE3;
-  --bento-bg-gradient: radial-gradient(circle at 12% 16%, rgba(74, 74, 74, 0.06) 0%, transparent 45%),
-                       radial-gradient(circle at 88% 84%, rgba(72, 37, 47, 0.04) 0%, transparent 42%),
-                       #F3EEE3;
+  --bento-cream-day: #FAF3E1;
+  --bento-dim-grey-day: #4A4A4A;
+  --bento-orange-day: #FF6D1F;
 
-  /* Surfaces */
-  --bento-surface-glass: rgba(33, 37, 41, 0.05);              /* Blackstone at ~5% */
-  --bento-surface-glass-hover: rgba(33, 37, 41, 0.08);
-  --bento-surface-stat: rgba(33, 37, 41, 0.05);               /* Translucent, NO blur */
-  --bento-surface-solid: #FFFFFF;                             /* Pure white or elevated cream */
-  --bento-surface-solid-hover: #F7F4EE;
-  --bento-surface-solid-inset: #ECE7DC;
+  --bento-bg-canvas: #FAF3E1;
+  --bento-bg-gradient: radial-gradient(circle at 14% 18%, rgba(74, 74, 74, 0.05) 0%, transparent 45%),
+                       radial-gradient(circle at 86% 82%, rgba(255, 109, 31, 0.06) 0%, transparent 40%),
+                       #FAF3E1;
 
-  /* Borders */
-  --bento-border-glass: rgba(33, 37, 41, 0.12);               /* 1px blackstone at ~12% */
-  --bento-border-subtle: rgba(33, 37, 41, 0.08);              /* Decorative tile border */
-  --bento-border-control: #4A4A4A;                            /* Dim grey boundary (>= 3:1, 7.59:1) */
-  --bento-border-control-focus: #212529;                      /* Full blackstone focus */
-  --bento-border-solid: #4A4A4A;                              /* Dim grey */
+  /* Surfaces (60% dominant palette) */
+  --bento-surface-glass: rgba(74, 74, 74, 0.05);              /* Translucent dim-grey at ~5% */
+  --bento-surface-glass-hover: rgba(74, 74, 74, 0.08);
+  --bento-surface-stat: rgba(74, 74, 74, 0.04);               /* Translucent, NO blur */
+  --bento-surface-solid: #FFFFFF;                             /* Elevated solid reading surface */
+  --bento-surface-solid-hover: #FFFDF8;
+  --bento-surface-solid-inset: #F2EADA;
+
+  /* Borders (25% Dim Grey #4A4A4A structural balance) */
+  --bento-border-glass: rgba(74, 74, 74, 0.16);
+  --bento-border-subtle: rgba(74, 74, 74, 0.12);              /* Tile border */
+  --bento-border-control: #4A4A4A;                            /* 8.02:1 contrast boundary */
+  --bento-border-control-focus: #FF6D1F;                      /* Orange focus ring */
+  --bento-border-solid: #4A4A4A;                              /* Dim grey solid border */
 
   /* Text & Icons */
-  --bento-text-primary: #212529;                              /* Blackstone text */
-  --bento-text-muted: #4A4A4A;                                /* Dim grey text (7.59:1 on cream) */
-  --bento-text-dim: rgba(33, 37, 41, 0.52);
+  --bento-text-primary: #212529;                              /* 13.97:1 contrast on #FAF3E1 */
+  --bento-text-muted: #4A4A4A;                                /* 25% Dim Grey text: 8.02:1 contrast */
+  --bento-text-dim: rgba(74, 74, 74, 0.65);
   --bento-text-on-cream: #212529;
 
-  /* Interactive Elements */
-  --bento-btn-primary-bg: #212529;                            /* Blackstone */
-  --bento-btn-primary-text: #F3EEE3;                          /* Cream text */
-  --bento-btn-primary-hover: #0d0f11;
-  --bento-btn-secondary-bg: rgba(33, 37, 41, 0.05);
-  --bento-btn-secondary-border: #4A4A4A;                      /* Dim grey (>= 3:1) */
-  --bento-btn-secondary-text: #212529;                        /* Blackstone text */
-  --bento-btn-secondary-hover: rgba(33, 37, 41, 0.10);
+  /* Interactive Elements (15% Vibrant Orange #FF6D1F Accent) */
+  --bento-btn-primary-bg: #FF6D1F;                            /* Vibrant orange */
+  --bento-btn-primary-text: #212529;                          /* 5.50:1 contrast on orange */
+  --bento-btn-primary-hover: #e65c0f;
+  --bento-btn-secondary-bg: rgba(74, 74, 74, 0.06);
+  --bento-btn-secondary-border: #4A4A4A;                      /* Dim grey >= 3:1 */
+  --bento-btn-secondary-text: #212529;
+  --bento-btn-secondary-hover: rgba(74, 74, 74, 0.12);
 
-  /* Micro Accents: Plum Wine */
-  --bento-accent-plum: #48252F;
-  --bento-accent-plum-glow: rgba(72, 37, 47, 0.04);
-  --bento-accent-indicator: #48252F;
-  --bento-accent-chip-bg: #48252F;
-  --bento-accent-chip-text: #F3EEE3;
+  /* Accents (15% #FF6D1F) */
+  --bento-accent-plum: #FF6D1F;
+  --bento-accent-plum-glow: rgba(255, 109, 31, 0.08);
+  --bento-accent-indicator: #FF6D1F;
+  --bento-accent-chip-bg: #FF6D1F;
+  --bento-accent-chip-text: #212529;
 
   /* Destructive Actions */
-  --bento-destructive-bg: rgba(72, 37, 47, 0.12);
+  --bento-destructive-bg: rgba(72, 37, 47, 0.14);
   --bento-destructive-border: #48252F;
   --bento-destructive-text: #48252F;
 
   /* Focus Ring */
-  --bento-focus-ring: 0 0 0 2px #F3EEE3, 0 0 0 4px #212529;
+  --bento-focus-ring: 0 0 0 2px #FAF3E1, 0 0 0 4px #FF6D1F;
 
   /* Shadows & Elevation */
-  --bento-shadow-sm: 0 4px 12px rgba(33, 37, 41, 0.06);
-  --bento-shadow-md: 0 12px 28px rgba(33, 37, 41, 0.10);
-  --bento-shadow-lg: 0 24px 50px rgba(33, 37, 41, 0.14);
+  --bento-shadow-sm: 0 4px 12px rgba(74, 74, 74, 0.08);
+  --bento-shadow-md: 0 12px 28px rgba(74, 74, 74, 0.12);
+  --bento-shadow-lg: 0 24px 50px rgba(74, 74, 74, 0.16);
 
   /* Fallback surfaces */
-  --bento-surface-glass-fallback: #EBE5D8;
+  --bento-surface-glass-fallback: #F4ECCF;
 }
 
 /* ─── Layout, Sizing & Motion Tokens ─── */

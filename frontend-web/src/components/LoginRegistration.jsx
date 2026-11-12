@@ -150,7 +150,7 @@ const LoginRegistration = ({ onLoginSuccess }) => {
           }}
         >
           {isDark ? <Sun size={16} /> : <Moon size={16} />}
-          <span>{isDark ? 'Day Mode (Cream)' : 'Night Mode (Dark)'}</span>
+          <span>{isDark ? 'Day Mode (#FAF3E1)' : 'Night Mode'}</span>
         </button>
       </div>
       {/* Biometric Scanning Overlay */}

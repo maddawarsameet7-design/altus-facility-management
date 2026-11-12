@@ -6,8 +6,10 @@
 export const PALETTE = {
   blackstone: '#212529',
   cream: '#F3EEE3',
-  dimGrey: '#4A4A4A',
-  plum: '#48252F',
+  creamDay: '#FAF3E1',       // 60% Warm Cream Day Canvas
+  dimGrey: '#4A4A4A',        // 25% Dim Grey Structure & Text
+  plum: '#48252F',           // Night Micro-accent
+  orangeDay: '#FF6D1F',      // 15% Vibrant Orange Day Accent
 };
 
 export const TOKENS = {
@@ -39,29 +41,29 @@ export const TOKENS = {
     destructiveText: PALETTE.cream,
   },
   light: {
-    bgCanvas: PALETTE.cream,
-    bgGradient: 'radial-gradient(circle at 12% 16%, rgba(74, 74, 74, 0.06) 0%, transparent 45%), radial-gradient(circle at 88% 84%, rgba(72, 37, 47, 0.04) 0%, transparent 42%), #F3EEE3',
-    surfaceGlass: 'rgba(33, 37, 41, 0.05)',
-    surfaceStat: 'rgba(33, 37, 41, 0.05)',
+    bgCanvas: PALETTE.creamDay, // #FAF3E1 (60%)
+    bgGradient: 'radial-gradient(circle at 14% 18%, rgba(74, 74, 74, 0.05) 0%, transparent 45%), radial-gradient(circle at 86% 82%, rgba(255, 109, 31, 0.06) 0%, transparent 40%), #FAF3E1',
+    surfaceGlass: 'rgba(74, 74, 74, 0.05)',
+    surfaceStat: 'rgba(74, 74, 74, 0.04)',
     surfaceSolid: '#FFFFFF',
-    surfaceSolidHover: '#F7F4EE',
-    borderGlass: 'rgba(33, 37, 41, 0.12)',
-    borderSubtle: 'rgba(33, 37, 41, 0.08)',
-    borderControl: PALETTE.dimGrey, // >= 3:1 boundary contrast
-    borderControlFocus: PALETTE.blackstone,
+    surfaceSolidHover: '#FFFDF8',
+    borderGlass: 'rgba(74, 74, 74, 0.16)',
+    borderSubtle: 'rgba(74, 74, 74, 0.12)',
+    borderControl: PALETTE.dimGrey, // #4A4A4A (25%, 8.02:1 contrast)
+    borderControlFocus: PALETTE.orangeDay,
     borderSolid: PALETTE.dimGrey,
-    textPrimary: PALETTE.blackstone,
-    textMuted: PALETTE.dimGrey, // Dim grey text on light theme
-    textDim: 'rgba(33, 37, 41, 0.52)',
-    btnPrimaryBg: PALETTE.blackstone,
-    btnPrimaryText: PALETTE.cream,
-    btnSecondaryBg: 'rgba(33, 37, 41, 0.05)',
+    textPrimary: PALETTE.blackstone, // 13.97:1 contrast on #FAF3E1
+    textMuted: PALETTE.dimGrey, // #4A4A4A (25%, 8.02:1 contrast)
+    textDim: 'rgba(74, 74, 74, 0.65)',
+    btnPrimaryBg: PALETTE.orangeDay, // #FF6D1F (15%)
+    btnPrimaryText: PALETTE.blackstone, // 5.50:1 contrast on orange
+    btnSecondaryBg: 'rgba(74, 74, 74, 0.06)',
     btnSecondaryBorder: PALETTE.dimGrey,
     btnSecondaryText: PALETTE.blackstone,
-    accentIndicator: PALETTE.plum,
-    accentChipBg: PALETTE.plum,
-    accentChipText: PALETTE.cream,
-    destructiveBg: 'rgba(72, 37, 47, 0.12)',
+    accentIndicator: PALETTE.orangeDay,
+    accentChipBg: PALETTE.orangeDay,
+    accentChipText: PALETTE.blackstone,
+    destructiveBg: 'rgba(72, 37, 47, 0.14)',
     destructiveBorder: PALETTE.plum,
     destructiveText: PALETTE.plum,
   },

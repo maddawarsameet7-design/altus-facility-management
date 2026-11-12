@@ -74,9 +74,9 @@ test('Bento Design Tokens — WCAG 2.1 Contrast Suite', async (t) => {
   const darkDimGlow = compositeColor('rgba(74, 74, 74, 0.16)', darkCanvas);  // Worst dim grey glow
   const darkSolid = parseColor(TOKENS.dark.surfaceSolid);
 
-  const lightCanvas = PALETTE.cream; // #F3EEE3
-  const lightPlumGlow = compositeColor('rgba(72, 37, 47, 0.04)', lightCanvas);
-  const lightDimGlow = compositeColor('rgba(74, 74, 74, 0.06)', lightCanvas);
+  const lightCanvas = PALETTE.creamDay; // #FAF3E1 (60% Warm Cream)
+  const lightOrangeGlow = compositeColor('rgba(255, 109, 31, 0.06)', lightCanvas);
+  const lightDimGlow = compositeColor('rgba(74, 74, 74, 0.05)', lightCanvas);
   const lightSolid = parseColor(TOKENS.light.surfaceSolid);
 
   console.log('\n--- WCAG Contrast Analysis Over Worst-Case Backgrounds ---');
@@ -141,11 +141,11 @@ test('Bento Design Tokens — WCAG 2.1 Contrast Suite', async (t) => {
     assert.ok(plumChipCr >= 4.5, `Plum chip contrast failed: ${plumChipCr.toFixed(2)}:1`);
   });
 
-  await t.test('Light Theme: Primary Text Contrast (Blackstone on Cream, >= 4.5:1)', () => {
+  await t.test('Light Theme: Primary Text Contrast (Blackstone on #FAF3E1, >= 4.5:1)', () => {
     const fg = parseColor(TOKENS.light.textPrimary);
     const backgrounds = [
-      { name: 'Canvas (#F3EEE3)', color: parseColor(lightCanvas) },
-      { name: 'Light Plum Glow Point', color: lightPlumGlow },
+      { name: 'Canvas (#FAF3E1)', color: parseColor(lightCanvas) },
+      { name: 'Light Orange Glow Point', color: lightOrangeGlow },
       { name: 'Light Dim Grey Glow Point', color: lightDimGlow },
       { name: 'Solid Surface (#FFFFFF)', color: lightSolid },
     ];
@@ -157,11 +157,11 @@ test('Bento Design Tokens — WCAG 2.1 Contrast Suite', async (t) => {
     }
   });
 
-  await t.test('Light Theme: Muted Text Contrast (Dim Grey #4A4A4A, >= 4.5:1)', () => {
+  await t.test('Light Theme: Muted Text Contrast (Dim Grey #4A4A4A on #FAF3E1, >= 4.5:1)', () => {
     const fg = parseColor(TOKENS.light.textMuted);
     const backgrounds = [
-      { name: 'Canvas (#F3EEE3)', color: parseColor(lightCanvas) },
-      { name: 'Light Plum Glow Point', color: lightPlumGlow },
+      { name: 'Canvas (#FAF3E1)', color: parseColor(lightCanvas) },
+      { name: 'Light Orange Glow Point', color: lightOrangeGlow },
       { name: 'Light Dim Grey Glow Point', color: lightDimGlow },
       { name: 'Solid Surface (#FFFFFF)', color: lightSolid },
     ];
@@ -173,11 +173,11 @@ test('Bento Design Tokens — WCAG 2.1 Contrast Suite', async (t) => {
     }
   });
 
-  await t.test('Light Theme: Component Boundaries (Inputs, Buttons, Toggles, >= 3.0:1)', () => {
+  await t.test('Light Theme: Component Boundaries (Dim Grey #4A4A4A, >= 3.0:1)', () => {
     const fg = parseColor(TOKENS.light.borderControl); // Dim grey #4A4A4A
     const backgrounds = [
-      { name: 'Canvas (#F3EEE3)', color: parseColor(lightCanvas) },
-      { name: 'Light Plum Glow Point', color: lightPlumGlow },
+      { name: 'Canvas (#FAF3E1)', color: parseColor(lightCanvas) },
+      { name: 'Light Orange Glow Point', color: lightOrangeGlow },
       { name: 'Light Dim Grey Glow Point', color: lightDimGlow },
       { name: 'Solid Surface (#FFFFFF)', color: lightSolid },
     ];
@@ -189,14 +189,14 @@ test('Bento Design Tokens — WCAG 2.1 Contrast Suite', async (t) => {
     }
   });
 
-  await t.test('Light Theme: Interactive Buttons & Chips (>= 4.5:1)', () => {
+  await t.test('Light Theme: Interactive Buttons & Chips (#FF6D1F, >= 4.5:1)', () => {
     const primaryBtnCr = contrastRatio(parseColor(TOKENS.light.btnPrimaryText), parseColor(TOKENS.light.btnPrimaryBg));
     console.log(`  [Light Primary Button Text] on button bg: ${primaryBtnCr.toFixed(2)}:1 (Min 4.5:1)`);
     assert.ok(primaryBtnCr >= 4.5, `Light button contrast failed: ${primaryBtnCr.toFixed(2)}:1`);
 
-    const plumChipCr = contrastRatio(parseColor(TOKENS.light.accentChipText), parseColor(TOKENS.light.accentChipBg));
-    console.log(`  [Light Plum Chip Text] on plum bg: ${plumChipCr.toFixed(2)}:1 (Min 4.5:1)`);
-    assert.ok(plumChipCr >= 4.5, `Light plum chip contrast failed: ${plumChipCr.toFixed(2)}:1`);
+    const orangeChipCr = contrastRatio(parseColor(TOKENS.light.accentChipText), parseColor(TOKENS.light.accentChipBg));
+    console.log(`  [Light Orange Chip Text] on orange bg: ${orangeChipCr.toFixed(2)}:1 (Min 4.5:1)`);
+    assert.ok(orangeChipCr >= 4.5, `Light orange chip contrast failed: ${orangeChipCr.toFixed(2)}:1`);
   });
 
   console.log('\n--- All WCAG Contrast Checks Passed Successfully ---\n');
