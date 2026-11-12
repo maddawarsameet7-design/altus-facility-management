@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, ScanFace, Building2 } from 'lucide-react';
+import { CheckCircle2, ScanFace, Building2, Sun, Moon } from 'lucide-react';
 import { authApi, userApi } from '../utils/api';
 import { getLoginErrorMessage } from '../utils/errorMessages';
+import { useTheme } from '../context/ThemeContext';
 import altsanLogo from '../assets/altsan-logo.png';
 import '../tokens/tokens.css';
 import './bento/Bento.css';
 
 const LoginRegistration = ({ onLoginSuccess }) => {
+  const { isDark, toggleTheme } = useTheme();
   const [isLogin, setIsLogin] = useState(true);
   const [isRegisterSuccess, setIsRegisterSuccess] = useState(false);
   const [formData, setFormData] = useState({
@@ -122,6 +124,32 @@ const LoginRegistration = ({ onLoginSuccess }) => {
         position: 'relative'
       }}
     >
+      {/* Day / Night Mode Switch */}
+      <div style={{ position: 'absolute', top: '24px', right: '24px', zIndex: 100 }}>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label="Toggle Day and Night mode"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '8px 16px',
+            borderRadius: 'var(--bento-radius-pill)',
+            background: 'var(--bento-surface-solid)',
+            border: '1.5px solid var(--bento-border-control)',
+            color: 'var(--bento-text-primary)',
+            fontSize: '13px',
+            fontWeight: 700,
+            cursor: 'pointer',
+            boxShadow: 'var(--bento-shadow-sm)',
+            minHeight: '40px'
+          }}
+        >
+          {isDark ? <Sun size={16} /> : <Moon size={16} />}
+          <span>{isDark ? 'Day Mode (Cream)' : 'Night Mode (Dark)'}</span>
+        </button>
+      </div>
       {/* Biometric Scanning Overlay */}
       <AnimatePresence>
         {isScanning && (

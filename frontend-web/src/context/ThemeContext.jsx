@@ -7,33 +7,42 @@ export const useTheme = () => {
 };
 
 export const ThemeProvider = ({ children }) => {
-  const [isDark, setIsDark] = useState(false);
+  // Default to Night Mode (Dark)
+  const [isDark, setIsDark] = useState(true);
+
+  const applyTheme = (dark) => {
+    if (dark) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      document.body.classList.add('dark-theme');
+      document.body.classList.remove('light-theme');
+      localStorage.setItem('altsan_theme', 'dark');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+      document.body.classList.add('light-theme');
+      document.body.classList.remove('dark-theme');
+      localStorage.setItem('altsan_theme', 'light');
+    }
+  };
 
   useEffect(() => {
-    // Check local storage or system preference on mount
+    // Check saved theme or default to Night Mode (Dark)
     const savedTheme = localStorage.getItem('altsan_theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     
-    if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-      setIsDark(true);
-      document.body.classList.add('dark-theme');
-    } else {
+    if (savedTheme === 'light') {
       setIsDark(false);
-      document.body.classList.remove('dark-theme');
+      applyTheme(false);
+    } else {
+      // Default is Night Mode
+      setIsDark(true);
+      applyTheme(true);
     }
   }, []);
 
   const toggleTheme = () => {
     setIsDark(prev => {
-      const newTheme = !prev;
-      if (newTheme) {
-        document.body.classList.add('dark-theme');
-        localStorage.setItem('altsan_theme', 'dark');
-      } else {
-        document.body.classList.remove('dark-theme');
-        localStorage.setItem('altsan_theme', 'light');
-      }
-      return newTheme;
+      const nextTheme = !prev;
+      applyTheme(nextTheme);
+      return nextTheme;
     });
   };
 
@@ -43,3 +52,5 @@ export const ThemeProvider = ({ children }) => {
     </ThemeContext.Provider>
   );
 };
+
+export default ThemeProvider;
