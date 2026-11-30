@@ -1,24 +1,86 @@
-:root {
-  --bg-main: #070a13;
-  --bg-card: #10172a;
-  --bg-card-subtle: #17223b;
-  --primary: #2563eb;
-  --primary-glow: #3b82f6;
+:root,
+:root[data-theme="dark"] {
+  /* ── Night Mode (Default: Blackstone #212529, Cream #F3EEE3, Dim Grey #4A4A4A, Plum #48252F) ── */
+  --bg-main: #212529;
+  --bg-card: #262b30;
+  --bg-card-subtle: #2f353b;
+  --primary: #48252F;
+  --primary-text: #F3EEE3;
+  --primary-glow: #633441;
+  --primary-light: rgba(72, 37, 47, 0.28);
+  --accent-orange: #FF6D1F;
   --success: #059669;
   --success-glow: #10b981;
   --danger: #dc2626;
   --danger-glow: #ef4444;
   --warning: #d97706;
   --warning-glow: #f59e0b;
-  --text-main: #ffffff;
-  --text-soft: #cbd5e1;
-  --border-strong: 1px solid rgba(255, 255, 255, 0.16);
-  --border-glass: 1px solid rgba(255, 255, 255, 0.12);
-  --shadow-soft: 0 10px 25px -5px rgba(0, 0, 0, 0.6);
+  --text-main: #F3EEE3;
+  --text-soft: rgba(243, 238, 227, 0.72);
+  --border-color: #4A4A4A;
+  --border-strong: 1px solid #4A4A4A;
+  --border-glass: 1px solid rgba(243, 238, 227, 0.14);
+  --shadow-soft: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+
+  /* Mobile screen token aliases */
+  --mobile-bg: #212529;
+  --mobile-surface: #262b30;
+  --mobile-surface-subtle: #2f353b;
+  --mobile-border: #4A4A4A;
+  --mobile-text-primary: #F3EEE3;
+  --mobile-text-secondary: rgba(243, 238, 227, 0.78);
+  --mobile-text-muted: rgba(243, 238, 227, 0.58);
+  --mobile-green-bg: rgba(16, 185, 129, 0.16);
+  --mobile-green-border: rgba(16, 185, 129, 0.45);
+  --mobile-green-text: #6ee7b7;
+  --mobile-red-bg: rgba(239, 68, 68, 0.16);
+  --mobile-red-border: rgba(239, 68, 68, 0.45);
+  --mobile-red-text: #fca5a5;
+  --mobile-primary: #48252F;
+  --mobile-accent: #FF6D1F;
+
   --btn-height: 52px;
   --touch-target: 48px;
   font-family: 'Noto Sans Devanagari', 'Mukta', 'Hind', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   color-scheme: dark;
+}
+
+:root[data-theme="light"],
+body.light-theme {
+  /* ── Day Mode (60-25-15: 60% #FAF3E1 Cream, 25% #4A4A4A Dim Grey, 15% #FF6D1F Sunset Orange) ── */
+  --bg-main: #FAF3E1;
+  --bg-card: #FFFFFF;
+  --bg-card-subtle: #F3EEE3;
+  --primary: #FF6D1F;
+  --primary-text: #212529;
+  --primary-glow: #ff8542;
+  --primary-light: rgba(255, 109, 31, 0.14);
+  --accent-orange: #FF6D1F;
+  --text-main: #212529;
+  --text-soft: #4A4A4A;
+  --border-color: #4A4A4A;
+  --border-strong: 1px solid #4A4A4A;
+  --border-glass: 1px solid rgba(74, 74, 74, 0.25);
+  --shadow-soft: 0 8px 20px -4px rgba(33, 37, 41, 0.08);
+
+  /* Mobile screen token aliases */
+  --mobile-bg: #FAF3E1;
+  --mobile-surface: #FFFFFF;
+  --mobile-surface-subtle: #F3EEE3;
+  --mobile-border: rgba(74, 74, 74, 0.3);
+  --mobile-text-primary: #212529;
+  --mobile-text-secondary: #4A4A4A;
+  --mobile-text-muted: #4A4A4A;
+  --mobile-green-bg: #ECFDF5;
+  --mobile-green-border: #A7F3D0;
+  --mobile-green-text: #065F46;
+  --mobile-red-bg: #FEF2F2;
+  --mobile-red-border: #FECACA;
+  --mobile-red-text: #991B1B;
+  --mobile-primary: #FF6D1F;
+  --mobile-accent: #FF6D1F;
+
+  color-scheme: light;
 }
 
 * {
@@ -36,6 +98,7 @@ body {
   overflow-x: hidden;
   font-size: 15px;
   line-height: 1.5;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 #root {
@@ -60,6 +123,12 @@ body {
   letter-spacing: 0.3px;
 }
 
+:root[data-theme="light"] .badge-unconfirmed,
+body.light-theme .badge-unconfirmed {
+  color: #92400e;
+  background: rgba(245, 158, 11, 0.16);
+}
+
 .badge-confirmed {
   background: rgba(16, 185, 129, 0.2);
   color: #86efac;
@@ -71,6 +140,11 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+:root[data-theme="light"] .badge-confirmed,
+body.light-theme .badge-confirmed {
+  color: #065f46;
 }
 
 .badge-conflict {
@@ -86,11 +160,16 @@ body {
   gap: 6px;
 }
 
+:root[data-theme="light"] .badge-conflict,
+body.light-theme .badge-conflict {
+  color: #991b1b;
+}
+
 /* ── Persistent Queue Sync Banner ───────────────────────────────── */
 .sync-banner {
-  background: linear-gradient(90deg, #1e293b 0%, #0f172a 100%);
-  border-bottom: 2px solid #f59e0b;
-  color: #fef08a;
+  background: var(--bg-card);
+  border-bottom: 2px solid var(--accent-orange);
+  color: var(--text-main);
   padding: 10px 16px;
   display: flex;
   align-items: center;
@@ -101,8 +180,8 @@ body {
 }
 
 .sync-banner button {
-  background: #f59e0b;
-  color: #000000;
+  background: var(--accent-orange);
+  color: #212529;
   border: none;
   border-radius: 8px;
   padding: 6px 12px;
@@ -112,11 +191,11 @@ body {
   min-height: 36px;
 }
 
-/* ── Language Switcher Button ───────────────────────────────────── */
+/* ── Language & Theme Toggle Buttons ────────────────────────────── */
 .lang-toggle-btn {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: var(--mobile-surface-subtle);
+  color: var(--mobile-text-primary);
+  border: 1px solid var(--mobile-border);
   padding: 6px 12px;
   border-radius: 100px;
   font-size: 12px;
@@ -126,4 +205,17 @@ body {
   align-items: center;
   gap: 4px;
   min-height: 36px;
+}
+
+.site-tenant-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: var(--primary-light);
+  border: 1px solid var(--mobile-border);
+  color: var(--mobile-text-primary);
+  font-size: 12px;
+  font-weight: 700;
 }

@@ -53,7 +53,7 @@ const computeDistanceMeters = (lat1, lon1, lat2, lon2) => {
   return Math.round(R * c);
 };
 
-const AttendanceScreen = ({ worker, onTabChange, onLanguageToggle, locale }) => {
+const AttendanceScreen = ({ worker, onTabChange, onLanguageToggle, locale, isDark = true, onToggleTheme }) => {
   const { t, getFriendlyError } = useI18n();
 
   const [activeSlot, setActiveSlot] = useState(null);
@@ -170,6 +170,10 @@ const AttendanceScreen = ({ worker, onTabChange, onLanguageToggle, locale }) => 
         const slot = slots.find((s) => s.date === todayStr || s.status === 'PRESENT' || s.status === 'SCHEDULED');
         if (slot) {
           setActiveSlot(slot);
+          const socId = slot.society_id || slot.society;
+          if (socId && typeof localStorage !== 'undefined') {
+            localStorage.setItem('altsan_worker_society_id', String(socId));
+          }
           if (slot.status === 'PRESENT') {
             setIsClockedIn(true);
           }
@@ -321,12 +325,32 @@ const AttendanceScreen = ({ worker, onTabChange, onLanguageToggle, locale }) => 
           <img src={altsanLogo} alt="Altsan" className="header-mini-logo" />
           <h1 style={{ fontSize: '18px', fontWeight: 800 }}>{t('nav_attendance')}</h1>
         </div>
-        <button type="button" className="lang-toggle-btn" onClick={onLanguageToggle}>
-          🌐 {locale === 'hi' ? 'EN' : 'हिन्दी'}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {onToggleTheme && (
+            <button
+              type="button"
+              className="lang-toggle-btn"
+              onClick={onToggleTheme}
+              aria-label={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
+            >
+              {isDark ? '☀️' : '🌙'}
+            </button>
+          )}
+          <button type="button" className="lang-toggle-btn" onClick={onLanguageToggle}>
+            🌐 {locale === 'hi' ? 'EN' : 'हिन्दी'}
+          </button>
+        </div>
       </header>
 
       <main className="attendance-main">
+        {(activeSlot?.society_name || activeSlot?.site_name) && (
+          <div style={{ marginBottom: '12px', display: 'flex', justifyContent: 'center' }}>
+            <span className="site-tenant-pill">
+              🏢 {activeSlot.society_name || activeSlot.site_name}
+              {activeSlot.geofence_radius_m ? ` • ${activeSlot.geofence_radius_m}m Geofence` : ''}
+            </span>
+          </div>
+        )}
         {/* Error / Conflict Alert with Supervisor Instruction */}
         {(error || queuedItemError) && (
           <div className="toast toast-error" role="alert">

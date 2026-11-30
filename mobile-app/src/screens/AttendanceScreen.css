@@ -1,24 +1,8 @@
 /* ==========================================================================
    ALTSAN MOBILE WORKER APP - ATTENDANCE SCREEN
    High-contrast sunlight visibility, large touch targets, tactile affordances
+   Theme tokens (--mobile-bg, --mobile-surface, etc.) inherited from index.css
    ========================================================================== */
-
-:root {
-  --mobile-bg: #F8FAFC;
-  --mobile-surface: #FFFFFF;
-  --mobile-border: #E2E8F0;
-  --mobile-text-primary: #0F172A;
-  --mobile-text-secondary: #475569;
-  --mobile-text-muted: #94A3B8;
-  --mobile-green-bg: #ECFDF5;
-  --mobile-green-border: #A7F3D0;
-  --mobile-green-text: #065F46;
-  --mobile-red-bg: #FEF2F2;
-  --mobile-red-border: #FECACA;
-  --mobile-red-text: #991B1B;
-  --mobile-primary: #0F172A;
-  --mobile-accent: #E03131;
-}
 
 .mobile-app-container {
   min-height: 100vh;
@@ -29,7 +13,7 @@
   display: flex;
   flex-direction: column;
   position: relative;
-  box-shadow: 0 0 32px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-soft);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -37,7 +21,7 @@
 /* ── Top Header ───────────────────────────────────────────────────────── */
 .mobile-header {
   height: 60px;
-  background: #FFFFFF;
+  background: var(--mobile-surface);
   border-bottom: 1px solid var(--mobile-border);
   display: flex;
   align-items: center;
@@ -55,20 +39,20 @@
 }
 
 .lang-toggle-btn {
-  background: #F1F5F9;
-  border: 1px solid #CBD5E1;
+  background: var(--mobile-surface-subtle);
+  border: 1px solid var(--mobile-border);
   border-radius: 9999px;
   padding: 6px 12px;
   font-size: 13px;
   font-weight: 700;
-  color: #334155;
+  color: var(--mobile-text-primary);
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .lang-toggle-btn:active {
   transform: scale(0.96);
-  background: #E2E8F0;
+  opacity: 0.85;
 }
 
 /* ── Main Content Area ────────────────────────────────────────────────── */

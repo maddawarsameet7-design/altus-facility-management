@@ -133,6 +133,14 @@ export const apiClient = async (path, options = {}) => {
     }
   }
 
+  // Add active tenant Society header when available
+  if (!headers.has('X-Society-ID') && typeof localStorage !== 'undefined') {
+    const societyId = localStorage.getItem('altsan_worker_society_id');
+    if (societyId) {
+      headers.set('X-Society-ID', societyId);
+    }
+  }
+
   // Set default JSON Content-Type unless body is FormData
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');

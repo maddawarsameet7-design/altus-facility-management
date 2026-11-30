@@ -13,10 +13,11 @@
 
 .job-tabs {
   display: flex;
-  background: white;
+  background: var(--bg-card);
   padding: 6px;
   border-radius: 16px;
   margin-bottom: 32px;
+  border: 1px solid var(--mobile-border);
   box-shadow: 0 4px 6px rgba(0,0,0,0.02);
 }
 
@@ -34,13 +35,14 @@
 
 .tab-btn.active {
   background: var(--primary);
-  color: white;
-  box-shadow: 0 8px 16px -4px rgba(99, 102, 241, 0.3);
+  color: var(--primary-text);
+  box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.25);
 }
 
 /* Job Card Overhaul */
 .job-card {
-  background: white;
+  background: var(--bg-card);
+  color: var(--text-main);
   border-radius: 28px;
   padding: 32px;
   margin-bottom: 24px;

@@ -5,7 +5,7 @@ import { apiClient } from '../services/apiClient.js';
 import { useI18n } from '../context/I18nContext.jsx';
 import './JobsScreen.css';
 
-const JobsScreen = ({ worker, onTabChange, onLanguageToggle, locale }) => {
+const JobsScreen = ({ worker, onTabChange, onLanguageToggle, locale, isDark = true, onToggleTheme }) => {
   const { t } = useI18n();
   const [schedule, setSchedule] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -40,6 +40,16 @@ const JobsScreen = ({ worker, onTabChange, onLanguageToggle, locale }) => {
           <h1 style={{ fontSize: '18px', fontWeight: 800 }}>{t('nav_jobs')}</h1>
         </div>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          {onToggleTheme && (
+            <button
+              type="button"
+              className="lang-toggle-btn"
+              onClick={onToggleTheme}
+              aria-label={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
+            >
+              {isDark ? '☀️' : '🌙'}
+            </button>
+          )}
           <button className="filter-icon" onClick={fetchSchedule} title="Refresh">
             🔄
           </button>

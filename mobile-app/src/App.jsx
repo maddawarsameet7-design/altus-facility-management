@@ -36,10 +36,33 @@ function App() {
   const [otpSent, setOtpSent] = useState(false);
   const [cooldown, setCooldown] = useState(0);
 
+  // Theme State (Night Mode default, Day Mode 60-25-15 toggle)
+  const [isDark, setIsDark] = useState(() => {
+    try {
+      return localStorage.getItem('altsan_mobile_theme') !== 'light';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    const mode = isDark ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', mode);
+    document.body.classList.toggle('light-theme', !isDark);
+    document.body.classList.toggle('dark-theme', isDark);
+    try {
+      localStorage.setItem('altsan_mobile_theme', mode);
+    } catch {
+      // ignore storage failure
+    }
+  }, [isDark]);
+
+  const toggleTheme = () => setIsDark((prev) => !prev);
+
   // Password / Direct Login State
   const [usePasswordLogin, setUsePasswordLogin] = useState(false);
-  const [usernameInput, setUsernameInput] = useState('worker');
-  const [passwordInput, setPasswordInput] = useState('altus123');
+  const [usernameInput, setUsernameInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
 
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState('');
@@ -296,7 +319,7 @@ function App() {
 
   if (initLoading) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#070a13', color: '#fff' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-main)', color: 'var(--text-main)' }}>
         <p>Loading Altsan Worker…</p>
       </div>
     );
@@ -316,8 +339,8 @@ function App() {
           justifyContent: 'center',
           minHeight: '100vh',
           padding: '24px',
-          backgroundColor: '#070a13',
-          color: '#ffffff',
+          backgroundColor: 'var(--bg-main)',
+          color: 'var(--text-main)',
           position: 'relative',
         }}
       >
@@ -346,16 +369,24 @@ function App() {
           style={{
             width: '100%',
             maxWidth: '380px',
-            background: '#10172a',
+            background: 'var(--bg-card)',
             padding: '32px 24px',
             borderRadius: '24px',
-            boxShadow: '0 20px 40px rgba(0,0,0,0.7)',
-            border: '1px solid rgba(255,255,255,0.15)',
+            boxShadow: 'var(--shadow-soft)',
+            border: 'var(--border-strong)',
             textAlign: 'center',
           }}
         >
-          {/* Header language toggle */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
+          {/* Header theme & language toggles */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+            <button
+              type="button"
+              className="lang-toggle-btn"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
+            >
+              {isDark ? '☀️ Day' : '🌙 Night'}
+            </button>
             <button type="button" className="lang-toggle-btn" onClick={toggleLanguage}>
               🌐 {locale === 'hi' ? 'English' : 'हिन्दी'}
             </button>
@@ -703,6 +734,8 @@ function App() {
           onTabChange={setActiveTab}
           onLanguageToggle={toggleLanguage}
           locale={locale}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
         />
       )}
 
@@ -712,42 +745,49 @@ function App() {
           onTabChange={setActiveTab}
           onLanguageToggle={toggleLanguage}
           locale={locale}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
         />
       )}
 
       {activeTab === 'earnings' && (
-        <div style={{ padding: '32px 20px', textAlign: 'center', color: '#f8fafc' }}>
+        <div style={{ padding: '32px 20px', textAlign: 'center', color: 'var(--text-main)' }}>
           <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
             <h2>{t('nav_earnings')}</h2>
-            <button
-              onClick={handleLogout}
-              style={{
-                background: 'rgba(239, 68, 68, 0.2)',
-                color: '#f87171',
-                border: '1px solid rgba(239, 68, 68, 0.4)',
-                padding: '8px 14px',
-                borderRadius: '8px',
-                fontSize: '13px',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              {t('login_logout')}
-            </button>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <button type="button" className="lang-toggle-btn" onClick={toggleTheme}>
+                {isDark ? '☀️' : '🌙'}
+              </button>
+              <button
+                onClick={handleLogout}
+                style={{
+                  background: 'rgba(239, 68, 68, 0.2)',
+                  color: '#f87171',
+                  border: '1px solid rgba(239, 68, 68, 0.4)',
+                  padding: '8px 14px',
+                  borderRadius: '8px',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {t('login_logout')}
+              </button>
+            </div>
           </header>
 
           <div
             style={{
-              background: '#10172a',
+              background: 'var(--bg-card)',
               borderRadius: '20px',
               padding: '24px 20px',
-              border: '1px solid rgba(255,255,255,0.12)',
+              border: 'var(--border-strong)',
               marginBottom: '20px',
             }}
           >
-            <p style={{ color: '#cbd5e1', fontSize: '14px', marginBottom: '8px' }}>Verified Balance</p>
-            <h1 style={{ fontSize: '36px', fontWeight: 800, color: '#38bdf8' }}>₹350.00</h1>
-            <p style={{ fontSize: '13px', color: '#10b981', marginTop: '8px' }}>● 100% Payout Reliability</p>
+            <p style={{ color: 'var(--text-soft)', fontSize: '14px', marginBottom: '8px' }}>Verified Balance</p>
+            <h1 style={{ fontSize: '36px', fontWeight: 800, color: 'var(--accent-orange)' }}>₹350.00</h1>
+            <p style={{ fontSize: '13px', color: 'var(--success-glow)', marginTop: '8px' }}>● 100% Payout Reliability</p>
           </div>
 
           <nav className="mobile-tab-bar">
