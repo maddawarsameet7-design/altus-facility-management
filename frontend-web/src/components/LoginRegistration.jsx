@@ -218,14 +218,12 @@ const LoginRegistration = ({ onLoginSuccess }) => {
 
       {/* Two-column Ocean Hero + Solid Sign-In Surface */}
       <div
+        className="ocean-hero-grid"
         style={{
           position: 'relative',
           zIndex: 2,
           width: '100%',
           maxWidth: '940px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-          gap: '24px',
           alignItems: 'stretch',
         }}
       >

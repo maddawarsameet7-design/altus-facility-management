@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { requestApi, reviewApi } from './utils/api';
@@ -18,21 +18,21 @@ import {
   Sparkles
 } from 'lucide-react';
 
-import Dashboard from './components/Dashboard';
-import MemberTickets from './components/MemberTickets';
-import BookingWizard from './components/BookingWizard';
-import WorkerVerification from './components/WorkerVerification';
-import AdminAnalytics from './components/AdminAnalytics';
+const Dashboard = lazy(() => import('./components/Dashboard'));
+const MemberTickets = lazy(() => import('./components/MemberTickets'));
+const BookingWizard = lazy(() => import('./components/BookingWizard'));
+const WorkerVerification = lazy(() => import('./components/WorkerVerification'));
+const AdminAnalytics = lazy(() => import('./components/AdminAnalytics'));
 import LoginRegistration from './components/LoginRegistration';
-import WorkerPortal from './components/WorkerPortal';
-import SupervisorConsole from './components/SupervisorConsole';
-import DirectorPortal from './components/DirectorPortal';
-import ChairmanPortal from './components/ChairmanPortal';
+const WorkerPortal = lazy(() => import('./components/WorkerPortal'));
+const SupervisorConsole = lazy(() => import('./components/SupervisorConsole'));
+const DirectorPortal = lazy(() => import('./components/DirectorPortal'));
+const ChairmanPortal = lazy(() => import('./components/ChairmanPortal'));
 import JoinSocietyModal from './components/JoinSocietyModal';
 import ReviewModal from './components/ReviewModal';
 import ChatWindow from './components/ChatWindow';
 import PaymentCheckout from './components/PaymentCheckout';
-import TrackingMap from './components/TrackingMap';
+const TrackingMap = lazy(() => import('./components/TrackingMap'));
 import NotificationCenter from './components/NotificationCenter';
 import ProductTour from './components/ProductTour';
 import { AppShell } from './components/ocean/AppShell';
@@ -313,6 +313,7 @@ const MainLayout = () => {
       isDark={isDark}
       sidebarVariant="themed"
     >
+      <Suspense fallback={<div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>Loading workspace...</div>}>
       <Routes>
         <Route 
           path="/" 
@@ -345,6 +346,7 @@ const MainLayout = () => {
         <Route path="/admin/analytics" element={<AdminAnalytics />} />
         <Route path="/tracking" element={<TrackingMap />} />
       </Routes>
+      </Suspense>
 
       {/* Cross-Platform Review Trigger */}
       <AnimatePresence>

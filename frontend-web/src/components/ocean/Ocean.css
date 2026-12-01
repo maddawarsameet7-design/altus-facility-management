@@ -782,7 +782,15 @@ body {
     grid-template-columns: 1fr;
   }
   .ocean-topbar {
-    padding: 0 var(--space-4);
+    height: auto;
+    min-height: 56px;
+    padding: 8px var(--space-4);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ocean-topbar-group {
+    flex-wrap: wrap;
+    gap: 6px;
   }
   .ocean-content {
     padding: var(--space-5) var(--space-4) 88px;
