@@ -8,8 +8,18 @@ import {
   Plus, MapPin, Globe, Mail, FileText, CheckCircle2, X, AlertTriangle, ShieldCheck, UserCheck, Shield
 } from 'lucide-react';
 import IsometricMap from './IsometricMap';
-import { BentoGrid, BentoTile, StatTile, DataTable, FormField, Button, StatusBadge } from './bento';
-import './bento/Bento.css';
+import {
+  PageHeader,
+  HeroPanel,
+  StatNumeral,
+  DataTable,
+  FormField,
+  Button,
+  StatusBadge,
+  Tabs,
+  EmptyState,
+} from './ocean';
+import './ocean/Ocean.css';
 
 const DirectorPortal = () => {
   const { fetchUserSocieties } = useStore();
@@ -149,79 +159,48 @@ const DirectorPortal = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: '100%', maxWidth: '1440px', margin: '0 auto' }}>
       
       {/* View Tabs Sub-navigation */}
-      <div 
-        style={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
-          alignItems: 'center', 
-          flexWrap: 'wrap', 
-          gap: '12px',
-          padding: '12px 16px',
-          background: 'var(--surface-solid)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-lg)'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          {[
-            { id: 'overview', label: 'Platform Overview', icon: Activity },
-            { id: 'societies', label: `Client Societies (${societies.length})`, icon: Building2 },
-            { id: 'sites', label: `Sites & Geofences (${sites.length})`, icon: Globe },
-            { id: 'verification', label: `Worker Verification (${pendingWorkers.length})`, icon: UserCheck }
-          ].map(tab => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '8px 16px',
-                  borderRadius: 'var(--radius-pill)',
-                  border: isActive ? '1px solid var(--border-control)' : '1px solid transparent',
-                  background: isActive ? 'var(--canvas-bg)' : 'transparent',
-                  color: 'var(--text-primary)',
-                  fontWeight: isActive ? '700' : '500',
-                  fontSize: '14px',
-                  cursor: 'pointer',
-                  minHeight: '40px'
-                }}
-              >
-                <Icon size={16} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      <PageHeader
+        eyebrow="Multi-Society Portfolio"
+        title="Director Executive Overview"
+        subtitle="Cross-society budget, SLA compliance, monitored geofence sites, and staff clearances."
+        actions={
+          <>
+            {activeTab === 'societies' && (
+              <Button variant="primary" icon={Plus} onClick={() => setShowCreateSociety(true)}>
+                New Client Society
+              </Button>
+            )}
+            {activeTab === 'sites' && (
+              <Button variant="primary" icon={Plus} onClick={() => setShowCreateSite(true)}>
+                Add Geofenced Site
+              </Button>
+            )}
+          </>
+        }
+      />
 
-        {activeTab === 'societies' && (
-          <Button variant="primary" icon={Plus} onClick={() => setShowCreateSociety(true)}>
-            New Client Society
-          </Button>
-        )}
-
-        {activeTab === 'sites' && (
-          <Button variant="primary" icon={Plus} onClick={() => setShowCreateSite(true)}>
-            Add Geofenced Site
-          </Button>
-        )}
-      </div>
+      <Tabs
+        activeKey={activeTab}
+        onChange={setActiveTab}
+        items={[
+          { key: 'overview', label: 'Platform Overview' },
+          { key: 'societies', label: `Client Societies (${societies.length})` },
+          { key: 'sites', label: `Sites & Geofences (${sites.length})` },
+          { key: 'verification', label: `Worker Verification (${pendingWorkers.length})` },
+        ]}
+      />
 
       {formMsg.text && (
-        <div 
+        <div
+          className="ocean-surface"
+          role="status"
           style={{
-            padding: '12px 16px',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--border-control)',
-            background: formMsg.type === 'error' ? 'var(--accent-plum-badge-bg)' : 'var(--surface-solid)',
-            color: 'var(--text-primary)',
-            fontSize: '14px',
+            marginBottom: '20px',
+            borderColor: formMsg.type === 'error' ? 'var(--status-danger)' : 'var(--status-success)',
+            color: formMsg.type === 'error' ? 'var(--status-danger)' : 'var(--status-success)',
             display: 'flex',
             alignItems: 'center',
-            gap: '8px'
+            gap: '8px',
           }}
         >
           {formMsg.type === 'error' ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}
@@ -229,326 +208,196 @@ const DirectorPortal = () => {
         </div>
       )}
 
-      {/* ── TAB 1: OVERVIEW ── */}
+      {/* TAB 1: OVERVIEW */}
       {activeTab === 'overview' && (
-        <BentoGrid>
-          {/* Main Financial Hero 6x2 */}
-          <BentoTile size="6x2" variant="glass" ariaLabel="Platform Budget YTD">
-            <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: 'var(--radius-pill)', background: 'var(--surface-solid)', border: '1px solid var(--border-subtle)', fontSize: '12px', fontWeight: '600' }}>
-                    <Building2 size={14} />
-                    <span>Platform Budget (YTD)</span>
-                  </div>
-                  <h2 style={{ fontSize: '36px', fontWeight: '800', marginTop: '12px', letterSpacing: '-0.5px' }}>
-                    {stats?.total_revenue ? `₹${stats.total_revenue.toLocaleString()}` : '₹2,480,000'}
-                  </h2>
+        <>
+          <HeroPanel
+            front={
+              <div>
+                <p className="ocean-eyebrow">Platform Budget (YTD)</p>
+                <div style={{ margin: '12px 0 16px' }}>
+                  <StatNumeral
+                    value={stats?.total_revenue ? `₹${stats.total_revenue.toLocaleString()}` : '₹2,480,000'}
+                    label="Portfolio Billing Volume"
+                    caption="+12.4% vs last quarter · 94.2% staffing utilization"
+                    showSunDisc
+                  />
                 </div>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '6px 12px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-control)', background: 'var(--surface-solid)', fontSize: '13px', fontWeight: '700' }}>
-                  <ArrowUpRight size={16} />
-                  <span>+12.4% vs last quarter</span>
-                </div>
+                <StatusBadge status="present" label="Geofence Compliance 98.6%" />
               </div>
+            }
+            contextItems={[
+              <div key="requests">
+                <div style={{ fontSize: '12px', textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
+                  Total Service Requests
+                </div>
+                <div className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 600, margin: '4px 0' }}>
+                  {stats?.total_requests || 142}
+                </div>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Across {societies.length || 8} client societies</div>
+              </div>,
+              <div key="sites">
+                <div style={{ fontSize: '12px', textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
+                  Monitored Sites &amp; Clearances
+                </div>
+                <div className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 600, margin: '4px 0' }}>
+                  {sites.length || 14} Sites
+                </div>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{pendingWorkers.length} worker clearances pending</div>
+              </div>,
+            ]}
+          />
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', paddingTop: '16px', borderTop: '1px solid var(--border-subtle)' }}>
-                <div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Staffing Utilization</div>
-                  <div style={{ fontSize: '18px', fontWeight: '700' }}>94.2%</div>
-                </div>
-                <div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Avg Ticket SLA</div>
-                  <div style={{ fontSize: '18px', fontWeight: '700' }}>42 mins</div>
-                </div>
-                <div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Geofence Compliance</div>
-                  <div style={{ fontSize: '18px', fontWeight: '700' }}>98.6%</div>
-                </div>
-              </div>
+          <section className="ocean-surface" style={{ marginBottom: '28px' }} aria-label="Property Command Map">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h2 className="ocean-h2">Property Command Map &amp; Active Incidents</h2>
+              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Real-time spatial monitoring</span>
             </div>
-          </BentoTile>
-
-          {/* Stat Tile: Total Requests (3x1) */}
-          <StatTile
-            size="3x1"
-            title="Total Service Requests"
-            value={stats?.total_requests || 142}
-            caption="Across all properties"
-            icon={Activity}
-          />
-
-          {/* Stat Tile: Client Societies (3x1) */}
-          <StatTile
-            size="3x1"
-            title="Client Societies"
-            value={societies.length || 8}
-            caption="Active managed accounts"
-            icon={Building2}
-          />
-
-          {/* Stat Tile: Sites & Gates (3x1) */}
-          <StatTile
-            size="3x1"
-            title="Monitored Sites"
-            value={sites.length || 14}
-            caption="Active geofenced locations"
-            icon={Globe}
-          />
-
-          {/* Stat Tile: Pending Verifications (3x1) */}
-          <StatTile
-            size="3x1"
-            title="Pending Clearances"
-            value={pendingWorkers.length}
-            caption="Awaiting director approval"
-            icon={ShieldCheck}
-          />
-
-          {/* Property Command Map (12x2) */}
-          <BentoTile size="12x2" variant="solid" ariaLabel="Property Command Map">
-            <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <h3 style={{ fontSize: '16px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Building2 size={18} /> Property Command Map & Active Incidents
-                </h3>
-                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Real-time spatial monitoring</span>
-              </div>
-              <div style={{ flex: 1, minHeight: '260px', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
-                <IsometricMap requests={[{ id: 99, service: 'Generator Failure', location: 'Tower B', status: 'Active' }]} />
-              </div>
+            <div style={{ minHeight: '260px', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1px solid var(--border-hairline)' }}>
+              <IsometricMap requests={[{ id: 99, service: 'Generator Failure', location: 'Tower B', status: 'Active' }]} />
             </div>
-          </BentoTile>
+          </section>
 
-          {/* Priority Alerts (6x2) */}
-          <BentoTile size="6x2" variant="solid" ariaLabel="Priority Alerts">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <BellRing size={18} /> Priority Platform Alerts
-              </h3>
-              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Live triage</span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div 
-                style={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'space-between', 
-                  padding: '12px 14px', 
-                  borderRadius: 'var(--radius-md)', 
-                  border: '1px solid var(--border-control)',
-                  background: 'var(--canvas-bg)'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ padding: '6px', borderRadius: 'var(--radius-sm)', background: 'var(--accent-plum-badge-bg)', border: '1px solid var(--border-control)' }}>
-                    <AlertTriangle size={18} />
-                  </div>
+          <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px', marginBottom: '28px' }}>
+            <div className="ocean-surface">
+              <h2 className="ocean-h2" style={{ marginBottom: '14px' }}>Priority Platform Alerts</h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div className="ocean-raised" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px' }}>
                   <div>
                     <strong style={{ display: 'block', fontSize: '14px' }}>Generator Failure</strong>
-                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Tower B Backup System • Palm Heights</span>
+                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Tower B Backup System · Palm Heights</span>
                   </div>
+                  <StatusBadge status="needs_review" />
                 </div>
-                <StatusBadge status="needs_review" />
-              </div>
-
-              <div 
-                style={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'space-between', 
-                  padding: '12px 14px', 
-                  borderRadius: 'var(--radius-md)', 
-                  border: '1px solid var(--border-subtle)',
-                  background: 'var(--canvas-bg)'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ padding: '6px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-solid)', border: '1px solid var(--border-subtle)' }}>
-                    <FileText size={18} />
-                  </div>
+                <div className="ocean-raised" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px' }}>
                   <div>
                     <strong style={{ display: 'block', fontSize: '14px' }}>Vendor Contract Expiring</strong>
                     <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>City Secure Guards (3 days remaining)</span>
                   </div>
+                  <StatusBadge status="late" label="Expiring" />
                 </div>
-                <StatusBadge status="late" />
               </div>
             </div>
-          </BentoTile>
 
-          {/* Revenue Analytics (6x2) */}
-          <BentoTile size="6x2" variant="solid" ariaLabel="Revenue Analytics Chart">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: '700' }}>Revenue Trends (Last 6 Months)</h3>
-              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Values in INR</span>
+            <div className="ocean-surface">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                <h2 className="ocean-h2">Revenue Trends (INR)</h2>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>6-Month</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', height: '150px', gap: '8px' }}>
+                {analyticsData.map((d, i) => (
+                  <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, height: '100%', justifyContent: 'flex-end' }}>
+                    <span className="tabular-nums" style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>{d.amount}</span>
+                    <div
+                      style={{
+                        width: '100%',
+                        maxWidth: '34px',
+                        height: `${d.val}%`,
+                        background: i % 2 === 0 ? 'var(--coral-500)' : 'var(--ocean-600)',
+                        borderRadius: '6px 6px 0 0',
+                      }}
+                    />
+                    <span style={{ fontSize: '12px', marginTop: '6px' }}>{d.month}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            
-            {/* Bento-compliant patterned bar chart with data labels */}
-            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', height: '160px', paddingTop: '10px', gap: '8px' }}>
-              {analyticsData.map((d, i) => (
-                <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, height: '100%', justifyContent: 'flex-end' }}>
-                  <span style={{ fontSize: '10px', color: 'var(--text-muted)', marginBottom: '4px', fontWeight: '600' }}>{d.amount}</span>
-                  <div 
-                    style={{ 
-                      width: '100%', 
-                      maxWidth: '36px', 
-                      height: `${d.val}%`, 
-                      background: i % 2 === 0 ? 'var(--text-primary)' : 'var(--text-muted)',
-                      borderRadius: '6px 6px 0 0',
-                      border: '1px solid var(--border-control)'
-                    }} 
-                  />
-                  <span style={{ fontSize: '12px', fontWeight: '600', marginTop: '6px' }}>{d.month}</span>
-                </div>
-              ))}
-            </div>
-          </BentoTile>
+          </section>
 
-          {/* Top Performing Partner Agencies (12x2 Solid Surface) */}
-          <BentoTile size="12x2" variant="solid" ariaLabel="Top Performing Partner Agencies">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: '700' }}>Top Performing Partner Agencies</h3>
-              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Audited operational ratings</span>
-            </div>
+          <section aria-label="Top Performing Partner Agencies">
+            <h2 className="ocean-h2" style={{ marginBottom: '14px' }}>Top Performing Partner Agencies</h2>
             <DataTable
-              headers={['Agency Name', 'Category', 'Operational Rating', 'Cost / Month', 'Compliance Status']}
-              rows={topAgencies.map(a => [
-                <strong style={{ fontWeight: '700' }}>{a.name}</strong>,
-                <span style={{ color: 'var(--text-muted)' }}>{a.category}</span>,
-                <span style={{ fontWeight: '600' }}>{a.rating}</span>,
-                <span>{a.cost}</span>,
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', padding: '4px 10px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-control)', background: 'var(--canvas-bg)' }}>
-                  <CheckCircle2 size={12} /> {a.status}
-                </span>
-              ])}
+              columns={[
+                { key: 'name', label: 'Agency Name' },
+                { key: 'category', label: 'Category' },
+                { key: 'rating', label: 'Operational Rating', numeric: true },
+                { key: 'cost', label: 'Cost / Month', numeric: true },
+                { key: 'status', label: 'Compliance', render: (v) => <StatusBadge status="present" label={v} /> },
+              ]}
+              data={topAgencies}
             />
-          </BentoTile>
-        </BentoGrid>
+          </section>
+        </>
       )}
 
-      {/* ── TAB 2: CLIENT SOCIETIES ── */}
+      {/* TAB 2: CLIENT SOCIETIES */}
       {activeTab === 'societies' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <BentoGrid>
-            {societies.map(soc => (
-              <BentoTile key={soc.id} size="4x2" variant="solid" ariaLabel={`Society ${soc.name}`}>
-                <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between' }}>
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: '700', padding: '3px 8px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-control)', background: 'var(--canvas-bg)' }}>
-                        {soc.client_type}
-                      </span>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: 'var(--text-muted)' }}>
-                        <Users size={14} />
-                        <span>{soc.member_count || 0} Members</span>
-                      </div>
-                    </div>
-                    <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '8px' }}>{soc.name}</h3>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', color: 'var(--text-muted)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <MapPin size={14} /> <span>{soc.address || 'Address not registered'}</span>
-                      </div>
-                      {soc.billing_email && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <Mail size={14} /> <span>{soc.billing_email}</span>
-                        </div>
-                      )}
-                      {soc.gstin && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <FileText size={14} /> <span>GST: {soc.gstin}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <div style={{ paddingTop: '12px', borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      ● Active Client Society
-                    </span>
-                    <Button variant="secondary" size="sm" onClick={() => {}}>Manage</Button>
-                  </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '20px' }}>
+          {societies.map((soc) => (
+            <section key={soc.id} className="ocean-surface" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px' }}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <StatusBadge status="covered" label={soc.client_type} />
+                  <span className="tabular-nums" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{soc.member_count || 0} Members</span>
                 </div>
-              </BentoTile>
-            ))}
-          </BentoGrid>
+                <h3 className="ocean-h2" style={{ marginBottom: '8px' }}>{soc.name}</h3>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <span>{soc.address || 'Address not registered'}</span>
+                  {soc.billing_email && <span>{soc.billing_email}</span>}
+                  {soc.gstin && <span>GST: {soc.gstin}</span>}
+                </div>
+              </div>
+              <div style={{ paddingTop: '12px', borderTop: '1px solid var(--border-hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <StatusBadge status="present" label="Active" />
+                <Button variant="secondary" style={{ minHeight: '34px', padding: '4px 12px', fontSize: '12px' }}>Manage</Button>
+              </div>
+            </section>
+          ))}
         </div>
       )}
 
-      {/* ── TAB 3: SITES & GEOFENCES ── */}
+      {/* TAB 3: SITES & GEOFENCES */}
       {activeTab === 'sites' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <BentoGrid>
-            {sites.map(site => (
-              <BentoTile key={site.id} size="4x2" variant="solid" ariaLabel={`Site ${site.name}`}>
-                <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between' }}>
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: '700', padding: '3px 8px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-subtle)', background: 'var(--canvas-bg)' }}>
-                        {site.society_name || 'Society Site'}
-                      </span>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: '600' }}>
-                        <Globe size={14} />
-                        <span>{site.geofence_radius_m}m Radius</span>
-                      </div>
-                    </div>
-                    <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '8px' }}>{site.name}</h3>
-                    
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', margin: '8px 0' }}>
-                      <div style={{ padding: '8px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', background: 'var(--canvas-bg)' }}>
-                        <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Latitude</div>
-                        <strong style={{ fontSize: '13px' }}>{site.latitude}</strong>
-                      </div>
-                      <div style={{ padding: '8px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', background: 'var(--canvas-bg)' }}>
-                        <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Longitude</div>
-                        <strong style={{ fontSize: '13px' }}>{site.longitude}</strong>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
-                    <CheckCircle2 size={14} />
-                    <span>Geofence Clock-in Enforcement Active</span>
-                  </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '20px' }}>
+          {sites.map((site) => (
+            <section key={site.id} className="ocean-surface">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                <StatusBadge status="covered" label={site.society_name || 'Society Site'} />
+                <span className="tabular-nums" style={{ fontSize: '12px', fontWeight: 500 }}>{site.geofence_radius_m}m Radius</span>
+              </div>
+              <h3 className="ocean-h2" style={{ marginBottom: '12px' }}>{site.name}</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
+                <div className="ocean-raised" style={{ padding: '8px 12px' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Latitude</div>
+                  <strong className="tabular-nums" style={{ fontSize: '13px' }}>{site.latitude}</strong>
                 </div>
-              </BentoTile>
-            ))}
-          </BentoGrid>
+                <div className="ocean-raised" style={{ padding: '8px 12px' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Longitude</div>
+                  <strong className="tabular-nums" style={{ fontSize: '13px' }}>{site.longitude}</strong>
+                </div>
+              </div>
+              <StatusBadge status="present" label="Geofence Active" />
+            </section>
+          ))}
         </div>
       )}
 
-      {/* ── TAB 4: WORKER VERIFICATION ── */}
+      {/* TAB 4: WORKER VERIFICATION */}
       {activeTab === 'verification' && (
-        <BentoTile size="12x2" variant="solid" ariaLabel="Pending Worker Clearances">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <ShieldCheck size={18} /> Staff Identity Clearances & Verification Queue
-            </h3>
-            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{pendingWorkers.length} Pending Actions</span>
-          </div>
-
-          {pendingWorkers.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
-              <UserCheck size={36} style={{ margin: '0 auto 12px', opacity: 0.5 }} />
-              <p style={{ fontSize: '15px', fontWeight: '600' }}>All worker credentials verified</p>
-              <p style={{ fontSize: '13px' }}>No workers currently in the clearance queue.</p>
-            </div>
-          ) : (
-            <DataTable
-              headers={['Worker', 'Phone', 'Created Date', 'ID Proof', 'Clearance Actions']}
-              rows={pendingWorkers.map(w => [
-                <strong>{w.user?.username || `Worker #${w.id}`}</strong>,
-                <span>{w.phone || 'N/A'}</span>,
-                <span style={{ color: 'var(--text-muted)' }}>{new Date(w.created_at || Date.now()).toLocaleDateString()}</span>,
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', padding: '2px 8px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-subtle)', background: 'var(--canvas-bg)' }}>
-                  <FileText size={12} /> ID_Proof.pdf
-                </span>,
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <Button variant="primary" size="sm" onClick={() => handleVerifyWorker(w.id, 'approve')}>Approve</Button>
-                  <Button variant="destructive" size="sm" onClick={() => handleVerifyWorker(w.id, 'reject')}>Reject</Button>
-                </div>
-              ])}
-            />
-          )}
-        </BentoTile>
+        <section aria-label="Pending Worker Clearances">
+          <h2 className="ocean-h2" style={{ marginBottom: '16px' }}>
+            Staff Identity Clearances ({pendingWorkers.length} Pending)
+          </h2>
+          <DataTable
+            columns={[
+              { key: 'user', label: 'Worker', render: (_, w) => w.user?.username || `Worker #${w.id}` },
+              { key: 'phone', label: 'Phone', render: (_, w) => w.phone || 'N/A' },
+              { key: 'created_at', label: 'Created Date', render: (v) => new Date(v || Date.now()).toLocaleDateString() },
+              {
+                key: 'actions',
+                label: 'Clearance Actions',
+                render: (_, w) => (
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <Button variant="primary" style={{ minHeight: '34px', padding: '4px 12px', fontSize: '12px' }} onClick={() => handleVerifyWorker(w.id, 'approve')}>Approve</Button>
+                    <Button variant="destructive" style={{ minHeight: '34px', padding: '4px 12px', fontSize: '12px' }} onClick={() => handleVerifyWorker(w.id, 'reject')}>Reject</Button>
+                  </div>
+                ),
+              },
+            ]}
+            data={pendingWorkers}
+            emptyState={<EmptyState title="All Worker Credentials Verified" description="No workers currently in the clearance queue." />}
+          />
+        </section>
       )}
 
       {/* ── CREATE SOCIETY MODAL ── */}

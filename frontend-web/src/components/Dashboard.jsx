@@ -22,8 +22,8 @@ import L from 'leaflet';
 import { useNavigate } from 'react-router-dom';
 import ReportIssueModal from './ReportIssueModal';
 import BookingWizard from './BookingWizard';
-import { BentoGrid, BentoTile, StatTile, StatusBadge, Button } from './bento';
-import './bento/Bento.css';
+import { PageHeader, StatNumeral, StatusBadge, Button, EmptyState } from './ocean';
+import './ocean/Ocean.css';
 
 const Dashboard = ({ currentRole, requests = [], onBookingSuccess, setShowReviewFor, setActiveChat, setActiveCheckout }) => {
   const [showWizard, setShowWizard] = useState(false);
@@ -43,179 +43,104 @@ const Dashboard = ({ currentRole, requests = [], onBookingSuccess, setShowReview
   const resolvedRequests = requests.filter(r => r.status === 'Resolved');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: '100%', maxWidth: '1440px', margin: '0 auto' }}>
-      
-      {/* Member Bento Grid */}
-      <BentoGrid>
-        {/* Hero Tile 6x2 */}
-        <BentoTile size="6x2" variant="glass" ariaLabel="Resident Facility Status">
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between' }}>
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-control)', background: 'var(--surface-solid)', fontSize: '12px', fontWeight: '600' }}>
-                  <ShieldCheck size={14} />
-                  <span>Society Gate & Staff Operational</span>
-                </div>
-                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Palm Heights</span>
-              </div>
-
-              <h2 style={{ fontSize: '24px', fontWeight: '800', letterSpacing: '-0.5px', marginBottom: '6px' }}>
-                Resident Service Console
-              </h2>
-              <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: 0 }}>
-                Instant access to facility maintenance, housekeeping and security assistance.
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', paddingTop: '16px' }}>
-              <Button variant="primary" icon={Plus} onClick={() => setShowWizard(true)}>
-                Request Service
+    <div>
+      <PageHeader
+        eyebrow="Resident Console"
+        title="Society Services & Requests"
+        subtitle="Instant access to facility maintenance, housekeeping, and security assistance."
+        actions={
+          <>
+            <Button variant="primary" icon={Plus} onClick={() => setShowWizard(true)}>
+              Request Service
+            </Button>
+            {currentRole === 'member' && (
+              <Button variant="secondary" icon={AlertCircle} onClick={() => setShowReportModal(true)}>
+                Raise Issue
               </Button>
-              {currentRole === 'member' && (
-                <Button variant="secondary" icon={AlertCircle} onClick={() => setShowReportModal(true)}>
-                  Raise Issue
-                </Button>
-              )}
-              <Button variant="secondary" icon={FileText} onClick={() => navigate('/tickets')}>
-                My Tickets ({requests.length})
-              </Button>
-            </div>
-          </div>
-        </BentoTile>
+            )}
+            <Button variant="secondary" icon={FileText} onClick={() => navigate('/tickets')}>
+              My Tickets ({requests.length})
+            </Button>
+          </>
+        }
+      />
 
-        {/* Stat Tile: Active Requests */}
-        <StatTile
-          size="3x1"
-          title="Active Requests"
-          value={activeRequests.length}
-          caption="Currently in triage or progress"
-          icon={Activity}
-        />
+      <section className="ocean-kpi-strip" aria-label="Resident Summary">
+        <StatNumeral value={activeRequests.length} label="Active Requests" caption="In triage or progress" />
+        <StatNumeral value={resolvedRequests.length} label="Fulfilled Services" caption="Completed resident orders" />
+        <StatNumeral value="< 30m" label="Response Time" caption="Average staff dispatch" />
+        <StatNumeral value="3 / 3" label="Gate Security" caption="Main & Rear Gate active" />
+      </section>
 
-        {/* Stat Tile: Completed Requests */}
-        <StatTile
-          size="3x1"
-          title="Fulfilled Services"
-          value={resolvedRequests.length}
-          caption="Completed resident orders"
-          icon={CheckCircle2}
-        />
+      <section aria-label="Service Requests Feed">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+          <h2 className="ocean-h2">Active Society Services &amp; Orders</h2>
+          <Button variant="quiet" onClick={() => navigate('/tickets')}>View Full History</Button>
+        </div>
 
-        {/* Stat Tile: Society SLA */}
-        <StatTile
-          size="3x1"
-          title="Response Time"
-          value="< 30 min"
-          caption="Average staff dispatch time"
-          icon={Clock}
-        />
-
-        {/* Stat Tile: Security Guard Status */}
-        <StatTile
-          size="3x1"
-          title="Gate Security"
-          value="Active (3/3)"
-          caption="Main & Rear Gate coverage"
-          icon={ShieldCheck}
-        />
-
-        {/* Active Amenities and Service Requests List (12x2 Solid Surface) */}
-        <BentoTile size="12x2" variant="solid" ariaLabel="Service Requests Feed">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <div>
-              <h3 style={{ fontSize: '16px', fontWeight: '700', margin: 0 }}>Active Society Services & Orders</h3>
-              <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: 0 }}>Live status of requested maintenance and amenities</p>
-            </div>
-            <Button variant="secondary" size="sm" onClick={() => navigate('/tickets')}>View Full History</Button>
-          </div>
-
-          {requests.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
-              <FileText size={36} style={{ margin: '0 auto 12px', opacity: 0.5 }} />
-              <p style={{ fontSize: '15px', fontWeight: '600' }}>No active service requests</p>
-              <p style={{ fontSize: '13px' }}>Tap "Request Service" above to schedule facility maintenance.</p>
-            </div>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '14px' }}>
-              {requests.map((item) => {
-                const Icon = item.icon || Activity;
-                return (
-                  <div 
-                    key={item.id}
-                    style={{
-                      padding: '16px',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--border-control)',
-                      background: 'var(--canvas-bg)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      gap: '12px'
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <div style={{ padding: '6px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-solid)', border: '1px solid var(--border-subtle)' }}>
-                            <Icon size={16} />
-                          </div>
-                          <div>
-                            <strong style={{ fontSize: '14px' }}>{item.service}</strong>
-                            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{item.location}</div>
-                          </div>
+        {requests.length === 0 ? (
+          <EmptyState
+            title="No active service requests"
+            description="Tap Request Service above to schedule facility maintenance."
+            action={<Button variant="primary" icon={Plus} onClick={() => setShowWizard(true)}>Request Service</Button>}
+          />
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '16px' }}>
+            {requests.map((item) => {
+              const Icon = item.icon || Activity;
+              return (
+                <div key={item.id} className="ocean-surface" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div className="ocean-raised" style={{ padding: '8px', borderRadius: 'var(--radius-sm)' }}>
+                          <Icon size={16} />
                         </div>
-                        <StatusBadge status={item.status === 'Resolved' ? 'present' : (item.status === 'In Progress' ? 'late' : 'unfilled')} />
+                        <div>
+                          <strong style={{ fontSize: '15px' }}>{item.service}</strong>
+                          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{item.location}</div>
+                        </div>
                       </div>
-
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--text-muted)', marginTop: '8px' }}>
-                        <span>Charge: {item.cost}</span>
-                        <span>Progress: {item.progress}%</span>
-                      </div>
-
-                      {/* Patterned / Solid Progress Bar */}
-                      <div style={{ width: '100%', height: '6px', borderRadius: 'var(--radius-pill)', background: 'var(--surface-solid)', border: '1px solid var(--border-subtle)', overflow: 'hidden', marginTop: '6px' }}>
-                        <div style={{ width: `${item.progress}%`, height: '100%', background: 'var(--text-primary)' }} />
-                      </div>
+                      <StatusBadge status={item.status === 'Resolved' ? 'present' : (item.status === 'In Progress' ? 'late' : 'unfilled')} label={item.status} />
                     </div>
 
-                    {/* Assigned Worker Info */}
-                    {item.worker && (
-                      <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <div style={{ width: '28px', height: '28px', borderRadius: 'var(--radius-pill)', background: 'var(--surface-solid)', border: '1px solid var(--border-control)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: '700' }}>
-                            {item.worker.name.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <div style={{ fontSize: '12px', fontWeight: '600' }}>{item.worker.name}</div>
-                            <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>⭐ {item.worker.rating} • Assigned</div>
-                          </div>
-                        </div>
+                    <div className="tabular-nums" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--text-muted)', marginTop: '8px' }}>
+                      <span>Charge: {item.cost}</span>
+                      <span>Progress: {item.progress}%</span>
+                    </div>
 
-                        <div style={{ display: 'flex', gap: '6px' }}>
-                          <a 
-                            href={`tel:${item.worker.phone}`} 
-                            style={{ display: 'inline-flex', padding: '6px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-control)', color: 'var(--text-primary)' }}
-                            title="Call Worker"
-                          >
-                            <Phone size={14} />
-                          </a>
-                          <button 
-                            onClick={(e) => { e.stopPropagation(); setActiveChat(item); }}
-                            style={{ display: 'inline-flex', padding: '6px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-control)', background: 'transparent', color: 'var(--text-primary)', cursor: 'pointer' }}
-                            title="Chat with Worker"
-                          >
-                            <MessageCircle size={14} />
-                          </button>
+                    <div style={{ width: '100%', height: '6px', borderRadius: 'var(--radius-pill)', background: 'var(--bg-raised)', overflow: 'hidden', marginTop: '6px' }}>
+                      <div style={{ width: `${item.progress}%`, height: '100%', background: 'var(--coral-500)' }} />
+                    </div>
+                  </div>
+
+                  {item.worker && (
+                    <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'var(--coral-500)', color: 'var(--ocean-900)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 600 }}>
+                          {item.worker.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '13px', fontWeight: 500 }}>{item.worker.name}</div>
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{item.worker.rating}★ • Assigned</div>
                         </div>
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </BentoTile>
-      </BentoGrid>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <a href={`tel:${item.worker.phone}`} className="ocean-btn ocean-btn--secondary" style={{ minHeight: '36px', padding: '4px 10px' }} title="Call Worker">
+                          <Phone size={14} />
+                        </a>
+                        <Button variant="secondary" style={{ minHeight: '36px', padding: '4px 10px' }} onClick={(e) => { e.stopPropagation(); setActiveChat(item); }} title="Chat with Worker">
+                          <MessageCircle size={14} />
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Modals */}
       <AnimatePresence>

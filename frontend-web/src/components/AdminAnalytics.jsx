@@ -6,8 +6,8 @@ import {
 } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
-import { BentoGrid, BentoTile, StatTile, DataTable, Button } from './bento';
-import './bento/Bento.css';
+import { PageHeader, StatNumeral, DataTable, Button } from './ocean';
+import './ocean/Ocean.css';
 
 const AdminAnalytics = () => {
   const [stats, setStats] = useState(null);
@@ -92,86 +92,33 @@ const AdminAnalytics = () => {
       ];
 
   return (
-    <div id="report-content" style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: '100%', maxWidth: '1440px', margin: '0 auto' }}>
-      
-      {/* Analytics Header Bar */}
-      <div 
-        style={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
-          alignItems: 'center', 
-          flexWrap: 'wrap', 
-          gap: '12px',
-          padding: '16px 20px',
-          background: 'var(--surface-solid)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-lg)'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ padding: '8px', borderRadius: 'var(--radius-md)', background: 'var(--canvas-bg)', border: '1px solid var(--border-control)' }}>
-            <PieChart size={24} />
-          </div>
-          <div>
-            <h1 style={{ fontSize: '20px', fontWeight: '800', margin: 0 }}>Executive Profit & Loss Statement</h1>
-            <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>Financial margins, operational expenditure, and performance audit</p>
-          </div>
-        </div>
+    <div id="report-content">
+      <PageHeader
+        eyebrow="Financial Audit"
+        title="Executive Profit & Loss Statement"
+        subtitle="Financial margins, operational expenditure, and performance audit."
+        actions={
+          <>
+            <Button variant="secondary" icon={FileSpreadsheet} onClick={exportCSV}>Export CSV</Button>
+            <Button variant="primary" icon={Download} onClick={generatePDF} disabled={isGenerating}>
+              {isGenerating ? 'Generating...' : 'Download Report'}
+            </Button>
+          </>
+        }
+      />
 
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <Button variant="secondary" icon={FileSpreadsheet} onClick={exportCSV}>
-            Export CSV
-          </Button>
-          <Button variant="primary" icon={Download} onClick={generatePDF} disabled={isGenerating}>
-            {isGenerating ? 'Generating...' : 'Download Report'}
-          </Button>
-        </div>
-      </div>
+      <section className="ocean-kpi-strip" aria-label="Financial Summary">
+        <StatNumeral value={`₹${grossRev.toLocaleString('en-IN')}`} label="Gross Revenue (YTD)" caption={`${stats.resolved_requests || 128} fulfilled tickets`} />
+        <StatNumeral value={`₹${expenses.toLocaleString('en-IN')}`} label="Direct Worker Payouts" caption="55% disbursement allocation" />
+        <StatNumeral value={`${netMargin}%`} label="Net Operating Margin" caption="+2.4% efficiency gain" />
+      </section>
 
-      <BentoGrid>
-        {/* KPI: Gross Revenue */}
-        <StatTile
-          size="4x1"
-          title="Gross Revenue (YTD)"
-          value={`₹${grossRev.toLocaleString('en-IN')}`}
-          caption={`Derived from ${stats.resolved_requests || 128} fulfilled service tickets`}
-          icon={TrendingUp}
-        />
-
-        {/* KPI: Total Expenses */}
-        <StatTile
-          size="4x1"
-          title="Direct Worker Payouts"
-          value={`₹${expenses.toLocaleString('en-IN')}`}
-          caption="55% standard disbursement allocation"
-          icon={DollarSign}
-        />
-
-        {/* KPI: Net Margin */}
-        <StatTile
-          size="4x1"
-          title="Net Operating Margin"
-          value={`${netMargin}%`}
-          caption="+2.4% operational efficiency gain"
-          icon={TrendingUp}
-        />
-
-        {/* Dual Bar Chart: Income vs Expense (6x2 Bento Tile) */}
-        <BentoTile size="6x2" variant="solid" ariaLabel="Revenue vs Expense Chart">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+        <section className="ocean-surface" aria-label="Revenue vs Expense Chart">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: '700' }}>Income vs. Disbursements</h3>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '12px' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: 'var(--text-primary)', border: '1px solid var(--border-control)' }} />
-                <span>Gross Income</span>
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: 'var(--border-control)' }} />
-                <span>Disbursements</span>
-              </span>
-            </div>
+            <h2 className="ocean-h2">Income vs. Disbursements</h2>
+            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Coral: Income · Teal: Payouts</span>
           </div>
-
           <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', height: '160px', gap: '8px', paddingTop: '10px' }}>
             {monthlyData.map((d, i) => {
               const maxVal = 120000;
@@ -180,52 +127,34 @@ const AdminAnalytics = () => {
               return (
                 <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, height: '100%', justifyContent: 'flex-end' }}>
                   <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '100%', width: '100%', justifyContent: 'center' }}>
-                    <div 
-                      title={`Gross: ₹${d.revenue}`}
-                      style={{ 
-                        width: '14px', 
-                        height: `${revHeight}%`, 
-                        background: 'var(--text-primary)',
-                        borderRadius: '3px 3px 0 0',
-                        border: '1px solid var(--border-control)'
-                      }} 
-                    />
-                    <div 
-                      title={`Payout: ₹${d.expense}`}
-                      style={{ 
-                        width: '14px', 
-                        height: `${expHeight}%`, 
-                        background: 'var(--border-control)',
-                        borderRadius: '3px 3px 0 0'
-                      }} 
-                    />
+                    <div title={`Gross: ₹${d.revenue}`} style={{ width: '14px', height: `${revHeight}%`, background: 'var(--coral-500)', borderRadius: '3px 3px 0 0' }} />
+                    <div title={`Payout: ₹${d.expense}`} style={{ width: '14px', height: `${expHeight}%`, background: 'var(--ocean-600)', borderRadius: '3px 3px 0 0' }} />
                   </div>
-                  <span style={{ fontSize: '11px', fontWeight: '600', marginTop: '6px' }}>{d.month}</span>
+                  <span style={{ fontSize: '11px', marginTop: '6px' }}>{d.month}</span>
                 </div>
               );
             })}
           </div>
-        </BentoTile>
+        </section>
 
-        {/* P&L Detailed Breakdown Table (6x2 Solid Surface) */}
-        <BentoTile size="6x2" variant="solid" ariaLabel="P&L Breakdown Table">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: '700' }}>Line Item Accounting Breakdown</h3>
-            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Current Month</span>
-          </div>
-
+        <section className="ocean-surface" aria-label="P&L Breakdown Table">
+          <h2 className="ocean-h2" style={{ marginBottom: '14px' }}>Line Item Accounting Breakdown</h2>
           <DataTable
-            headers={['Item Description', 'Amount (INR)', '% of Rev']}
-            rows={[
-              [<strong>Gross Society Billings</strong>, <span style={{ fontWeight: '700' }}>₹2,10,000</span>, <span>100%</span>],
-              [<span>Worker Disbursements (COGS)</span>, <span>-₹1,15,500</span>, <span style={{ color: 'var(--text-muted)' }}>55.0%</span>],
-              [<span>Geofence & Cloud Infrastructure</span>, <span>-₹4,200</span>, <span style={{ color: 'var(--text-muted)' }}>2.0%</span>],
-              [<span>Insurance & Statutory Reserve</span>, <span>-₹5,300</span>, <span style={{ color: 'var(--text-muted)' }}>2.5%</span>],
-              [<strong>Net Operating Surplus</strong>, <strong style={{ fontWeight: '800' }}>₹85,000</strong>, <strong style={{ fontWeight: '700' }}>40.5%</strong>]
+            columns={[
+              { key: 'item', label: 'Item Description' },
+              { key: 'amount', label: 'Amount (INR)', numeric: true },
+              { key: 'pct', label: '% of Rev', numeric: true },
+            ]}
+            data={[
+              { item: 'Gross Society Billings', amount: '₹2,10,000', pct: '100%' },
+              { item: 'Worker Disbursements (COGS)', amount: '-₹1,15,500', pct: '55.0%' },
+              { item: 'Geofence & Cloud Infrastructure', amount: '-₹4,200', pct: '2.0%' },
+              { item: 'Insurance & Statutory Reserve', amount: '-₹5,300', pct: '2.5%' },
+              { item: 'Net Operating Surplus', amount: '₹85,000', pct: '40.5%' },
             ]}
           />
-        </BentoTile>
-      </BentoGrid>
+        </section>
+      </div>
     </div>
   );
 };

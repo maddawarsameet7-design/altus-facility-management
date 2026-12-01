@@ -5,8 +5,8 @@ import {
   ShieldAlert, FileSearch, CheckCircle2, Clock, UserCheck, 
   FileText, ChevronRight, X, AlertTriangle, ShieldCheck 
 } from 'lucide-react';
-import { BentoGrid, BentoTile, StatTile, DataTable, Button, StatusBadge } from './bento';
-import './bento/Bento.css';
+import { PageHeader, StatNumeral, DataTable, Button, StatusBadge, EmptyState } from './ocean';
+import './ocean/Ocean.css';
 
 const WorkerVerification = () => {
   const [pendingWorkers, setPendingWorkers] = useState([]);
@@ -51,112 +51,63 @@ const WorkerVerification = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: '100%', maxWidth: '1440px', margin: '0 auto' }}>
-      
-      {/* Header Bar */}
-      <div 
-        style={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
-          alignItems: 'center', 
-          flexWrap: 'wrap', 
-          gap: '12px',
-          padding: '16px 20px',
-          background: 'var(--surface-solid)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-lg)'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ padding: '8px', borderRadius: 'var(--radius-md)', background: 'var(--canvas-bg)', border: '1px solid var(--border-control)' }}>
-            <ShieldCheck size={24} />
-          </div>
-          <div>
-            <h1 style={{ fontSize: '20px', fontWeight: '800', margin: 0 }}>Identity Verification & Clearance</h1>
-            <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>Gate security clearances and compliance vault</p>
-          </div>
+    <div>
+      <PageHeader
+        eyebrow="Compliance Vault"
+        title="Identity Verification & Clearance"
+        subtitle="Gate security clearances and staff document verification queue."
+        actions={<StatusBadge status="needs_review" label={`${pendingWorkers.length} Pending`} />}
+      />
+
+      <section className="ocean-kpi-strip" aria-label="Verification Summary">
+        <StatNumeral value={pendingWorkers.length} label="Pending Clearances" caption="Awaiting verification" />
+        <StatNumeral value={pendingWorkers.filter((w) => w.riskScore !== 'Low').length} label="Flagged" caption="Manual identity audit" />
+        <StatNumeral value="18" label="Verified Today" caption="Issued gate passes" />
+        <StatNumeral value="99.4%" label="Compliance Score" caption="Audit rate across staff" />
+      </section>
+
+      <section aria-label="Worker Clearance Queue">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+          <h2 className="ocean-h2">Clearance Queue</h2>
+          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Select a worker to review identity dossier</span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ fontSize: '12px', padding: '6px 12px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-control)', background: 'var(--canvas-bg)', fontWeight: '600' }}>
-            {pendingWorkers.length} Pending Actions
-          </span>
-        </div>
-      </div>
-
-      <BentoGrid>
-        <StatTile
-          size="3x1"
-          title="Pending Clearances"
-          value={pendingWorkers.length}
-          caption="Awaiting document verification"
-          icon={Clock}
-        />
-        <StatTile
-          size="3x1"
-          title="Flagged / High Attention"
-          value={pendingWorkers.filter(w => w.riskScore !== 'Low').length}
-          caption="Requires manual identity audit"
-          icon={AlertTriangle}
-        />
-        <StatTile
-          size="3x1"
-          title="Verified Today"
-          value="18"
-          caption="Issued gate passes"
-          icon={UserCheck}
-        />
-        <StatTile
-          size="3x1"
-          title="Compliance Score"
-          value="99.4%"
-          caption="Audit rate across all workers"
-          icon={ShieldAlert}
-        />
-
-        {/* Main Solid Surface Clearance Table */}
-        <BentoTile size="12x2" variant="solid" ariaLabel="Worker Clearance Queue">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h2 style={{ fontSize: '16px', fontWeight: '700' }}>Clearance Queue</h2>
-            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Click worker row to review identity dossier</span>
+        {loading ? (
+          <div className="ocean-surface" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
+            Loading clearance queue...
           </div>
-
-          {loading ? (
-            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              Loading clearance queue...
-            </div>
-          ) : pendingWorkers.length === 0 ? (
-            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              <UserCheck size={36} style={{ margin: '0 auto 12px', opacity: 0.5 }} />
-              <p style={{ fontSize: '15px', fontWeight: '600' }}>Clearance queue empty</p>
-              <p style={{ fontSize: '13px' }}>All submitted identities have been verified and cleared.</p>
-            </div>
-          ) : (
-            <DataTable
-              headers={['Dossier ID', 'Worker Name', 'Submitted Date', 'Risk Assessment', 'Action']}
-              rows={pendingWorkers.map(w => [
-                <span style={{ fontWeight: '700', fontFamily: 'monospace' }}>{w.id}</span>,
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <div style={{ width: '28px', height: '28px', borderRadius: 'var(--radius-pill)', background: 'var(--canvas-bg)', border: '1px solid var(--border-control)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: '700' }}>
-                    {w.name.charAt(0).toUpperCase()}
-                  </div>
+        ) : pendingWorkers.length === 0 ? (
+          <EmptyState title="Clearance queue empty" description="All submitted identities have been verified and cleared." />
+        ) : (
+          <DataTable
+            columns={[
+              { key: 'id', label: 'Dossier ID' },
+              {
+                key: 'name',
+                label: 'Worker Name',
+                render: (_, w) => (
                   <div>
                     <strong>{w.name}</strong>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{w.phone}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{w.phone}</div>
                   </div>
-                </div>,
-                <span style={{ color: 'var(--text-muted)' }}>{w.submittedAt}</span>,
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', padding: '2px 8px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-subtle)', background: 'var(--canvas-bg)' }}>
-                  {w.riskScore} Risk
-                </span>,
-                <Button variant="secondary" size="sm" onClick={() => setSelectedWorker(w)}>
-                  Review Dossier
-                </Button>
-              ])}
-            />
-          )}
-        </BentoTile>
-      </BentoGrid>
+                ),
+              },
+              { key: 'submittedAt', label: 'Submitted Date' },
+              { key: 'riskScore', label: 'Risk Assessment', render: (v) => <StatusBadge status="present" label={`${v} Risk`} /> },
+              {
+                key: 'action',
+                label: 'Action',
+                render: (_, w) => (
+                  <Button variant="secondary" style={{ minHeight: '34px', padding: '4px 12px', fontSize: '12px' }} onClick={() => setSelectedWorker(w)}>
+                    Review Dossier
+                  </Button>
+                ),
+              },
+            ]}
+            data={pendingWorkers}
+          />
+        )}
+      </section>
 
       {/* Review Dossier Drawer */}
       <AnimatePresence>
