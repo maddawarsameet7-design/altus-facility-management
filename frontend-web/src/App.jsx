@@ -35,12 +35,12 @@ import PaymentCheckout from './components/PaymentCheckout';
 import TrackingMap from './components/TrackingMap';
 import NotificationCenter from './components/NotificationCenter';
 import ProductTour from './components/ProductTour';
-import AppShell from './components/bento/AppShell';
+import { AppShell } from './components/ocean/AppShell';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { Bell, Sun, Moon, Building2 } from 'lucide-react';
 import altsanLogo from './assets/altsan-logo.png';
 import './tokens/tokens.css';
-import './components/bento/Bento.css';
+import './components/ocean/Ocean.css';
 import './App.css';
 
 // New Mobile-First Floating Pill Navigation Item
@@ -311,6 +311,7 @@ const MainLayout = () => {
         else navigate('/');
       }}
       isDark={isDark}
+      sidebarVariant="themed"
     >
       <Routes>
         <Route 
