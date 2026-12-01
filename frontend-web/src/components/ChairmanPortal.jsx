@@ -15,10 +15,21 @@ import {
   FileText,
   AlertTriangle
 } from 'lucide-react';
-import { BentoGrid, BentoTile, StatTile, ProgressRing, StatusBadge, DataTable, FormField, Button } from './bento';
+import {
+  PageHeader,
+  HeroPanel,
+  StatNumeral,
+  StatusBadge,
+  DataTable,
+  FormField,
+  Button,
+  Tabs,
+  Modal,
+  EmptyState,
+} from './ocean';
 import { societyApi, workerApi, housekeepingApi } from '../utils/api';
 import useStore from '../store/useStore';
-import './bento/Bento.css';
+import './ocean/Ocean.css';
 
 const ChairmanPortal = () => {
   const { currentSociety } = useStore();
@@ -197,191 +208,135 @@ const ChairmanPortal = () => {
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      
-      {/* ── Sub-Navigation Tabs ── */}
-      <div 
-        style={{
-          display: 'flex',
-          gap: '8px',
-          padding: '6px',
-          background: 'var(--bento-surface-stat)',
-          border: '1px solid var(--bento-border-control)',
-          borderRadius: 'var(--bento-radius-pill)',
-          overflowX: 'auto'
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setActiveTab('overview')}
-          className={`bento-btn ${activeTab === 'overview' ? 'bento-btn-primary' : 'bento-btn-secondary'}`}
-          style={{ minHeight: '36px', padding: '6px 16px', fontSize: '13px' }}
-        >
-          Society Overview
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('members')}
-          className={`bento-btn ${activeTab === 'members' ? 'bento-btn-primary' : 'bento-btn-secondary'}`}
-          style={{ minHeight: '36px', padding: '6px 16px', fontSize: '13px' }}
-        >
-          Member Approvals ({pendingMembers.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('complaints')}
-          className={`bento-btn ${activeTab === 'complaints' ? 'bento-btn-primary' : 'bento-btn-secondary'}`}
-          style={{ minHeight: '36px', padding: '6px 16px', fontSize: '13px' }}
-        >
-          Governance Complaints ({complaints.length || 3})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('invite')}
-          className={`bento-btn ${activeTab === 'invite' ? 'bento-btn-primary' : 'bento-btn-secondary'}`}
-          style={{ minHeight: '36px', padding: '6px 16px', fontSize: '13px' }}
-        >
-          Generate Invite Code
-        </button>
+    <div>
+      <PageHeader
+        eyebrow="Society Governance"
+        title={`${currentSociety?.name || 'Society'} Overview`}
+        subtitle="Monthly quality score, staffing roster summary, area checklists, and resident approvals."
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => window.print()}>
+              Print Quality Report
+            </Button>
+            <Button variant="primary" onClick={() => setShowComplaintModal(true)}>
+              + Raise Governance Issue
+            </Button>
+          </>
+        }
+      />
 
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px' }}>
-          <button
-            type="button"
-            onClick={() => setShowComplaintModal(true)}
-            className="bento-btn bento-btn-primary"
-            style={{ minHeight: '36px', padding: '6px 14px', fontSize: '13px' }}
-          >
-            + Raise Governance Issue
-          </button>
+      <Tabs
+        activeKey={activeTab}
+        onChange={setActiveTab}
+        items={[
+          { key: 'overview', label: 'Society Overview' },
+          { key: 'members', label: `Member Approvals (${pendingMembers.length})` },
+          { key: 'complaints', label: `Governance Complaints (${complaints.length || 3})` },
+          { key: 'invite', label: 'Generate Invite Code' },
+        ]}
+      />
+
+      {error && (
+        <div className="ocean-surface" role="alert" style={{ marginBottom: '20px', borderColor: 'var(--status-danger)', color: 'var(--status-danger)' }}>
+          {error}
         </div>
-      </div>
+      )}
 
       {successMsg && (
-        <div style={{ padding: '12px 16px', borderRadius: '12px', background: 'var(--bento-surface-solid)', border: '1px solid var(--bento-border-control)', color: 'var(--bento-text-primary)', fontSize: '14px', fontWeight: 600 }}>
+        <div className="ocean-surface" role="status" style={{ marginBottom: '20px', borderColor: 'var(--status-success)', color: 'var(--status-success)' }}>
           {successMsg}
         </div>
       )}
 
-      {/* ── TAB 1: OVERVIEW ── */}
+      {/* TAB 1: OVERVIEW */}
       {activeTab === 'overview' && (
-        <BentoGrid>
-          
-          {/* ── MONTHLY QUALITY SCORE RING TILE (4 cols) ── */}
-          <BentoTile colSpan={4} variant="glass" style={{ alignItems: 'center', textAlign: 'center' }}>
-            <span className="bento-stat-label" style={{ alignSelf: 'flex-start' }}>Monthly Quality Score</span>
-            
-            <div style={{ margin: '20px 0' }}>
-              <ProgressRing percentage={92} size={110} strokeWidth={8} sublabel="Grade A" />
+        <>
+          <HeroPanel
+            front={
+              <div>
+                <p className="ocean-eyebrow">Monthly Quality Score</p>
+                <div style={{ margin: '12px 0 16px' }}>
+                  <StatNumeral
+                    value="92%"
+                    label="Composite Governance Score"
+                    caption="Attendance 96% · Cleanliness 95% · Security 89%"
+                    showSunDisc
+                  />
+                </div>
+                <StatusBadge status="present" label="Grade A Verified" />
+              </div>
+            }
+            contextItems={[
+              <div key="staffing">
+                <div style={{ fontSize: '12px', textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
+                  Staffing Today (Names &amp; Counts)
+                </div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: '26px', fontWeight: 600, margin: '4px 0' }}>
+                  {staffingData.length} Personnel
+                </div>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                  {staffingData.map((s) => s.name).join(', ')}
+                </div>
+              </div>,
+              <div key="attendance">
+                <div style={{ fontSize: '12px', textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
+                  Attendance &amp; Checklist Summary
+                </div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: '26px', fontWeight: 600, margin: '4px 0' }}>
+                  88% Complete
+                </div>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                  Clubhouse 100% · Basement 85% · Lobbies 80%
+                </div>
+              </div>,
+            ]}
+          />
+
+          <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', marginBottom: '32px' }}>
+            <div className="ocean-surface">
+              <h2 className="ocean-h2" style={{ marginBottom: '14px' }}>Staffing Today</h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {staffingData.map((staff, idx) => (
+                  <div key={idx} className="ocean-raised" style={{ padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontWeight: 500 }}>{staff.name}</span>
+                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{staff.role}</span>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', width: '100%' }}>
-              <StatusBadge status="Verified" />
-              <span style={{ fontSize: '12px', color: 'var(--bento-text-muted)', display: 'flex', alignItems: 'center' }}>
-                95% Cleanliness • 89% Security
-              </span>
-            </div>
-          </BentoTile>
-
-          {/* ── STAFFING TODAY (NAMES AND COUNTS ONLY - 4 cols) ── */}
-          <BentoTile colSpan={4} variant="glass">
-            <div className="bento-stat-header">
-              <span className="bento-stat-label">Staffing Today</span>
-              <span className="bento-status-badge bento-status-present">{staffingData.length} Personnel</span>
-            </div>
-            
-            <p style={{ fontSize: '12px', color: 'var(--bento-text-muted)', margin: '0 0 10px 0' }}>
-              Roster breakdown (names and roles only):
-            </p>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }}>
-              {staffingData.map((staff, idx) => (
-                <div 
-                  key={idx}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    background: 'var(--bento-surface-solid)',
-                    border: '1px solid var(--bento-border-solid)'
-                  }}
-                >
-                  <span style={{ fontWeight: 700 }}>{staff.name}</span>
-                  <span style={{ fontSize: '12px', color: 'var(--bento-text-muted)' }}>{staff.role}</span>
+            <div className="ocean-surface">
+              <h2 className="ocean-h2" style={{ marginBottom: '14px' }}>Checklist Completion by Area</h2>
+              {[
+                { area: 'Clubhouse & Swimming Pool', pct: 100 },
+                { area: 'Basement Parking & EV Line', pct: 85 },
+                { area: 'Lobbies & Elevator Shafts', pct: 80 },
+              ].map((item) => (
+                <div key={item.area} style={{ marginBottom: '16px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', marginBottom: '6px' }}>
+                    <span>{item.area}</span>
+                    <span className="tabular-nums" style={{ fontWeight: 500 }}>{item.pct}%</span>
+                  </div>
+                  <div style={{ height: '6px', background: 'var(--bg-raised)', borderRadius: '9999px', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${item.pct}%`, background: 'var(--coral-500)' }} />
+                  </div>
                 </div>
               ))}
             </div>
-          </BentoTile>
+          </section>
 
-          {/* ── CHECKLIST COMPLETION BY AREA (4 cols) ── */}
-          <BentoTile colSpan={4} variant="glass">
-            <div className="bento-stat-header">
-              <span className="bento-stat-label">Checklist Completion</span>
-              <span className="bento-status-badge bento-status-present">88%</span>
+          <section aria-label="Open Complaints">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <h2 className="ocean-h2">Open Complaints &amp; Governance Issues</h2>
+              <Button variant="secondary" onClick={() => setShowComplaintModal(true)}>+ Log New Issue</Button>
             </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '8px' }}>
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-                  <span>Clubhouse & Swimming Pool</span>
-                  <span>100%</span>
-                </div>
-                <div style={{ height: '6px', width: '100%', background: 'var(--bento-surface-solid)', borderRadius: '9999px', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: '100%', background: 'var(--bento-cream)' }}></div>
-                </div>
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-                  <span>Basement Parking & EV Line</span>
-                  <span>85%</span>
-                </div>
-                <div style={{ height: '6px', width: '100%', background: 'var(--bento-surface-solid)', borderRadius: '9999px', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: '85%', background: 'var(--bento-cream)' }}></div>
-                </div>
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-                  <span>Lobbies & Elevator Shafts</span>
-                  <span>80%</span>
-                </div>
-                <div style={{ height: '6px', width: '100%', background: 'var(--bento-surface-solid)', borderRadius: '9999px', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: '80%', background: 'var(--bento-cream)' }}></div>
-                </div>
-              </div>
-            </div>
-          </BentoTile>
-
-          {/* ── SOLID TABLE: OPEN COMPLAINTS & GOVERNANCE ISSUES (12 cols) ── */}
-          <BentoTile colSpan={12} variant="solid" style={{ padding: '24px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div>
-                <h3 style={{ fontFamily: 'var(--bento-font-display)', fontSize: '18px', fontWeight: 800, margin: 0 }}>
-                  Active Governance & Resident Complaints Log
-                </h3>
-                <p style={{ fontSize: '13px', color: 'var(--bento-text-muted)', margin: '4px 0 0 0' }}>
-                  Solid surface container with dim-grey boundary (no backdrop-filter on rows).
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowComplaintModal(true)}
-                className="bento-btn bento-btn-primary"
-                style={{ minHeight: '32px', padding: '2px 12px', fontSize: '12px' }}
-              >
-                + Log New Issue
-              </button>
-            </div>
-
             <DataTable
               columns={[
                 { key: 'id', label: 'Ticket ID' },
                 { key: 'issue', label: 'Issue Summary', render: (_, r) => r.issue || r.description || 'Elevator Door Sensor Calibration' },
                 { key: 'location', label: 'Location', render: (_, r) => r.location || 'Tower A — Lift 2' },
-                { key: 'reporter', label: 'Reported By', render: (_, r) => r.reporter?.username || 'Rohan Mehta (Flat 402)' },
-                { key: 'status', label: 'Status', render: (val) => <StatusBadge status={val || 'Under Review'} /> }
+                { key: 'reporter', label: 'Reported By', render: (_, r) => r.reporter?.username || 'Resident' },
+                { key: 'status', label: 'Status', render: (val) => <StatusBadge status={val === 'Resolved' ? 'present' : 'needs_review'} label={val || 'Under Review'} /> },
               ]}
               data={complaints.length > 0 ? complaints : [
                 { id: '#ALT-401', issue: 'Elevator Door Sensor Recalibration Required', location: 'Tower A — Lift 2', status: 'Under Review' },
@@ -389,17 +344,16 @@ const ChairmanPortal = () => {
                 { id: '#ALT-392', issue: 'Security Camera 4 Feed Intermittent Signal', location: 'Clubhouse Perimeter', status: 'Resolved' },
               ]}
             />
-          </BentoTile>
-
-        </BentoGrid>
+          </section>
+        </>
       )}
 
-      {/* ── TAB 2: MEMBER APPROVALS ── */}
+      {/* TAB 2: MEMBER APPROVALS */}
       {activeTab === 'members' && (
-        <BentoTile colSpan={12} variant="solid" style={{ padding: '24px' }}>
-          <h3 style={{ fontFamily: 'var(--bento-font-display)', fontSize: '18px', fontWeight: 800, marginBottom: '16px' }}>
-            Pending Resident Society Join Requests ({pendingMembers.length})
-          </h3>
+        <section aria-label="Member Approvals">
+          <h2 className="ocean-h2" style={{ marginBottom: '16px' }}>
+            Pending Resident Join Requests ({pendingMembers.length})
+          </h2>
           <DataTable
             columns={[
               { key: 'id', label: 'User ID' },
@@ -410,144 +364,115 @@ const ChairmanPortal = () => {
                 label: 'Verification Action',
                 render: (_, r) => (
                   <div style={{ display: 'flex', gap: '8px' }}>
-                    <Button 
-                      variant="primary" 
-                      disabled={actionLoading === r.id}
-                      onClick={() => handleApprove(r.id)}
-                      style={{ minHeight: '30px', padding: '2px 10px', fontSize: '12px' }}
-                    >
+                    <Button variant="primary" disabled={actionLoading === r.id} onClick={() => handleApprove(r.id)} style={{ minHeight: '34px', padding: '4px 12px', fontSize: '12px' }}>
                       Approve
                     </Button>
-                    <Button 
-                      variant="destructive" 
-                      disabled={actionLoading === r.id}
-                      onClick={() => handleReject(r.id)}
-                      style={{ minHeight: '30px', padding: '2px 10px', fontSize: '12px' }}
-                    >
+                    <Button variant="destructive" disabled={actionLoading === r.id} onClick={() => handleReject(r.id)} style={{ minHeight: '34px', padding: '4px 12px', fontSize: '12px' }}>
                       Reject
                     </Button>
                   </div>
-                )
-              }
+                ),
+              },
             ]}
             data={pendingMembers}
-            emptyMessage="No pending membership requests for this society."
+            emptyState={<EmptyState title="No Pending Requests" description="All resident society join requests have been reviewed." />}
           />
-        </BentoTile>
+        </section>
       )}
 
-      {/* ── TAB 3: GENERATE INVITE ── */}
-      {activeTab === 'invite' && (
-        <BentoTile colSpan={12} variant="solid" style={{ padding: '24px', maxWidth: '600px' }}>
-          <h3 style={{ fontFamily: 'var(--bento-font-display)', fontSize: '18px', fontWeight: 800, marginBottom: '8px' }}>
-            Generate Resident Join Code
-          </h3>
-          <p style={{ fontSize: '13px', color: 'var(--bento-text-muted)', marginBottom: '20px' }}>
-            Create secure multi-use invitation tokens for new society residents.
-          </p>
+      {/* TAB 3: COMPLAINTS */}
+      {activeTab === 'complaints' && (
+        <section aria-label="Governance Complaints">
+          <h2 className="ocean-h2" style={{ marginBottom: '16px' }}>Governance Complaints</h2>
+          <DataTable
+            columns={[
+              { key: 'id', label: 'Ticket ID' },
+              { key: 'issue', label: 'Issue Summary', render: (_, r) => r.issue || r.description },
+              { key: 'location', label: 'Location' },
+              { key: 'status', label: 'Status', render: (val) => <StatusBadge status={val === 'Resolved' ? 'present' : 'needs_review'} label={val || 'Open'} /> },
+            ]}
+            data={complaints}
+            emptyState={<EmptyState title="No Open Complaints" description="No governance complaints are currently logged for this society." action={<Button variant="primary" onClick={() => setShowComplaintModal(true)}>Raise Governance Issue</Button>} />}
+          />
+        </section>
+      )}
 
+      {/* TAB 4: GENERATE INVITE */}
+      {activeTab === 'invite' && (
+        <section className="ocean-surface" style={{ maxWidth: '560px' }}>
+          <h2 className="ocean-h2" style={{ marginBottom: '8px' }}>Generate Resident Join Code</h2>
+          <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 20px' }}>
+            Create multi-use invitation tokens for new society residents.
+          </p>
           <form onSubmit={handleCreateInvite}>
-            <FormField
-              label="Maximum Allowed Uses"
-              id="maxUses"
-              type="number"
-              min="1"
-              value={maxUses}
-              onChange={(e) => setMaxUses(e.target.value)}
-              required
-            />
-            <FormField
-              label="Validity Duration (Days)"
-              id="expiresInDays"
-              type="number"
-              min="1"
-              value={expiresInDays}
-              onChange={(e) => setExpiresInDays(e.target.value)}
-              required
-            />
-            <Button type="submit" variant="primary" style={{ width: '100%', marginTop: '8px' }}>
-              Generate Join Code
-            </Button>
+            <FormField label="Maximum Allowed Uses" id="maxUses">
+              <input id="maxUses" type="number" min="1" className="ocean-input" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} required />
+            </FormField>
+            <FormField label="Validity Duration (Days)" id="expiresInDays">
+              <input id="expiresInDays" type="number" min="1" className="ocean-input" value={expiresInDays} onChange={(e) => setExpiresInDays(e.target.value)} required />
+            </FormField>
+            <Button type="submit" variant="primary" style={{ width: '100%' }}>Generate Join Code</Button>
           </form>
 
           {generatedInvite && (
-            <div style={{ marginTop: '20px', padding: '16px', borderRadius: '12px', background: 'var(--bento-surface-solid-inset)', border: '1.5px solid var(--bento-border-control)' }}>
-              <span style={{ fontSize: '12px', color: 'var(--bento-text-muted)' }}>Generated Code:</span>
-              <div style={{ fontSize: '24px', fontWeight: 800, fontFamily: 'monospace', margin: '6px 0', letterSpacing: '2px' }}>
+            <div className="ocean-raised" style={{ marginTop: '20px' }}>
+              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Generated Code:</span>
+              <div style={{ fontSize: '24px', fontWeight: 600, fontFamily: 'monospace', margin: '6px 0', letterSpacing: '2px' }}>
                 {generatedInvite.code}
               </div>
-              <Button 
-                variant="secondary" 
+              <Button
+                variant="secondary"
+                style={{ width: '100%' }}
                 onClick={() => { navigator.clipboard.writeText(generatedInvite.code); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-                style={{ width: '100%', minHeight: '34px', fontSize: '13px' }}
               >
-                {copied ? 'Copied to Clipboard! ✅' : 'Copy Code'}
+                {copied ? 'Copied to Clipboard' : 'Copy Code'}
               </Button>
             </div>
           )}
-        </BentoTile>
+        </section>
       )}
 
-      {/* ── MODAL: RAISE GOVERNANCE COMPLAINT (Real Glass Backdrop) ── */}
-      {showComplaintModal && (
-        <div className="bento-modal-backdrop" role="dialog" aria-modal="true">
-          <div className="bento-modal-content">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <h3 style={{ fontFamily: 'var(--bento-font-display)', fontSize: '20px', fontWeight: 800, margin: 0 }}>
-                Raise Governance / Facility Issue
-              </h3>
-              <button
-                type="button"
-                className="bento-btn bento-btn-secondary"
-                style={{ minHeight: '28px', padding: '2px 8px', fontSize: '11px' }}
-                onClick={() => setShowComplaintModal(false)}
-              >
-                Close
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateComplaint}>
-              <FormField
-                label="Issue Title"
-                id="complaintTitle"
-                placeholder="e.g. Elevators, Fire Hydrant Maintenance, Security Gate"
-                required
-                value={complaintForm.title}
-                onChange={(e) => setComplaintForm({ ...complaintForm, title: e.target.value })}
-              />
-
-              <FormField
-                label="Location / Tower Block"
-                id="complaintLocation"
-                placeholder="e.g. Tower B, Basement 1, Clubhouse"
-                required
-                value={complaintForm.location}
-                onChange={(e) => setComplaintForm({ ...complaintForm, location: e.target.value })}
-              />
-
-              <div className="bento-form-group">
-                <label htmlFor="complaintPriority" className="bento-label">Priority Level</label>
-                <select
-                  id="complaintPriority"
-                  value={complaintForm.priority}
-                  onChange={(e) => setComplaintForm({ ...complaintForm, priority: e.target.value })}
-                  className="bento-input"
-                >
-                  <option value="Normal">Normal</option>
-                  <option value="High">High Priority</option>
-                  <option value="Critical">Critical Safety</option>
-                </select>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
-                <Button variant="secondary" onClick={() => setShowComplaintModal(false)}>Cancel</Button>
-                <Button type="submit" variant="primary">Submit Governance Ticket</Button>
-              </div>
-            </form>
+      {/* FOCUS-TRAPPED MODAL: RAISE GOVERNANCE COMPLAINT */}
+      <Modal isOpen={showComplaintModal} onClose={() => setShowComplaintModal(false)} title="Raise Governance / Facility Issue">
+        <form onSubmit={handleCreateComplaint}>
+          <FormField label="Issue Title" id="complaintTitle">
+            <input
+              id="complaintTitle"
+              className="ocean-input"
+              placeholder="e.g. Elevators, Fire Hydrant Maintenance"
+              required
+              value={complaintForm.title}
+              onChange={(e) => setComplaintForm({ ...complaintForm, title: e.target.value })}
+            />
+          </FormField>
+          <FormField label="Location / Tower Block" id="complaintLocation">
+            <input
+              id="complaintLocation"
+              className="ocean-input"
+              placeholder="e.g. Tower B, Basement 1"
+              required
+              value={complaintForm.location}
+              onChange={(e) => setComplaintForm({ ...complaintForm, location: e.target.value })}
+            />
+          </FormField>
+          <FormField label="Priority Level" id="complaintPriority">
+            <select
+              id="complaintPriority"
+              value={complaintForm.priority}
+              onChange={(e) => setComplaintForm({ ...complaintForm, priority: e.target.value })}
+              className="ocean-select"
+            >
+              <option value="Normal">Normal</option>
+              <option value="High">High Priority</option>
+              <option value="Critical">Critical Safety</option>
+            </select>
+          </FormField>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '16px' }}>
+            <Button variant="secondary" onClick={() => setShowComplaintModal(false)}>Cancel</Button>
+            <Button type="submit" variant="primary">Submit Governance Ticket</Button>
           </div>
-        </div>
-      )}
-
+        </form>
+      </Modal>
     </div>
   );
 };
