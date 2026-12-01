@@ -6,7 +6,8 @@ import { getLoginErrorMessage } from '../utils/errorMessages';
 import { useTheme } from '../context/ThemeContext';
 import altsanLogo from '../assets/altsan-logo.png';
 import '../tokens/tokens.css';
-import './bento/Bento.css';
+import './ocean/Ocean.css';
+import { Button, FormField, StatNumeral, TideLine, ContourTexture } from './ocean';
 
 const LoginRegistration = ({ onLoginSuccess }) => {
   const { isDark, toggleTheme } = useTheme();
@@ -111,86 +112,68 @@ const LoginRegistration = ({ onLoginSuccess }) => {
   };
 
   return (
-    <div 
+    <main
+      className={isDark ? 'theme-ocean' : 'theme-sand'}
       style={{
         minHeight: '100dvh',
         width: '100%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        display: 'grid',
+        placeItems: 'center',
         padding: '24px',
         boxSizing: 'border-box',
-        background: 'var(--bento-bg-gradient)',
-        backgroundAttachment: 'fixed',
-        color: 'var(--bento-text-primary)',
-        fontFamily: 'var(--bento-font-sans)',
-        position: 'relative'
+        backgroundColor: 'var(--bg-page)',
+        backgroundImage: isDark
+          ? 'radial-gradient(circle at 18% 22%, var(--hero-pool-teal), transparent 45%), radial-gradient(circle at 82% 24%, var(--hero-pool-coral), transparent 42%), radial-gradient(circle at 70% 85%, var(--hero-pool-seafoam), transparent 45%)'
+          : 'none',
+        color: 'var(--text-primary)',
+        fontFamily: 'var(--font-sans)',
+        position: 'relative',
+        overflow: 'hidden',
       }}
     >
-      {/* Day / Night Mode Switch */}
-      <div style={{ position: 'absolute', top: '24px', right: '24px', zIndex: 100 }}>
-        <button
-          type="button"
+      <ContourTexture />
+
+      {/* Deep Ocean / Sand Theme Switch */}
+      <div style={{ position: 'absolute', top: '24px', right: '24px', zIndex: 10 }}>
+        <Button
+          variant="secondary"
           onClick={toggleTheme}
-          aria-label="Toggle Day and Night mode"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '8px 16px',
-            borderRadius: 'var(--bento-radius-pill)',
-            background: 'var(--bento-surface-solid)',
-            border: '1.5px solid var(--bento-border-control)',
-            color: 'var(--bento-text-primary)',
-            fontSize: '13px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            boxShadow: 'var(--bento-shadow-sm)',
-            minHeight: '40px'
-          }}
+          aria-label="Toggle Deep Ocean and Sand theme"
+          style={{ minHeight: '40px', borderRadius: 'var(--radius-pill)', padding: '6px 14px' }}
         >
           {isDark ? <Sun size={16} /> : <Moon size={16} />}
-          <span>{isDark ? 'Day Mode (#FAF3E1)' : 'Night Mode'}</span>
-        </button>
+          <span>{isDark ? 'Sand Theme' : 'Deep Ocean'}</span>
+        </Button>
       </div>
+
       {/* Biometric Scanning Overlay */}
       <AnimatePresence>
         {isScanning && (
-          <motion.div 
-            style={{
-              position: 'fixed',
-              inset: 0,
-              background: 'rgba(33, 37, 41, 0.85)',
-              backdropFilter: 'blur(12px)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 2000
-            }}
+          <motion.div
+            className="ocean-backdrop"
+            style={{ flexDirection: 'column', zIndex: 2000 }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            <div 
+            <div
+              className="ocean-surface"
               style={{
                 width: '80px',
                 height: '80px',
-                borderRadius: '20px',
-                background: 'var(--bento-surface-solid)',
-                border: '1.5px solid var(--bento-border-control)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                marginBottom: '20px'
+                marginBottom: '20px',
+                padding: 0,
               }}
             >
-              <ScanFace size={48} style={{ color: 'var(--bento-cream)' }} />
+              <ScanFace size={44} style={{ color: 'var(--text-coral)' }} />
             </div>
-            <h2 style={{ fontFamily: 'var(--bento-font-display)', fontSize: '22px', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--bento-cream)' }}>
+            <h2 className="ocean-h2" style={{ color: 'var(--sand-100)', marginBottom: '6px' }}>
               Verifying Security Identity
             </h2>
-            <p style={{ color: 'var(--bento-text-muted)', fontSize: '14px', margin: 0 }}>
+            <p style={{ color: 'rgba(239, 230, 213, 0.72)', fontSize: '14px', margin: 0 }}>
               Checking cryptographic session...
             </p>
           </motion.div>
@@ -200,209 +183,189 @@ const LoginRegistration = ({ onLoginSuccess }) => {
       {/* Registration Success Overlay */}
       <AnimatePresence>
         {isRegisterSuccess && (
-          <motion.div 
-            style={{
-              position: 'fixed',
-              inset: 0,
-              background: 'rgba(33, 37, 41, 0.9)',
-              backdropFilter: 'blur(12px)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 2000
-            }}
+          <motion.div
+            className="ocean-backdrop"
+            style={{ flexDirection: 'column', zIndex: 2000 }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            <div 
+            <div
+              className="ocean-surface"
               style={{
                 width: '72px',
                 height: '72px',
                 borderRadius: '50%',
-                background: 'var(--bento-surface-solid)',
-                border: '2px solid var(--bento-cream)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: 'var(--bento-cream)',
-                marginBottom: '18px'
+                color: 'var(--seafoam-400)',
+                marginBottom: '18px',
+                padding: 0,
               }}
             >
-              <CheckCircle2 size={40} strokeWidth={2.5} />
+              <CheckCircle2 size={38} strokeWidth={2.5} />
             </div>
-            <h2 style={{ fontFamily: 'var(--bento-font-display)', fontSize: '24px', fontWeight: 800, color: 'var(--bento-cream)' }}>
+            <h2 className="ocean-h2" style={{ color: 'var(--sand-100)' }}>
               Account Created Successfully
             </h2>
-            <p style={{ color: 'var(--bento-text-muted)', fontSize: '14px' }}>
+            <p style={{ color: 'rgba(239, 230, 213, 0.72)', fontSize: '14px' }}>
               Redirecting you to your active society dashboard...
             </p>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Centered Bento Glass Card */}
-      <div 
+      {/* Two-column Ocean Hero + Solid Sign-In Surface */}
+      <div
         style={{
+          position: 'relative',
+          zIndex: 2,
           width: '100%',
-          maxWidth: '440px',
-          background: 'var(--bento-surface-stat)',
-          border: '1px solid var(--bento-border-glass)',
-          borderRadius: '24px',
-          padding: '36px 32px',
-          boxShadow: 'var(--bento-shadow-lg)',
-          boxSizing: 'border-box',
-          position: 'relative'
+          maxWidth: '940px',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+          gap: '24px',
+          alignItems: 'stretch',
         }}
       >
-        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-          <div 
-            style={{
-              width: '64px',
-              height: '64px',
-              borderRadius: '16px',
-              background: 'var(--bento-surface-solid)',
-              border: '1.5px solid var(--bento-border-control)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 16px'
-            }}
-          >
-            <img src={altsanLogo} alt="Altsan Logo" style={{ height: '42px', width: 'auto', objectFit: 'contain' }} />
+        <section className="ocean-hero-front" aria-label="Platform Overview" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
+              <img src={altsanLogo} alt="Altsan Logo" style={{ height: '38px', width: 'auto', borderRadius: '8px' }} />
+              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '22px' }}>Altsan</span>
+            </div>
+            <p className="ocean-eyebrow">Facility Operations</p>
+            <h1 className="ocean-h1" style={{ marginBottom: '20px' }}>
+              Calm precision for every site and shift.
+            </h1>
           </div>
-          <h1 style={{ fontFamily: 'var(--bento-font-display)', fontSize: '26px', fontWeight: 800, margin: '0 0 6px 0', letterSpacing: '-0.5px' }}>
-            {isLogin ? 'Welcome Back' : 'Create Account'}
-          </h1>
-          <p style={{ fontSize: '14px', color: 'var(--bento-text-muted)', margin: 0 }}>
-            {isLogin 
-              ? 'Enter your credentials to manage your society operations.' 
+
+          <div>
+            <StatNumeral
+              value="98.4%"
+              label="Verified Shift Coverage"
+              caption="Multi-Society SLA Governance"
+              showSunDisc
+            />
+            <div style={{ marginTop: '20px' }}>
+              <TideLine />
+            </div>
+          </div>
+        </section>
+
+        <section className="ocean-surface" aria-label="Authentication Form" style={{ padding: '32px' }}>
+          <h2 className="ocean-h2" style={{ marginBottom: '6px' }}>
+            {isLogin ? 'Sign in to your workspace' : 'Create Account'}
+          </h2>
+          <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 24px 0' }}>
+            {isLogin
+              ? 'Access is governed by your assigned society role.'
               : 'Register your details to access the facility network.'}
           </p>
-        </div>
 
-        {error && (
-          <div 
-            role="alert" 
-            style={{
-              padding: '12px 14px',
-              borderRadius: 'var(--bento-radius-control)',
-              background: 'var(--bento-destructive-bg)',
-              border: '1.5px solid var(--bento-destructive-border)',
-              color: 'var(--bento-destructive-text)',
-              fontSize: '13px',
-              fontWeight: 600,
-              marginBottom: '18px',
-              lineHeight: 1.4
-            }}
-          >
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column' }}>
-          
-          <div className="bento-form-group">
-            <label htmlFor="auth-username" className="bento-label">
-              <span>Username or Identifier <span aria-hidden="true">*</span></span>
-            </label>
-            <input
-              id="auth-username"
-              type="text"
-              required
-              value={formData.username}
-              onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-              placeholder="e.g. 9876543210 or your_username"
-              className="bento-input"
-              autoComplete="username"
-            />
-          </div>
-
-          {!isLogin && (
-            <div className="bento-form-group">
-              <label htmlFor="auth-email" className="bento-label">
-                <span>Email Address <span aria-hidden="true">*</span></span>
-              </label>
-              <input
-                id="auth-email"
-                type="email"
-                required
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="name@society.com"
-                className="bento-input"
-                autoComplete="email"
-              />
+          {error && (
+            <div
+              role="alert"
+              style={{
+                padding: '12px 14px',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--status-danger)',
+                color: 'var(--status-danger)',
+                background: 'var(--bg-raised)',
+                fontSize: '13px',
+                fontWeight: 500,
+                marginBottom: '18px',
+                lineHeight: 1.4,
+              }}
+            >
+              {error}
             </div>
           )}
 
-          <div className="bento-form-group">
-            <label htmlFor="auth-password" className="bento-label">
-              <span>Password <span aria-hidden="true">*</span></span>
-            </label>
-            <input
-              id="auth-password"
-              type="password"
-              required
-              value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              placeholder="••••••••••••"
-              className="bento-input"
-              autoComplete={isLogin ? 'current-password' : 'new-password'}
-            />
-          </div>
+          <form onSubmit={handleSubmit}>
+            <FormField label="Username or Identifier *" id="auth-username">
+              <input
+                id="auth-username"
+                type="text"
+                required
+                value={formData.username}
+                onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                placeholder="Enter your username"
+                className="ocean-input"
+                autoComplete="username"
+              />
+            </FormField>
 
-          <div className="bento-form-group">
-            <label htmlFor="auth-role" className="bento-label">
-              <span>{isLogin ? 'Target Portal View' : 'Account Role'}</span>
-            </label>
-            <select
-              id="auth-role"
-              value={formData.role}
-              onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-              className="bento-input"
+            {!isLogin && (
+              <FormField label="Email Address *" id="auth-email">
+                <input
+                  id="auth-email"
+                  type="email"
+                  required
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  placeholder="name@society.com"
+                  className="ocean-input"
+                  autoComplete="email"
+                />
+              </FormField>
+            )}
+
+            <FormField label="Password *" id="auth-password">
+              <input
+                id="auth-password"
+                type="password"
+                required
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                placeholder="Enter your password"
+                className="ocean-input"
+                autoComplete={isLogin ? 'current-password' : 'new-password'}
+              />
+            </FormField>
+
+            <FormField label={isLogin ? 'Target Portal View' : 'Account Role'} id="auth-role">
+              <select
+                id="auth-role"
+                value={formData.role}
+                onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                className="ocean-select"
+              >
+                <option value="SUPERVISOR">Facility Supervisor (Today Board)</option>
+                <option value="CHAIRMAN">Society Chairman (Overview)</option>
+                <option value="DIRECTOR">Operations Director (Command Center)</option>
+                <option value="MEMBER">Resident / Member Console</option>
+                <option value="WORKER">Field Operations Terminal</option>
+              </select>
+            </FormField>
+
+            <Button type="submit" variant="primary" disabled={loading} style={{ width: '100%', marginTop: '8px' }}>
+              {loading ? 'Authenticating...' : (isLogin ? 'Sign In' : 'Complete Registration')}
+            </Button>
+          </form>
+
+          <div style={{ marginTop: '20px', textAlign: 'center', fontSize: '14px', color: 'var(--text-muted)' }}>
+            <span>{isLogin ? "Don't have an account?" : 'Already registered?'}</span>
+            <button
+              type="button"
+              onClick={() => { setIsLogin(!isLogin); setError(''); }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'var(--text-link)',
+                fontWeight: 600,
+                cursor: 'pointer',
+                marginLeft: '6px',
+                textDecoration: 'underline',
+              }}
             >
-              <option value="SUPERVISOR">Facility Supervisor (Today Board)</option>
-              <option value="CHAIRMAN">Society Chairman (Overview)</option>
-              <option value="DIRECTOR">Operations Director (Command Center)</option>
-              <option value="MEMBER">Resident / Member Console</option>
-              <option value="WORKER">Field Operations Terminal</option>
-            </select>
+              {isLogin ? 'Register Now' : 'Sign In Instead'}
+            </button>
           </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="bento-btn bento-btn-primary"
-            style={{ width: '100%', marginTop: '8px' }}
-          >
-            {loading ? 'Authenticating...' : (isLogin ? 'Sign In' : 'Complete Registration')}
-          </button>
-        </form>
-
-        <div style={{ marginTop: '24px', textAlign: 'center', fontSize: '14px', color: 'var(--bento-text-muted)' }}>
-          <span>{isLogin ? "Don't have an account?" : "Already registered?"}</span>
-          <button
-            type="button"
-            onClick={() => { setIsLogin(!isLogin); setError(''); }}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'var(--bento-text-primary)',
-              fontWeight: 700,
-              marginLeft: '8px',
-              cursor: 'pointer',
-              fontSize: '14px',
-              textDecoration: 'underline'
-            }}
-          >
-            {isLogin ? 'Register Now' : 'Sign In Instead'}
-          </button>
-        </div>
-
+        </section>
       </div>
-    </div>
+    </main>
   );
 };
 
