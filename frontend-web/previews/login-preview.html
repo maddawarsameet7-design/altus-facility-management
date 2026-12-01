@@ -1,216 +1,114 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bento Preview — Login Page (1440x900 & 390x844)</title>
-  <link rel="stylesheet" href="../src/tokens/tokens.css">
-  <link rel="stylesheet" href="../src/components/bento/Bento.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login Preview — Ocean &amp; Coral</title>
+  <link rel="stylesheet" href="../src/tokens/tokens.css" />
+  <link rel="stylesheet" href="../src/components/ocean/Ocean.css" />
   <style>
-    body {
-      margin: 0;
-      padding: 0;
+    .login-stage {
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--bento-font-sans);
-      background: var(--bento-bg-gradient);
-      background-attachment: fixed;
-      color: var(--bento-text-primary);
-    }
-
-    /* Floating Viewport & Theme Control Bar */
-    .preview-toolbar {
-      position: fixed;
-      top: 16px;
-      z-index: 9999;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 8px 16px;
-      background: var(--bento-surface-solid);
-      border: 1.5px solid var(--bento-border-control);
-      border-radius: var(--bento-radius-pill);
-      box-shadow: var(--bento-shadow-md);
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    .preview-viewport-frame {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      height: 100vh;
-      box-sizing: border-box;
-      padding: 60px 20px 20px;
-      transition: all 0.3s ease;
-    }
-
-    /* Login Card: Centered Glass Card */
-    .login-bento-card {
-      width: 100%;
-      max-width: 440px;
-      background: var(--bento-surface-stat);
-      border: 1px solid var(--bento-border-glass);
-      border-radius: 24px;
-      padding: 38px 32px;
-      box-shadow: var(--bento-shadow-lg);
-      box-sizing: border-box;
+      display: grid;
+      place-items: center;
+      padding: 24px;
       position: relative;
+      overflow: hidden;
     }
-
-    .login-logo-tile {
-      width: 64px;
-      height: 64px;
-      border-radius: 16px;
-      background: var(--bento-surface-solid);
-      border: 1px solid var(--bento-border-control);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0 auto 18px;
+    :root[data-theme="dark"] .login-stage {
+      background-image:
+        radial-gradient(circle at 18% 22%, var(--hero-pool-teal), transparent 45%),
+        radial-gradient(circle at 82% 24%, var(--hero-pool-coral), transparent 42%),
+        radial-gradient(circle at 70% 85%, var(--hero-pool-seafoam), transparent 45%);
     }
-
-    .login-logo-img {
-      height: 42px;
-      width: auto;
-      object-fit: contain;
+    .login-grid {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 920px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 24px;
+      align-items: stretch;
     }
-
-    .login-title {
-      font-family: var(--bento-font-display);
-      font-size: 26px;
-      font-weight: 800;
-      text-align: center;
-      margin: 0 0 8px 0;
-      letter-spacing: -0.5px;
-    }
-
-    .login-subtitle {
-      font-size: 14px;
-      color: var(--bento-text-muted);
-      text-align: center;
-      margin: 0 0 28px 0;
-      line-height: 1.4;
-    }
-
-    /* 390x844 Mobile Mode Frame */
-    body.viewport-390 .login-bento-card {
-      max-width: 350px;
-      padding: 28px 22px;
+    @media (max-width: 780px) {
+      .login-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
-<body class="dark-theme">
+<body>
+  <main class="login-stage">
+    <svg class="ocean-contour-bg" viewBox="0 0 600 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="1" opacity="0.11">
+        <ellipse cx="480" cy="140" rx="90" ry="60" />
+        <ellipse cx="480" cy="140" rx="150" ry="100" />
+        <ellipse cx="480" cy="140" rx="220" ry="145" />
+      </g>
+    </svg>
 
-  <!-- Interactive Controls Bar for Preview Auditing -->
-  <aside class="preview-toolbar" aria-label="Preview Controls">
-    <span style="color: var(--bento-text-muted);">Preview:</span>
-    <button type="button" class="bento-btn" style="min-height: 32px; padding: 4px 12px; font-size: 12px;" onclick="setViewport('1440')">Desktop (1440x900)</button>
-    <button type="button" class="bento-btn" style="min-height: 32px; padding: 4px 12px; font-size: 12px;" onclick="setViewport('390')">Phone (390x844)</button>
-    <button type="button" class="bento-btn" style="min-height: 32px; padding: 4px 12px; font-size: 12px;" onclick="toggleTheme()">Theme: <span id="theme-label">Dark</span></button>
-    <button type="button" class="bento-btn" style="min-height: 32px; padding: 4px 12px; font-size: 12px;" onclick="toggleHindi()">Lang: <span id="lang-label">English</span></button>
-  </aside>
+    <div class="login-grid">
+      <section class="ocean-hero-front" aria-label="Platform Overview">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+          <span style="font-family: var(--font-display); font-weight: 600; font-size: 22px;">Altsan</span>
+          <button id="toggleThemeBtn" type="button" class="ocean-btn ocean-btn--secondary" style="min-height: 36px; padding: 6px 12px;">Switch Theme</button>
+        </div>
+        <p class="ocean-eyebrow">Facility Operations</p>
+        <h1 class="ocean-h1" style="margin-bottom: 20px;">Calm precision for every site and shift.</h1>
 
-  <div class="preview-viewport-frame" id="viewport-frame">
-    
-    <main class="login-bento-card" role="main">
-      <div class="login-logo-tile">
-        <img src="../src/assets/altsan-logo.png" alt="Altsan Logo" class="login-logo-img">
-      </div>
-
-      <h1 class="login-title" id="txt-title">Welcome Back</h1>
-      <p class="login-subtitle" id="txt-subtitle">Sign in to your society operations portal</p>
-
-      <form onsubmit="event.preventDefault();" style="display: flex; flex-direction: column;">
-        
-        <div class="bento-form-group">
-          <label for="input-identifier" class="bento-label" id="lbl-identifier">
-            Phone or Email Address
-          </label>
-          <input
-            id="input-identifier"
-            type="text"
-            class="bento-input"
-            placeholder="e.g. 9876543210 or resident@altsan.com"
-            required
-            autocomplete="username"
-          >
+        <div class="ocean-stat" style="margin: 24px 0;">
+          <div class="ocean-stat-value-wrap">
+            <svg class="ocean-sun-disc" width="84" height="84" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="46" fill="#E8694A" opacity="0.22" />
+              <circle cx="50" cy="50" r="34" fill="#E8694A" opacity="0.18" />
+            </svg>
+            <span class="ocean-stat-numeral">98.4%</span>
+          </div>
+          <span class="ocean-stat-label">Verified Shift Coverage</span>
+          <span style="font-size: 13px; color: var(--text-muted);">Sample Metric · Multi-Society SLA</span>
         </div>
 
-        <div class="bento-form-group">
-          <label for="input-password" class="bento-label" id="lbl-password">
-            Password
-          </label>
-          <input
-            id="input-password"
-            type="password"
-            class="bento-input"
-            placeholder="••••••••••••"
-            required
-            autocomplete="current-password"
-          >
-        </div>
+        <svg class="ocean-tideline" viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true" style="width: 100%; height: 16px; opacity: 0.28;">
+          <path d="M0 14 C 220 2, 420 22, 640 12 C 860 2, 1040 20, 1200 10" fill="none" stroke="currentColor" stroke-width="1.5" />
+        </svg>
+      </section>
 
-        <button type="submit" class="bento-btn bento-btn-primary" style="margin-top: 12px; width: 100%;" id="btn-submit">
-          Sign In
-        </button>
+      <section class="ocean-surface" aria-label="Sign In Form">
+        <h2 class="ocean-h2" style="margin-bottom: 6px;">Sign in to your workspace</h2>
+        <p style="color: var(--text-muted); font-size: 14px; margin: 0 0 24px;">Access is governed by your assigned society role.</p>
 
-      </form>
-
-      <div style="margin-top: 24px; text-align: center; font-size: 13px; color: var(--bento-text-muted);">
-        <span id="txt-footer">Need access to your residential block? Contact society supervisor.</span>
-      </div>
-
-    </main>
-
-  </div>
+        <form onsubmit="return false;">
+          <div class="ocean-field">
+            <label class="ocean-label" for="login-username">Username</label>
+            <input id="login-username" class="ocean-input" type="text" placeholder="Enter your username" autocomplete="username" />
+          </div>
+          <div class="ocean-field">
+            <label class="ocean-label" for="login-password">Password</label>
+            <input id="login-password" class="ocean-input" type="password" placeholder="Enter your password" autocomplete="current-password" />
+          </div>
+          <div class="ocean-field">
+            <label class="ocean-label" for="portal-view">Target Portal View</label>
+            <select id="portal-view" class="ocean-select">
+              <option value="MEMBER">Resident (Tickets &amp; Booking)</option>
+              <option value="SUPERVISOR">Supervisor (Operations)</option>
+              <option value="CHAIRMAN">Society Chairman</option>
+              <option value="DIRECTOR">Director (Multi-Society)</option>
+              <option value="WORKER">Field Worker</option>
+            </select>
+          </div>
+          <button type="submit" class="ocean-btn ocean-btn--primary" style="width: 100%; margin-top: 8px;">Sign In</button>
+        </form>
+      </section>
+    </div>
+  </main>
 
   <script>
-    let isDark = true;
-    let isHindi = false;
-
-    function setViewport(size) {
-      const frame = document.getElementById('viewport-frame');
-      if (size === '390') {
-        document.body.classList.add('viewport-390');
-        frame.style.maxWidth = '390px';
-      } else {
-        document.body.classList.remove('viewport-390');
-        frame.style.maxWidth = '100%';
-      }
-    }
-
-    function toggleTheme() {
-      isDark = !isDark;
-      document.body.className = isDark ? 'dark-theme' : 'light-theme';
-      document.getElementById('theme-label').textContent = isDark ? 'Dark' : 'Light';
-    }
-
-    function toggleHindi() {
-      isHindi = !isHindi;
-      document.getElementById('lang-label').textContent = isHindi ? 'Hindi' : 'English';
-      
-      if (isHindi) {
-        document.getElementById('txt-title').textContent = 'वापसी पर स्वागत है';
-        document.getElementById('txt-subtitle').textContent = 'सोसाइटी परिसर प्रबंधन और संचालन पोर्टल में साइन इन करें';
-        document.getElementById('lbl-identifier').textContent = 'फ़ोन नंबर या ईमेल पता';
-        document.getElementById('lbl-password').textContent = 'पासवर्ड';
-        document.getElementById('btn-submit').textContent = 'साइन इन करें';
-        document.getElementById('txt-footer').textContent = 'सोसाइटी ब्लॉक तक पहुंच की आवश्यकता है? पर्यवेक्षक से संपर्क करें।';
-      } else {
-        document.getElementById('txt-title').textContent = 'Welcome Back';
-        document.getElementById('txt-subtitle').textContent = 'Sign in to your society operations portal';
-        document.getElementById('lbl-identifier').textContent = 'Phone or Email Address';
-        document.getElementById('lbl-password').textContent = 'Password';
-        document.getElementById('btn-submit').textContent = 'Sign In';
-        document.getElementById('txt-footer').textContent = 'Need access to your residential block? Contact society supervisor.';
-      }
-    }
+    const params = new URLSearchParams(location.search);
+    const initial = params.get('theme') === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', initial);
+    document.getElementById('toggleThemeBtn').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+    });
   </script>
 </body>
 </html>
-

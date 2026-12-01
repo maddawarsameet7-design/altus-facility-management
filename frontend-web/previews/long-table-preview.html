@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Long Data Table &amp; Hindi Wrapping Preview — Ocean &amp; Coral</title>
+  <link rel="stylesheet" href="../src/tokens/tokens.css" />
+  <link rel="stylesheet" href="../src/components/ocean/Ocean.css" />
+</head>
+<body>
+  <div class="ocean-shell">
+    <aside id="rail" class="ocean-rail ocean-rail--fixed-ocean">
+      <div class="ocean-rail-brand"><span class="ocean-brand-title">Altsan</span></div>
+      <nav class="ocean-nav" aria-label="Ledger Navigation">
+        <button type="button" class="ocean-nav-item active" aria-current="page"><span class="ocean-nav-coral-bar"></span>Attendance Ledger</button>
+        <button type="button" class="ocean-nav-item">Empty State Demo</button>
+      </nav>
+    </aside>
+
+    <div class="ocean-main">
+      <header class="ocean-topbar">
+        <div class="ocean-topbar-group">
+          <span class="ocean-pill-control">Sample: Kaveri Residency</span>
+        </div>
+        <button id="toggleThemeBtn" type="button" class="ocean-btn ocean-btn--secondary" style="min-height: 36px; padding: 6px 12px;">Theme</button>
+      </header>
+
+      <main class="ocean-content">
+        <header class="ocean-page-header">
+          <div class="ocean-page-header-top">
+            <div>
+              <p class="ocean-eyebrow">Long Table &amp; Devanagari Wrap Test</p>
+              <h1 class="ocean-h1">उपस्थिति एवं सेवा कार्य विवरण (Attendance &amp; Task Ledger)</h1>
+              <p class="ocean-subtitle">कावेरी रेजीडेंसी के मुख्य प्रवेश द्वार, बेसमेंट पंप कक्ष और क्लबहाउस क्षेत्र की दैनिक जांच एवं रखरखाव पंजिका बिना किसी क्लिपिंग के।</p>
+            </div>
+          </div>
+          <svg class="ocean-tideline" viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true" style="width: 100%; height: 16px; opacity: 0.28;">
+            <path d="M0 14 C 220 2, 420 22, 640 12 C 860 2, 1040 20, 1200 10" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+        </header>
+
+        <section style="max-height: 380px; overflow-y: auto;" class="ocean-table-wrap" aria-label="Long Attendance Table">
+          <table class="ocean-table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Staff &amp; Long Hindi Note</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="num-col">Hours</th>
+                <th scope="col" class="num-col">Distance (m)</th>
+              </tr>
+            </thead>
+            <tbody id="rowsBody"></tbody>
+          </table>
+        </section>
+
+        <section class="ocean-section" aria-label="Empty State Sample">
+          <div class="ocean-empty">
+            <svg class="ocean-contour-bg" viewBox="0 0 600 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <g fill="none" stroke="currentColor" stroke-width="1" opacity="0.11">
+                <ellipse cx="480" cy="140" rx="90" ry="60" />
+                <ellipse cx="480" cy="140" rx="150" ry="100" />
+              </g>
+            </svg>
+            <div style="position: relative; z-index: 2;">
+              <svg class="ocean-watermark" width="72" height="72" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <path d="M46 14 L58 10 L47 20 C48 26 44 33 37 38 L24 47 L28 36 C21 34 15 28 12 20 C19 21 26 23 31 27 C32 20 37 15 46 14 Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                <path d="M28 24 C22 14 14 10 6 10 C12 16 17 22 23 27" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+              <h2 class="ocean-h2" style="margin-bottom: 8px;">No Unresolved Escalations</h2>
+              <p style="color: var(--text-muted); margin: 0 auto 16px; max-width: 420px;">All society complaints and replacement requests have been settled for today.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    const p = new URLSearchParams(location.search);
+    document.documentElement.setAttribute('data-theme', p.get('theme') === 'light' ? 'light' : 'dark');
+    const rail = document.getElementById('rail');
+    if (p.get('sidebar') === 'themed') {
+      rail.classList.remove('ocean-rail--fixed-ocean');
+      rail.classList.add('ocean-rail--themed');
+    }
+    document.getElementById('toggleThemeBtn').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+    });
+
+    const tbody = document.getElementById('rowsBody');
+    const statuses = [
+      '<span class="ocean-badge ocean-badge--success">● Present</span>',
+      '<span class="ocean-badge ocean-badge--warning">▲ Late</span>',
+      '<span class="ocean-badge ocean-badge--info">⇄ Covered</span>',
+    ];
+    for (let i = 1; i <= 16; i++) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="tabular-nums">#${100 + i}</td>
+        <td><strong>Staff Member ${i}</strong> — टावर ${i} लॉबी, लिफ्ट क्षेत्र और सीढ़ियों की पूर्ण सफाई एवं सुरक्षा निरीक्षण समय पर पूरा किया गया।</td>
+        <td>${statuses[i % statuses.length]}</td>
+        <td class="num-col">8.0 h</td>
+        <td class="num-col">${12 + i * 3} m</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  </script>
+</body>
+</html>
+

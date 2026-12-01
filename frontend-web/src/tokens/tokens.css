@@ -1,215 +1,230 @@
 /* ==========================================================================
-   ALTSAN BENTO-GRID DESIGN TOKENS (Strict 4-Hue Palette)
-   Hues: Blackstone #212529 | Cream #F3EEE3 | Dim Grey #4A4A4A | Plum Wine #48252F
+   ALTSAN — "OCEAN AND CORAL" DESIGN SYSTEM TOKENS
+   Single source of truth for colour, typography, spacing, radius,
+   elevation, blur, and z-index. Reusable across web and worker apps.
    ========================================================================== */
 
-:root,
-[data-theme="dark"],
-body.dark-theme {
-  /* ─── Raw Palette Constants ─── */
-  --bento-blackstone: #212529;
-  --bento-cream: #F3EEE3;
-  --bento-dim-grey: #4A4A4A;
-  --bento-plum: #48252F;
-
-  /* ─── Dark Theme Semantic Colors (Default) ─── */
-  --bento-bg-canvas: #212529;
-  --bento-bg-gradient: radial-gradient(circle at 18% 18%, rgba(74, 74, 74, 0.16) 0%, transparent 48%),
-                       radial-gradient(circle at 82% 82%, rgba(72, 37, 47, 0.08) 0%, transparent 46%),
-                       #212529;
-
-  /* Surfaces */
-  --bento-surface-glass: rgba(243, 238, 227, 0.06);           /* Cream at 6% */
-  --bento-surface-glass-hover: rgba(243, 238, 227, 0.09);     /* Cream at 9% */
-  --bento-surface-stat: rgba(243, 238, 227, 0.06);            /* Translucent, NO blur */
-  --bento-surface-solid: #262b30;                             /* Blackstone slightly lifted */
-  --bento-surface-solid-hover: #2e343a;
-  --bento-surface-solid-inset: #1a1e21;
-
-  /* Borders */
-  --bento-border-glass: rgba(243, 238, 227, 0.14);            /* 1px cream at ~14% */
-  --bento-border-subtle: rgba(243, 238, 227, 0.08);           /* Decorative tile border */
-  --bento-border-control: rgba(243, 238, 227, 0.45);          /* >= 3:1 contrast boundary */
-  --bento-border-control-focus: #F3EEE3;                      /* Full cream focus */
-  --bento-border-solid: #4A4A4A;                              /* Dim grey on solid surfaces */
-
-  /* Text & Icons */
-  --bento-text-primary: #F3EEE3;                              /* Full cream text */
-  --bento-text-muted: rgba(243, 238, 227, 0.70);              /* Cream at ~70% */
-  --bento-text-dim: rgba(243, 238, 227, 0.48);                /* Cream at ~48% */
-  --bento-text-on-cream: #212529;                             /* Blackstone text on cream */
-
-  /* Interactive Elements */
-  --bento-btn-primary-bg: #F3EEE3;                            /* Cream */
-  --bento-btn-primary-text: #212529;                          /* Blackstone text */
-  --bento-btn-primary-hover: #ffffff;
-  --bento-btn-secondary-bg: rgba(243, 238, 227, 0.06);        /* Glass */
-  --bento-btn-secondary-border: rgba(243, 238, 227, 0.45);    /* >= 3:1 boundary */
-  --bento-btn-secondary-text: #F3EEE3;                        /* Cream text */
-  --bento-btn-secondary-hover: rgba(243, 238, 227, 0.12);
-
-  /* Micro Accents: Plum Wine ONLY */
-  --bento-accent-plum: #48252F;
-  --bento-accent-plum-glow: rgba(72, 37, 47, 0.08);           /* Max ~8% glow */
-  --bento-accent-indicator: #48252F;                          /* Thin selected indicator */
-  --bento-accent-chip-bg: #48252F;                            /* Small chip fill */
-  --bento-accent-chip-text: #F3EEE3;                          /* Cream text on plum */
-
-  /* Destructive Actions */
-  --bento-destructive-bg: rgba(72, 37, 47, 0.35);             /* Plum-tinted fill */
-  --bento-destructive-border: rgba(72, 37, 47, 0.70);
-  --bento-destructive-text: #F3EEE3;                          /* Bold cream text */
-
-  /* Focus Ring */
-  --bento-focus-ring: 0 0 0 2px #212529, 0 0 0 4px #F3EEE3;
-
-  /* Shadows & Elevation */
-  --bento-shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.25);
-  --bento-shadow-md: 0 12px 30px rgba(0, 0, 0, 0.35);
-  --bento-shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.50);
-
-  /* Fallback surfaces for @supports / reduced-transparency */
-  --bento-surface-glass-fallback: #282d33;
+/* ── Self-Hosted Subsetted Typography (No external CDN) ─────────────────── */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/fraunces-latin-500.woff2') format('woff2');
 }
 
-/* ─── Light Theme Semantic Colors (Day Mode 60-25-15) ───
-   60% Warm Cream #FAF3E1 | 25% Dim Grey #4A4A4A | 15% Vibrant Orange #FF6D1F */
-[data-theme="light"],
-body.light-theme {
-  --bento-cream-day: #FAF3E1;
-  --bento-dim-grey-day: #4A4A4A;
-  --bento-orange-day: #FF6D1F;
-
-  --bento-bg-canvas: #FAF3E1;
-  --bento-bg-gradient: radial-gradient(circle at 14% 18%, rgba(74, 74, 74, 0.05) 0%, transparent 45%),
-                       radial-gradient(circle at 86% 82%, rgba(255, 109, 31, 0.06) 0%, transparent 40%),
-                       #FAF3E1;
-
-  /* Surfaces (60% dominant palette) */
-  --bento-surface-glass: rgba(74, 74, 74, 0.05);              /* Translucent dim-grey at ~5% */
-  --bento-surface-glass-hover: rgba(74, 74, 74, 0.08);
-  --bento-surface-stat: rgba(74, 74, 74, 0.04);               /* Translucent, NO blur */
-  --bento-surface-solid: #FFFFFF;                             /* Elevated solid reading surface */
-  --bento-surface-solid-hover: #FFFDF8;
-  --bento-surface-solid-inset: #F2EADA;
-
-  /* Borders (25% Dim Grey #4A4A4A structural balance) */
-  --bento-border-glass: rgba(74, 74, 74, 0.16);
-  --bento-border-subtle: rgba(74, 74, 74, 0.12);              /* Tile border */
-  --bento-border-control: #4A4A4A;                            /* 8.02:1 contrast boundary */
-  --bento-border-control-focus: #FF6D1F;                      /* Orange focus ring */
-  --bento-border-solid: #4A4A4A;                              /* Dim grey solid border */
-
-  /* Text & Icons */
-  --bento-text-primary: #212529;                              /* 13.97:1 contrast on #FAF3E1 */
-  --bento-text-muted: #4A4A4A;                                /* 25% Dim Grey text: 8.02:1 contrast */
-  --bento-text-dim: rgba(74, 74, 74, 0.65);
-  --bento-text-on-cream: #212529;
-
-  /* Interactive Elements (15% Vibrant Orange #FF6D1F Accent) */
-  --bento-btn-primary-bg: #FF6D1F;                            /* Vibrant orange */
-  --bento-btn-primary-text: #212529;                          /* 5.50:1 contrast on orange */
-  --bento-btn-primary-hover: #e65c0f;
-  --bento-btn-secondary-bg: rgba(74, 74, 74, 0.06);
-  --bento-btn-secondary-border: #4A4A4A;                      /* Dim grey >= 3:1 */
-  --bento-btn-secondary-text: #212529;
-  --bento-btn-secondary-hover: rgba(74, 74, 74, 0.12);
-
-  /* Accents (15% #FF6D1F) */
-  --bento-accent-plum: #FF6D1F;
-  --bento-accent-plum-glow: rgba(255, 109, 31, 0.08);
-  --bento-accent-indicator: #FF6D1F;
-  --bento-accent-chip-bg: #FF6D1F;
-  --bento-accent-chip-text: #212529;
-
-  /* Destructive Actions */
-  --bento-destructive-bg: rgba(72, 37, 47, 0.14);
-  --bento-destructive-border: #48252F;
-  --bento-destructive-text: #48252F;
-
-  /* Focus Ring */
-  --bento-focus-ring: 0 0 0 2px #FAF3E1, 0 0 0 4px #FF6D1F;
-
-  /* Shadows & Elevation */
-  --bento-shadow-sm: 0 4px 12px rgba(74, 74, 74, 0.08);
-  --bento-shadow-md: 0 12px 28px rgba(74, 74, 74, 0.12);
-  --bento-shadow-lg: 0 24px 50px rgba(74, 74, 74, 0.16);
-
-  /* Fallback surfaces */
-  --bento-surface-glass-fallback: #F4ECCF;
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/fraunces-latin-600.woff2') format('woff2');
 }
 
-/* ─── Layout, Sizing & Motion Tokens ─── */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/inter-latin-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/inter-latin-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Noto Serif Devanagari';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/noto-serif-devanagari-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Noto Serif Devanagari';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/noto-serif-devanagari-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/noto-sans-devanagari-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/noto-sans-devanagari-500.woff2') format('woff2');
+}
+
 :root {
-  /* Radii */
-  --bento-radius-xs: 6px;
-  --bento-radius-sm: 10px;
-  --bento-radius-md: 14px;
-  --bento-radius-tile: 22px;                                  /* 20px to 24px for bento tiles */
-  --bento-radius-pill: 9999px;
+  /* ── Palette Primitives ──────────────────────────────────────────────── */
+  --ocean-950: #061B22;
+  --ocean-900: #072229;
+  --ocean-800: #0A2F3A;
+  --ocean-700: #0F3B48;
+  --ocean-600: #145A6B; /* Deep Teal */
+  --ocean-line: #1E5563;
 
-  /* Grid Spacing */
-  --bento-gap: 14px;                                          /* 12px to 16px */
-  --bento-pad-tile: 20px;
-  --bento-pad-screen: 24px;
+  --sand-50:  #F8F3E9;
+  --sand-100: #EFE6D5;
+  --sand-300: #D9CDB4;
+  --ocean-muted-on-sand: #2F5560;
 
-  /* Blur & Transparency Constraints */
-  --bento-blur-glass: 12px;                                   /* Blur up to 12px max */
+  --coral-500: #E8694A;
+  --coral-400: #ED7B5F;
+  --coral-300: #F2866A;
+  --coral-700: #A93E26;
 
-  /* Typography Scale */
-  --bento-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --bento-font-display: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
-  --bento-text-xs: 12px;
-  --bento-text-sm: 14px;                                      /* Tables at least 14px */
-  --bento-text-base: 16px;                                    /* Body at least 16px */
-  --bento-text-lg: 18px;
-  --bento-text-xl: 22px;
-  --bento-text-2xl: 28px;
-  --bento-text-3xl: 36px;
+  --seafoam-400: #7FB7A8;
+  --seafoam-700: #1F6B58;
 
-  /* Minimum Touch Target */
-  --bento-touch-min: 44px;
+  /* ── Typography ──────────────────────────────────────────────────────── */
+  --font-display: 'Fraunces', 'Noto Serif Devanagari', Georgia, serif;
+  --font-sans: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  /* Transitions */
-  --bento-transition-fast: 150ms cubic-bezier(0.16, 1, 0.3, 1);
-  --bento-transition-base: 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  --text-numeral: clamp(2.5rem, 4vw, 3.5rem); /* 40px - 56px */
+  --text-h1: 1.75rem;   /* 28px */
+  --text-h2: 1.25rem;   /* 20px */
+  --text-body: 1rem;    /* 16px */
+  --text-table: 0.875rem; /* 14px */
+  --text-caption: 0.75rem; /* 12px */
+
+  /* ── Spacing & Rhythm ────────────────────────────────────────────────── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 40px;
+  --space-8: 48px;
+
+  /* ── Radii ───────────────────────────────────────────────────────────── */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+
+  /* ── Blur & Motion ───────────────────────────────────────────────────── */
+  --blur-hero: 12px;
+  --ease-ocean: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-enter: 260ms;
+
+  /* ── Z-Index Scale ───────────────────────────────────────────────────── */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-rail: 30;
+  --z-topbar: 40;
+  --z-drawer: 60;
+  --z-modal: 80;
+  --z-toast: 100;
+  --z-tooltip: 120;
 }
 
-/* ─── Glass Blur Application Rule ───
-   Real backdrop-filter is applied ONLY to sidebar, header, modals, and drawers.
-   Never on stat tiles, scrolling lists, or table rows. ─── */
-.bento-glass-shell {
-  background: var(--bento-surface-glass);
-  backdrop-filter: blur(var(--bento-blur-glass));
-  -webkit-backdrop-filter: blur(var(--bento-blur-glass));
-  border: 1px solid var(--bento-border-glass);
+/* ==========================================================================
+   THEME 1: DEEP OCEAN (Dark)
+   ========================================================================== */
+:root,
+:root[data-theme="dark"],
+.theme-ocean {
+  color-scheme: dark;
+
+  --bg-page: var(--ocean-950);
+  --bg-surface: var(--ocean-800);
+  --bg-raised: var(--ocean-700);
+  --bg-hero-glass: rgba(10, 47, 58, 0.78);
+
+  --text-primary: var(--sand-100);
+  --text-muted: rgba(239, 230, 213, 0.70);
+  --text-coral: var(--coral-300);
+  --text-link: var(--seafoam-400);
+
+  --border-hairline: var(--ocean-line);
+  --border-control: #528C9B; /* >= 3.0:1 against ocean-800 & ocean-950 */
+  --focus-ring: var(--coral-300);
+
+  --btn-primary-bg: var(--coral-500);
+  --btn-primary-hover: var(--coral-400);
+  --btn-primary-text: var(--ocean-900);
+
+  --btn-secondary-bg: transparent;
+  --btn-secondary-border: #6DA4B3;
+  --btn-secondary-text: var(--sand-100);
+
+  --selected-bg: var(--ocean-600);
+  --selected-text: var(--sand-100);
+
+  /* Semantic Status Accents (small icon + label only) */
+  --status-success: #7FB7A8;
+  --status-warning: #F0C06A;
+  --status-danger: #F0959F;
+  --status-info: #7FB7A8;
+
+  /* Hero Radial Light Pools (10-30% opacity) */
+  --hero-pool-teal: rgba(20, 90, 107, 0.30);
+  --hero-pool-coral: rgba(232, 105, 74, 0.16);
+  --hero-pool-seafoam: rgba(127, 183, 168, 0.14);
+
+  --shadow-offset: 0 14px 32px -8px rgba(3, 12, 16, 0.65);
+  --shadow-card: 0 4px 16px -4px rgba(3, 12, 16, 0.45);
 }
 
-/* Fallback for browsers that do not support backdrop-filter */
-@supports not (backdrop-filter: blur(1px)) {
-  .bento-glass-shell {
-    background: var(--bento-surface-glass-fallback);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
+/* ==========================================================================
+   THEME 2: SAND (Light)
+   ========================================================================== */
+:root[data-theme="light"],
+.theme-sand {
+  color-scheme: light;
 
-/* Fallback for users requesting reduced transparency */
-@media (prefers-reduced-transparency: reduce) {
-  .bento-glass-shell {
-    background: var(--bento-surface-glass-fallback) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-}
+  --bg-page: var(--sand-100);
+  --bg-surface: var(--sand-50);
+  --bg-raised: #FFFFFF;
+  --bg-hero-glass: rgba(248, 243, 233, 0.86);
 
-/* Fallback for users requesting reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
+  --text-primary: var(--ocean-800);
+  --text-muted: var(--ocean-muted-on-sand);
+  --text-coral: var(--coral-700);
+  --text-link: var(--ocean-600);
 
+  --border-hairline: var(--sand-300);
+  --border-control: var(--ocean-muted-on-sand); /* >= 3.0:1 against sand-50 & sand-100 */
+  --focus-ring: var(--ocean-600);
+
+  --btn-primary-bg: var(--coral-500);
+  --btn-primary-hover: var(--coral-400);
+  --btn-primary-text: var(--ocean-900);
+
+  --btn-secondary-bg: transparent;
+  --btn-secondary-border: var(--ocean-800);
+  --btn-secondary-text: var(--ocean-800);
+
+  --selected-bg: var(--ocean-600);
+  --selected-text: var(--sand-50);
+
+  /* Semantic Status Accents (small icon + label only) */
+  --status-success: #1F6B58;
+  --status-warning: #8A5A24;
+  --status-danger: #9B2F3B;
+  --status-info: #145A6B;
+
+  /* No radial light pools behind light data; hero uses subtle solid/soft tint */
+  --hero-pool-teal: transparent;
+  --hero-pool-coral: transparent;
+  --hero-pool-seafoam: transparent;
+
+  --shadow-offset: 0 12px 28px -8px rgba(10, 47, 58, 0.14);
+  --shadow-card: 0 2px 10px -2px rgba(10, 47, 58, 0.08);
+}

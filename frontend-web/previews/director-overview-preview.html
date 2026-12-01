@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Director Overview Preview — Ocean &amp; Coral</title>
+  <link rel="stylesheet" href="../src/tokens/tokens.css" />
+  <link rel="stylesheet" href="../src/components/ocean/Ocean.css" />
+</head>
+<body>
+  <div class="ocean-shell">
+    <aside id="rail" class="ocean-rail ocean-rail--fixed-ocean">
+      <div class="ocean-rail-brand"><span class="ocean-brand-title">Altsan</span></div>
+      <nav class="ocean-nav" aria-label="Director Navigation">
+        <button type="button" class="ocean-nav-item active" aria-current="page"><span class="ocean-nav-coral-bar"></span>Executive Overview</button>
+        <button type="button" class="ocean-nav-item">Client Societies</button>
+        <button type="button" class="ocean-nav-item">Sites &amp; Geofences</button>
+        <button type="button" class="ocean-nav-item">Analytics</button>
+      </nav>
+    </aside>
+
+    <div class="ocean-main">
+      <header class="ocean-topbar">
+        <div class="ocean-topbar-group">
+          <span class="ocean-pill-control">Portfolio: All Societies (Sample)</span>
+          <span class="ocean-pill-control">View: Director</span>
+        </div>
+        <button id="toggleThemeBtn" type="button" class="ocean-btn ocean-btn--secondary" style="min-height: 36px; padding: 6px 12px;">Theme</button>
+      </header>
+
+      <main class="ocean-content">
+        <header class="ocean-page-header">
+          <div class="ocean-page-header-top">
+            <div>
+              <p class="ocean-eyebrow">Multi-Society Portfolio · Sample Data</p>
+              <h1 class="ocean-h1">Director Executive Overview</h1>
+              <p class="ocean-subtitle">Portfolio SLA fulfillment, active sites, and monthly resolution trend.</p>
+            </div>
+            <button type="button" class="ocean-btn ocean-btn--primary">+ Register Society</button>
+          </div>
+          <svg class="ocean-tideline" viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true" style="width: 100%; height: 16px; opacity: 0.28;">
+            <path d="M0 14 C 220 2, 420 22, 640 12 C 860 2, 1040 20, 1200 10" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+        </header>
+
+        <section class="ocean-hero-stage" aria-label="Portfolio SLA Hero">
+          <svg class="ocean-contour-bg" viewBox="0 0 600 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="1" opacity="0.11">
+              <ellipse cx="480" cy="140" rx="90" ry="60" />
+              <ellipse cx="480" cy="140" rx="155" ry="102" />
+            </g>
+          </svg>
+          <div class="ocean-hero-grid">
+            <div class="ocean-hero-front">
+              <p class="ocean-eyebrow">Portfolio SLA Compliance</p>
+              <div class="ocean-stat" style="margin: 12px 0;">
+                <div class="ocean-stat-value-wrap">
+                  <svg class="ocean-sun-disc" width="84" height="84" viewBox="0 0 100 100" aria-hidden="true">
+                    <circle cx="50" cy="50" r="46" fill="#E8694A" opacity="0.22" />
+                    <circle cx="50" cy="50" r="34" fill="#E8694A" opacity="0.18" />
+                  </svg>
+                  <span class="ocean-stat-numeral">96.8%</span>
+                </div>
+                <span class="ocean-stat-label">Across 12 Client Campuses</span>
+              </div>
+            </div>
+            <div class="ocean-hero-back-stack">
+              <div class="ocean-hero-context">
+                <div style="font-size: 12px; text-transform: uppercase; color: var(--text-muted);">Active Workforce</div>
+                <div style="font-family: var(--font-display); font-size: 28px; font-weight: 600;">184 Verified</div>
+              </div>
+              <div class="ocean-hero-context">
+                <div style="font-size: 12px; text-transform: uppercase; color: var(--text-muted);">Open Escalations</div>
+                <div style="font-family: var(--font-display); font-size: 28px; font-weight: 600;">4 Tickets</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="ocean-surface" aria-label="Resolution Trend Chart and Table">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
+            <h2 class="ocean-h2">6-Month Ticket Resolution vs SLA Target</h2>
+            <span style="font-size: 12px; color: var(--text-muted);">Solid Coral: Resolved (%) · Dashed Seafoam: SLA Target (92%)</span>
+          </div>
+          <svg viewBox="0 0 720 200" style="width: 100%; height: auto; display: block; margin-bottom: 20px;" role="img" aria-label="Line chart showing resolution rate from July to December">
+            <line x1="40" y1="160" x2="690" y2="160" stroke="var(--border-hairline)" />
+            <line x1="40" y1="68" x2="690" y2="68" stroke="var(--seafoam-400)" stroke-dasharray="6 4" stroke-width="2" />
+            <text x="645" y="60" fill="var(--text-muted)" font-size="11">Target 92%</text>
+            <polyline fill="none" stroke="var(--coral-500)" stroke-width="3" points="70,95 190,82 310,74 430,66 550,58 670,48" />
+            <g fill="var(--coral-500)" font-size="12" font-weight="600">
+              <circle cx="70" cy="95" r="4" /><text x="60" y="114" fill="var(--text-primary)">88%</text>
+              <circle cx="190" cy="82" r="4" /><text x="180" y="102" fill="var(--text-primary)">90%</text>
+              <circle cx="310" cy="74" r="4" /><text x="300" y="94" fill="var(--text-primary)">91%</text>
+              <circle cx="430" cy="66" r="4" /><text x="420" y="54" fill="var(--text-primary)">93%</text>
+              <circle cx="550" cy="58" r="4" /><text x="540" y="46" fill="var(--text-primary)">95%</text>
+              <circle cx="670" cy="48" r="4" /><text x="655" y="36" fill="var(--text-primary)">97%</text>
+            </g>
+            <g fill="var(--text-muted)" font-size="12">
+              <text x="62" y="182">Jul</text><text x="182" y="182">Aug</text><text x="302" y="182">Sep</text>
+              <text x="422" y="182">Oct</text><text x="542" y="182">Nov</text><text x="662" y="182">Dec</text>
+            </g>
+          </svg>
+
+          <div class="ocean-table-wrap">
+            <table class="ocean-table">
+              <thead>
+                <tr>
+                  <th scope="col">Month (Table Alternative)</th>
+                  <th scope="col" class="num-col">Resolved %</th>
+                  <th scope="col" class="num-col">SLA Target %</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>October</td><td class="num-col">93%</td><td class="num-col">92%</td></tr>
+                <tr><td>November</td><td class="num-col">95%</td><td class="num-col">92%</td></tr>
+                <tr><td>December</td><td class="num-col">97%</td><td class="num-col">92%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    const p = new URLSearchParams(location.search);
+    document.documentElement.setAttribute('data-theme', p.get('theme') === 'light' ? 'light' : 'dark');
+    const rail = document.getElementById('rail');
+    if (p.get('sidebar') === 'themed') {
+      rail.classList.remove('ocean-rail--fixed-ocean');
+      rail.classList.add('ocean-rail--themed');
+    }
+    document.getElementById('toggleThemeBtn').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+    });
+  </script>
+</body>
+</html>
+

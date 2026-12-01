@@ -1,204 +1,152 @@
-import test from 'node:test';
-import assert from 'node:assert';
-import { PALETTE, TOKENS } from '../src/tokens/index.js';
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 
-// ─── COLOR CONVERSION & CONTRAST UTILITIES ──────────────────────────────────
-
-function parseColor(str) {
-  str = str.trim();
-  if (str.startsWith('#')) {
-    const hex = str.slice(1);
-    const num = parseInt(hex, 16);
-    return {
-      r: (num >> 16) & 255,
-      g: (num >> 8) & 255,
-      b: num & 255,
-      a: 1.0
-    };
-  }
-  const rgbaMatch = str.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/);
-  if (rgbaMatch) {
-    return {
-      r: parseFloat(rgbaMatch[1]),
-      g: parseFloat(rgbaMatch[2]),
-      b: parseFloat(rgbaMatch[3]),
-      a: rgbaMatch[4] !== undefined ? parseFloat(rgbaMatch[4]) : 1.0
-    };
-  }
-  throw new Error(`Unsupported color format: ${str}`);
-}
-
-function compositeColor(fgStr, bgStr) {
-  const fg = parseColor(fgStr);
-  const bg = parseColor(bgStr);
-  const a = fg.a;
+function hexToRgb(hex) {
+  const clean = hex.replace('#', '');
   return {
-    r: Math.round(fg.r * a + bg.r * (1 - a)),
-    g: Math.round(fg.g * a + bg.g * (1 - a)),
-    b: Math.round(fg.b * a + bg.b * (1 - a)),
-    a: 1.0
+    r: parseInt(clean.substring(0, 2), 16),
+    g: parseInt(clean.substring(2, 4), 16),
+    b: parseInt(clean.substring(4, 6), 16),
   };
 }
 
-function colorToString(c) {
-  return `rgb(${c.r}, ${c.g}, ${c.b})`;
+function composite(fg, bg, alpha) {
+  return {
+    r: Math.round(fg.r * alpha + bg.r * (1 - alpha)),
+    g: Math.round(fg.g * alpha + bg.g * (1 - alpha)),
+    b: Math.round(fg.b * alpha + bg.b * (1 - alpha)),
+  };
 }
 
-function channelLuminance(val) {
-  const c = val / 255;
-  return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+function relativeLuminance(rgb) {
+  const srgb = [rgb.r, rgb.g, rgb.b].map((c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * srgb[0] + 0.7152 * srgb[1] + 0.0722 * srgb[2];
 }
 
-function relativeLuminance(color) {
-  const r = channelLuminance(color.r);
-  const g = channelLuminance(color.g);
-  const b = channelLuminance(color.b);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+function contrastRatio(rgb1, rgb2) {
+  const l1 = relativeLuminance(rgb1);
+  const l2 = relativeLuminance(rgb2);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
-function contrastRatio(colorA, colorB) {
-  const l1 = relativeLuminance(colorA);
-  const l2 = relativeLuminance(colorB);
-  const brighter = Math.max(l1, l2);
-  const darker = Math.min(l1, l2);
-  return (brighter + 0.05) / (darker + 0.05);
-}
+// Palette primitives
+const OCEAN_950 = hexToRgb('#061B22');
+const OCEAN_900 = hexToRgb('#072229');
+const OCEAN_800 = hexToRgb('#0A2F3A');
+const OCEAN_700 = hexToRgb('#0F3B48');
+const DEEP_TEAL = hexToRgb('#145A6B');
 
-// ─── WCAG CONTRAST TEST SUITE ───────────────────────────────────────────────
+const SAND_50  = hexToRgb('#F8F3E9');
+const SAND_100 = hexToRgb('#EFE6D5');
+const MUTED_SAND = hexToRgb('#2F5560');
 
-test('Bento Design Tokens — WCAG 2.1 Contrast Suite', async (t) => {
-  
-  // 1. Calculate worst-case background gradient points
-  const darkCanvas = PALETTE.blackstone; // #212529
-  const darkPlumGlow = compositeColor('rgba(72, 37, 47, 0.08)', darkCanvas); // Worst plum glow
-  const darkDimGlow = compositeColor('rgba(74, 74, 74, 0.16)', darkCanvas);  // Worst dim grey glow
-  const darkSolid = parseColor(TOKENS.dark.surfaceSolid);
+const CORAL = hexToRgb('#E8694A');
+const CORAL_HOVER = hexToRgb('#ED7B5F');
+const CORAL_300 = hexToRgb('#F2866A');
+const CORAL_700 = hexToRgb('#A93E26');
+const SEAFOAM = hexToRgb('#7FB7A8');
 
-  const lightCanvas = PALETTE.creamDay; // #FAF3E1 (60% Warm Cream)
-  const lightOrangeGlow = compositeColor('rgba(255, 109, 31, 0.06)', lightCanvas);
-  const lightDimGlow = compositeColor('rgba(74, 74, 74, 0.05)', lightCanvas);
-  const lightSolid = parseColor(TOKENS.light.surfaceSolid);
+// Worst-case dark hero light pool backgrounds (over ocean-950 and ocean-800)
+const DARK_WORST_TEAL = composite(DEEP_TEAL, OCEAN_950, 0.30);
+const DARK_WORST_CORAL = composite(CORAL, OCEAN_950, 0.16);
+const DARK_WORST_SEAFOAM = composite(SEAFOAM, OCEAN_950, 0.14);
+const DARK_MUTED_TEXT = composite(SAND_100, OCEAN_700, 0.70);
 
-  console.log('\n--- WCAG Contrast Analysis Over Worst-Case Backgrounds ---');
+// Control & focus tokens
+const DARK_BORDER_CONTROL = hexToRgb('#528C9B');
+const DARK_SECONDARY_BORDER = hexToRgb('#6DA4B3');
 
-  await t.test('Dark Theme: Primary Text Contrast (>= 4.5:1)', () => {
-    const fg = parseColor(TOKENS.dark.textPrimary); // Cream #F3EEE3
-    const backgrounds = [
-      { name: 'Canvas (#212529)', color: parseColor(darkCanvas) },
-      { name: 'Worst Plum Glow Point', color: darkPlumGlow },
-      { name: 'Worst Dim Grey Glow Point', color: darkDimGlow },
-      { name: 'Solid Surface (#262b30)', color: darkSolid },
+// Semantic tones
+const DARK_SUCCESS = hexToRgb('#7FB7A8');
+const DARK_WARNING = hexToRgb('#F0C06A');
+const DARK_DANGER = hexToRgb('#F0959F');
+
+const LIGHT_SUCCESS = hexToRgb('#1F6B58');
+const LIGHT_WARNING = hexToRgb('#8A5A24');
+const LIGHT_DANGER = hexToRgb('#9B2F3B');
+
+describe('Ocean and Coral — WCAG 2.1 AA Contrast Verification', () => {
+  it('Deep Ocean (Dark): all text/background pairs >= 4.5:1 including hero light pools', () => {
+    const pairs = [
+      ['Sand text on ocean-950', SAND_100, OCEAN_950],
+      ['Sand text on ocean-800', SAND_100, OCEAN_800],
+      ['Sand text on ocean-700', SAND_100, OCEAN_700],
+      ['Sand text on worst teal pool', SAND_100, DARK_WORST_TEAL],
+      ['Sand text on worst coral pool', SAND_100, DARK_WORST_CORAL],
+      ['Sand text on worst seafoam pool', SAND_100, DARK_WORST_SEAFOAM],
+      ['Muted sand (70%) on ocean-800', DARK_MUTED_TEXT, OCEAN_800],
+      ['Muted sand (70%) on ocean-700', DARK_MUTED_TEXT, OCEAN_700],
+      ['Muted sand (70%) on worst teal pool', DARK_MUTED_TEXT, DARK_WORST_TEAL],
+      ['Coral-300 text on ocean-950', CORAL_300, OCEAN_950],
+      ['Coral-300 text on ocean-800', CORAL_300, OCEAN_800],
+      ['Seafoam link on ocean-800', SEAFOAM, OCEAN_800],
+      ['Selected Sand text on Deep Teal', SAND_100, DEEP_TEAL],
+      ['Ocean-900 text on Coral button', OCEAN_900, CORAL],
+      ['Ocean-900 text on Coral hover', OCEAN_900, CORAL_HOVER],
+      ['Dark success on ocean-800', DARK_SUCCESS, OCEAN_800],
+      ['Dark warning on ocean-800', DARK_WARNING, OCEAN_800],
+      ['Dark danger on ocean-800', DARK_DANGER, OCEAN_800],
     ];
 
-    for (const bg of backgrounds) {
-      const cr = contrastRatio(fg, bg.color);
-      console.log(`  [Dark Primary Text] on ${bg.name}: ${cr.toFixed(2)}:1 (Min 4.5:1)`);
-      assert.ok(cr >= 4.5, `Dark primary text failed on ${bg.name}: ${cr.toFixed(2)}:1 < 4.5:1`);
+    for (const [label, fg, bg] of pairs) {
+      const ratio = contrastRatio(fg, bg);
+      assert.ok(ratio >= 4.5, `${label} failed AA (${ratio.toFixed(2)}:1 < 4.5:1)`);
     }
   });
 
-  await t.test('Dark Theme: Muted Text Contrast (Cream ~70%, >= 4.5:1)', () => {
-    const backgrounds = [
-      { name: 'Canvas (#212529)', color: parseColor(darkCanvas) },
-      { name: 'Worst Plum Glow Point', color: darkPlumGlow },
-      { name: 'Worst Dim Grey Glow Point', color: darkDimGlow },
-      { name: 'Solid Surface (#262b30)', color: darkSolid },
+  it('Deep Ocean (Dark): UI borders, icons & focus rings >= 3.0:1', () => {
+    const pairs = [
+      ['Control border on ocean-800', DARK_BORDER_CONTROL, OCEAN_800],
+      ['Control border on ocean-700', DARK_BORDER_CONTROL, OCEAN_700],
+      ['Secondary outline on ocean-800', DARK_SECONDARY_BORDER, OCEAN_800],
+      ['Coral-300 focus ring on ocean-950', CORAL_300, OCEAN_950],
+      ['Coral-300 focus ring on ocean-800', CORAL_300, OCEAN_800],
     ];
 
-    for (const bg of backgrounds) {
-      const compositeFg = compositeColor(TOKENS.dark.textMuted, colorToString(bg.color));
-      const cr = contrastRatio(compositeFg, bg.color);
-      console.log(`  [Dark Muted Text 70%] on ${bg.name}: ${cr.toFixed(2)}:1 (Min 4.5:1)`);
-      assert.ok(cr >= 4.5, `Dark muted text failed on ${bg.name}: ${cr.toFixed(2)}:1 < 4.5:1`);
+    for (const [label, fg, bg] of pairs) {
+      const ratio = contrastRatio(fg, bg);
+      assert.ok(ratio >= 3.0, `${label} failed UI 3:1 (${ratio.toFixed(2)}:1 < 3.0:1)`);
     }
   });
 
-  await t.test('Dark Theme: Component Boundaries (Inputs, Buttons, Toggles, >= 3.0:1)', () => {
-    const backgrounds = [
-      { name: 'Canvas (#212529)', color: parseColor(darkCanvas) },
-      { name: 'Worst Plum Glow Point', color: darkPlumGlow },
-      { name: 'Worst Dim Grey Glow Point', color: darkDimGlow },
-      { name: 'Solid Surface (#262b30)', color: darkSolid },
+  it('Sand (Light): all text/background pairs >= 4.5:1', () => {
+    const pairs = [
+      ['Ocean text on sand-100', OCEAN_800, SAND_100],
+      ['Ocean text on sand-50', OCEAN_800, SAND_50],
+      ['Muted #2F5560 on sand-100', MUTED_SAND, SAND_100],
+      ['Muted #2F5560 on sand-50', MUTED_SAND, SAND_50],
+      ['Coral-700 text on sand-100', CORAL_700, SAND_100],
+      ['Coral-700 text on sand-50', CORAL_700, SAND_50],
+      ['Deep Teal link on sand-50', DEEP_TEAL, SAND_50],
+      ['Sand-50 text on Deep Teal selected', SAND_50, DEEP_TEAL],
+      ['Ocean-900 text on Coral button', OCEAN_900, CORAL],
+      ['Ocean-900 text on Coral hover', OCEAN_900, CORAL_HOVER],
+      ['Light success on sand-50', LIGHT_SUCCESS, SAND_50],
+      ['Light warning on sand-50', LIGHT_WARNING, SAND_50],
+      ['Light danger on sand-50', LIGHT_DANGER, SAND_50],
     ];
 
-    for (const bg of backgrounds) {
-      const compositeBorder = compositeColor(TOKENS.dark.borderControl, colorToString(bg.color));
-      const cr = contrastRatio(compositeBorder, bg.color);
-      console.log(`  [Dark Control Boundary] on ${bg.name}: ${cr.toFixed(2)}:1 (Min 3.0:1)`);
-      assert.ok(cr >= 3.0, `Dark control boundary failed on ${bg.name}: ${cr.toFixed(2)}:1 < 3.0:1`);
+    for (const [label, fg, bg] of pairs) {
+      const ratio = contrastRatio(fg, bg);
+      assert.ok(ratio >= 4.5, `${label} failed AA (${ratio.toFixed(2)}:1 < 4.5:1)`);
     }
   });
 
-  await t.test('Dark Theme: Interactive Buttons & Chips (>= 4.5:1)', () => {
-    // Primary Button: Cream bg with Blackstone text
-    const primaryBtnCr = contrastRatio(parseColor(TOKENS.dark.btnPrimaryText), parseColor(TOKENS.dark.btnPrimaryBg));
-    console.log(`  [Dark Primary Button Text] on button bg: ${primaryBtnCr.toFixed(2)}:1 (Min 4.5:1)`);
-    assert.ok(primaryBtnCr >= 4.5, `Primary button contrast failed: ${primaryBtnCr.toFixed(2)}:1`);
-
-    // Plum Chip: Plum bg with Cream text
-    const plumChipCr = contrastRatio(parseColor(TOKENS.dark.accentChipText), parseColor(TOKENS.dark.accentChipBg));
-    console.log(`  [Dark Plum Chip Text] on plum bg: ${plumChipCr.toFixed(2)}:1 (Min 4.5:1)`);
-    assert.ok(plumChipCr >= 4.5, `Plum chip contrast failed: ${plumChipCr.toFixed(2)}:1`);
-  });
-
-  await t.test('Light Theme: Primary Text Contrast (Blackstone on #FAF3E1, >= 4.5:1)', () => {
-    const fg = parseColor(TOKENS.light.textPrimary);
-    const backgrounds = [
-      { name: 'Canvas (#FAF3E1)', color: parseColor(lightCanvas) },
-      { name: 'Light Orange Glow Point', color: lightOrangeGlow },
-      { name: 'Light Dim Grey Glow Point', color: lightDimGlow },
-      { name: 'Solid Surface (#FFFFFF)', color: lightSolid },
+  it('Sand (Light): UI borders, icons & focus rings >= 3.0:1', () => {
+    const pairs = [
+      ['Control border (#2F5560) on sand-50', MUTED_SAND, SAND_50],
+      ['Control border (#2F5560) on sand-100', MUTED_SAND, SAND_100],
+      ['Ocean outline on sand-100', OCEAN_800, SAND_100],
+      ['Deep Teal focus ring on sand-100', DEEP_TEAL, SAND_100],
+      ['Deep Teal focus ring on sand-50', DEEP_TEAL, SAND_50],
     ];
 
-    for (const bg of backgrounds) {
-      const cr = contrastRatio(fg, bg.color);
-      console.log(`  [Light Primary Text] on ${bg.name}: ${cr.toFixed(2)}:1 (Min 4.5:1)`);
-      assert.ok(cr >= 4.5, `Light primary text failed on ${bg.name}: ${cr.toFixed(2)}:1 < 4.5:1`);
+    for (const [label, fg, bg] of pairs) {
+      const ratio = contrastRatio(fg, bg);
+      assert.ok(ratio >= 3.0, `${label} failed UI 3:1 (${ratio.toFixed(2)}:1 < 3.0:1)`);
     }
   });
-
-  await t.test('Light Theme: Muted Text Contrast (Dim Grey #4A4A4A on #FAF3E1, >= 4.5:1)', () => {
-    const fg = parseColor(TOKENS.light.textMuted);
-    const backgrounds = [
-      { name: 'Canvas (#FAF3E1)', color: parseColor(lightCanvas) },
-      { name: 'Light Orange Glow Point', color: lightOrangeGlow },
-      { name: 'Light Dim Grey Glow Point', color: lightDimGlow },
-      { name: 'Solid Surface (#FFFFFF)', color: lightSolid },
-    ];
-
-    for (const bg of backgrounds) {
-      const cr = contrastRatio(fg, bg.color);
-      console.log(`  [Light Muted Text #4A4A4A] on ${bg.name}: ${cr.toFixed(2)}:1 (Min 4.5:1)`);
-      assert.ok(cr >= 4.5, `Light muted text failed on ${bg.name}: ${cr.toFixed(2)}:1 < 4.5:1`);
-    }
-  });
-
-  await t.test('Light Theme: Component Boundaries (Dim Grey #4A4A4A, >= 3.0:1)', () => {
-    const fg = parseColor(TOKENS.light.borderControl); // Dim grey #4A4A4A
-    const backgrounds = [
-      { name: 'Canvas (#FAF3E1)', color: parseColor(lightCanvas) },
-      { name: 'Light Orange Glow Point', color: lightOrangeGlow },
-      { name: 'Light Dim Grey Glow Point', color: lightDimGlow },
-      { name: 'Solid Surface (#FFFFFF)', color: lightSolid },
-    ];
-
-    for (const bg of backgrounds) {
-      const cr = contrastRatio(fg, bg.color);
-      console.log(`  [Light Control Boundary] on ${bg.name}: ${cr.toFixed(2)}:1 (Min 3.0:1)`);
-      assert.ok(cr >= 3.0, `Light control boundary failed on ${bg.name}: ${cr.toFixed(2)}:1 < 3.0:1`);
-    }
-  });
-
-  await t.test('Light Theme: Interactive Buttons & Chips (#FF6D1F, >= 4.5:1)', () => {
-    const primaryBtnCr = contrastRatio(parseColor(TOKENS.light.btnPrimaryText), parseColor(TOKENS.light.btnPrimaryBg));
-    console.log(`  [Light Primary Button Text] on button bg: ${primaryBtnCr.toFixed(2)}:1 (Min 4.5:1)`);
-    assert.ok(primaryBtnCr >= 4.5, `Light button contrast failed: ${primaryBtnCr.toFixed(2)}:1`);
-
-    const orangeChipCr = contrastRatio(parseColor(TOKENS.light.accentChipText), parseColor(TOKENS.light.accentChipBg));
-    console.log(`  [Light Orange Chip Text] on orange bg: ${orangeChipCr.toFixed(2)}:1 (Min 4.5:1)`);
-    assert.ok(orangeChipCr >= 4.5, `Light orange chip contrast failed: ${orangeChipCr.toFixed(2)}:1`);
-  });
-
-  console.log('\n--- All WCAG Contrast Checks Passed Successfully ---\n');
 });
-

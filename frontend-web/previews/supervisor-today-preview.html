@@ -1,444 +1,175 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bento Preview — Supervisor Today Board (1440x900 & 390x844)</title>
-  <link rel="stylesheet" href="../src/tokens/tokens.css">
-  <link rel="stylesheet" href="../src/components/bento/Bento.css">
-  <style>
-    body {
-      margin: 0;
-      padding: 0;
-      font-family: var(--bento-font-sans);
-      background: var(--bento-bg-gradient);
-      background-attachment: fixed;
-      color: var(--bento-text-primary);
-    }
-
-    /* Floating Viewport & Theme Control Bar */
-    .preview-toolbar {
-      position: fixed;
-      top: 14px;
-      right: 20px;
-      z-index: 9999;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 6px 14px;
-      background: var(--bento-surface-solid);
-      border: 1.5px solid var(--bento-border-control);
-      border-radius: var(--bento-radius-pill);
-      box-shadow: var(--bento-shadow-md);
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .preview-wrapper {
-      width: 100%;
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      transition: all 0.3s ease;
-    }
-
-    /* 390 Mobile Mode Frame */
-    body.viewport-390 .bento-app-layout {
-      max-width: 390px;
-      box-shadow: 0 0 50px rgba(0,0,0,0.5);
-      border-left: 1px solid var(--bento-border-solid);
-      border-right: 1px solid var(--bento-border-solid);
-    }
-
-    body.viewport-390 .bento-sidebar {
-      display: none !important;
-    }
-
-    body.viewport-390 .bento-mobile-bottom-nav {
-      display: flex !important;
-    }
-
-    /* Hero Slot Grid */
-    .slot-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 16px;
-    }
-
-    @media (max-width: 640px) {
-      .slot-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-    }
-
-    .slot-pill {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 12px;
-      border-radius: var(--bento-radius-sm);
-      background: var(--bento-surface-solid);
-      border: 1px solid var(--bento-border-solid);
-      font-size: 13px;
-    }
-
-    /* Replacement Drawer */
-    .replacement-drawer {
-      position: fixed;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      width: 100%;
-      max-width: 420px;
-      background: var(--bento-surface-solid);
-      border-left: 1.5px solid var(--bento-border-solid);
-      box-shadow: var(--bento-shadow-lg);
-      z-index: 1001;
-      display: none;
-      flex-direction: column;
-      box-sizing: border-box;
-      padding: 24px;
-    }
-
-    .replacement-drawer.open {
-      display: flex;
-    }
-  </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supervisor Today Preview — Ocean &amp; Coral</title>
+  <link rel="stylesheet" href="../src/tokens/tokens.css" />
+  <link rel="stylesheet" href="../src/components/ocean/Ocean.css" />
 </head>
-<body class="dark-theme">
-
-  <!-- Interactive Controls Bar for Preview Auditing -->
-  <aside class="preview-toolbar" aria-label="Preview Controls">
-    <span style="color: var(--bento-text-muted);">Preview:</span>
-    <button type="button" class="bento-btn" style="min-height: 28px; padding: 2px 10px; font-size: 11px;" onclick="setViewport('1440')">Desktop (1440x900)</button>
-    <button type="button" class="bento-btn" style="min-height: 28px; padding: 2px 10px; font-size: 11px;" onclick="setViewport('390')">Phone (390x844)</button>
-    <button type="button" class="bento-btn" style="min-height: 28px; padding: 2px 10px; font-size: 11px;" onclick="toggleTheme()">Theme: <span id="theme-label">Dark</span></button>
-    <button type="button" class="bento-btn" style="min-height: 28px; padding: 2px 10px; font-size: 11px;" onclick="toggleHindi()">Lang: <span id="lang-label">English</span></button>
-  </aside>
-
-  <div class="preview-wrapper">
-    <div class="bento-app-layout" style="width: 100%;">
-      
-      <!-- ── Desktop Collapsible Glass Sidebar ── -->
-      <aside class="bento-sidebar bento-glass-shell" id="app-sidebar">
-        <div class="bento-sidebar-header">
-          <div class="bento-sidebar-brand">
-            <img src="../src/assets/altsan-logo.png" alt="Altsan Logo" class="bento-sidebar-logo">
-            <span style="font-family: var(--bento-font-display); font-weight: 800; font-size: 18px;">Altsan</span>
-          </div>
+<body>
+  <div class="ocean-shell">
+    <aside id="rail" class="ocean-rail ocean-rail--fixed-ocean">
+      <div class="ocean-rail-brand">
+        <div class="ocean-rail-logo-wrap">
+          <span class="ocean-brand-title">Altsan</span>
         </div>
+      </div>
+      <nav class="ocean-nav" aria-label="Supervisor Navigation">
+        <button type="button" class="ocean-nav-item active" aria-current="page"><span class="ocean-nav-coral-bar"></span>Today Board</button>
+        <button type="button" class="ocean-nav-item">Workers</button>
+        <button type="button" class="ocean-nav-item">Tickets</button>
+        <button type="button" class="ocean-nav-item">Housekeeping</button>
+        <button type="button" class="ocean-nav-item">Complaints</button>
+      </nav>
+    </aside>
 
-        <nav class="bento-sidebar-nav" aria-label="Navigation">
-          <button type="button" class="bento-nav-item active">
-            <div class="bento-nav-indicator"></div>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-            <span id="nav-today">Today Board</span>
-          </button>
-          <button type="button" class="bento-nav-item">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            <span id="nav-workers">Staff Roster</span>
-          </button>
-          <button type="button" class="bento-nav-item">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-            <span id="nav-tasks">Inspections</span>
-          </button>
-          <button type="button" class="bento-nav-item">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-            <span id="nav-export">Attendance Export</span>
-          </button>
-        </nav>
-
-        <div style="padding: 16px 14px; border-top: 1px solid var(--bento-border-subtle);">
-          <div style="font-size: 13px; font-weight: 700;">Sunil Kadam</div>
-          <div style="font-size: 11px; color: var(--bento-text-muted);">Lead Supervisor</div>
+    <div class="ocean-main">
+      <header class="ocean-topbar">
+        <div class="ocean-topbar-group">
+          <span class="ocean-pill-control">Sample: Kaveri Residency</span>
+          <span class="ocean-pill-control">View: Supervisor</span>
         </div>
-      </aside>
+        <div class="ocean-topbar-group">
+          <button id="toggleThemeBtn" type="button" class="ocean-btn ocean-btn--secondary" style="min-height: 36px; padding: 6px 12px;">Theme</button>
+          <button id="toggleDrawerBtn" type="button" class="ocean-btn ocean-btn--primary" style="min-height: 36px; padding: 6px 12px;">Replacements (2)</button>
+        </div>
+      </header>
 
-      <!-- ── Main Content Area ── -->
-      <div class="bento-main-container">
-        
-        <!-- Header -->
-        <header class="bento-header bento-glass-shell">
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 9999px; background: var(--bento-surface-stat); border: 1px solid var(--bento-border-control);">
-              <span style="font-size: 13px; font-weight: 700;" id="txt-site-name">Lotus Residency — Tower A & B</span>
+      <main class="ocean-content">
+        <header class="ocean-page-header">
+          <div class="ocean-page-header-top">
+            <div>
+              <p class="ocean-eyebrow">Supervisor Operations · Sample Data</p>
+              <h1 class="ocean-h1">Today Board — Kaveri Residency</h1>
+              <p class="ocean-subtitle">Morning &amp; afternoon shift attendance, geofence distance, and coverage flags.</p>
             </div>
+            <button type="button" class="ocean-btn ocean-btn--secondary" onclick="window.print()">Print Attendance</button>
           </div>
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <button type="button" class="bento-btn bento-btn-secondary" style="min-height: 36px; padding: 4px 14px; font-size: 13px;" onclick="toggleDrawer()">
-              Open Replacement Drawer (2)
-            </button>
-          </div>
+          <svg class="ocean-tideline" viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true" style="width: 100%; height: 16px; opacity: 0.28;">
+            <path d="M0 14 C 220 2, 420 22, 640 12 C 860 2, 1040 20, 1200 10" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
         </header>
 
-        <!-- Bento Canvas -->
-        <main class="bento-content-body">
-          
-          <div class="bento-grid">
-            
-            <!-- ── HERO TILE (6x2 on 12-col desktop) ── -->
-            <article class="bento-tile col-span-6 row-span-2 bento-tile-glass">
-              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                <div>
-                  <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--bento-text-muted); letter-spacing: 0.8px;">
-                    Facility Operations Live Board
-                  </span>
-                  <h1 style="font-family: var(--bento-font-display); font-size: 24px; font-weight: 800; margin: 4px 0 0 0;" id="hero-title">
-                    Shift Deployment Overview
-                  </h1>
-                </div>
-                <span class="bento-status-badge bento-status-present">Live Sync</span>
-              </div>
-
-              <!-- Slot Grid -->
-              <div class="slot-grid">
-                <div class="slot-pill">
-                  <span style="color: var(--bento-text-muted);">Present</span>
-                  <span class="bento-status-badge bento-status-present">14</span>
-                </div>
-                <div class="slot-pill">
-                  <span style="color: var(--bento-text-muted);">Late</span>
-                  <span class="bento-status-badge bento-status-late">2</span>
-                </div>
-                <div class="slot-pill">
-                  <span style="color: var(--bento-text-muted);">Scheduled</span>
-                  <span class="bento-status-badge bento-status-review">18</span>
-                </div>
-                <div class="slot-pill">
-                  <span style="color: var(--bento-text-muted);">Unfilled</span>
-                  <span class="bento-status-badge bento-status-unfilled">1</span>
-                </div>
-                <div class="slot-pill">
-                  <span style="color: var(--bento-text-muted);">Absent</span>
-                  <span class="bento-status-badge bento-status-absent">1</span>
-                </div>
-                <div class="slot-pill">
-                  <span style="color: var(--bento-text-muted);">Covered</span>
-                  <span class="bento-status-badge bento-status-covered">1</span>
-                </div>
-              </div>
-
-              <div style="margin-top: 18px; font-size: 13px; color: var(--bento-text-muted);" id="txt-shift-desc">
-                Morning Shift: 08:00 AM – 04:00 PM. Gate and tower deployments synchronized with geofence perimeter.
-              </div>
-            </article>
-
-            <!-- ── 3x1 STAT TILES ── -->
-            <article class="bento-tile col-span-3 bento-tile-glass">
-              <div class="bento-stat-header">
-                <span class="bento-stat-label" id="lbl-staffing">Staffing Rate</span>
-                <span class="bento-status-badge bento-status-present">94.4%</span>
-              </div>
-              <div class="bento-stat-value-row">
-                <span class="bento-stat-value">17 / 18</span>
-              </div>
-              <span class="bento-stat-subtext" style="margin-top: 6px;">1 open slot in Tower B</span>
-            </article>
-
-            <article class="bento-tile col-span-3 bento-tile-glass">
-              <div class="bento-stat-header">
-                <span class="bento-stat-label" id="lbl-replacements">Replacements Needed</span>
-                <span class="bento-status-badge bento-status-unfilled">Action</span>
-              </div>
-              <div class="bento-stat-value-row">
-                <span class="bento-stat-value">2 Candidates</span>
-              </div>
-              <span class="bento-stat-subtext" style="margin-top: 6px;">Ranked by proximity & rating</span>
-            </article>
-
-            <article class="bento-tile col-span-3 bento-tile-glass">
-              <div class="bento-stat-header">
-                <span class="bento-stat-label" id="lbl-geofence">Geofence Compliance</span>
-                <span class="bento-status-badge bento-status-present">Verified</span>
-              </div>
-              <div class="bento-stat-value-row">
-                <span class="bento-stat-value">100%</span>
-              </div>
-              <span class="bento-stat-subtext" style="margin-top: 6px;">All within 50m site boundary</span>
-            </article>
-
-            <article class="bento-tile col-span-3 bento-tile-accent">
-              <div class="bento-stat-header">
-                <span class="bento-stat-label" style="color: var(--bento-cream);" id="lbl-alerts">Active Alerts</span>
-                <span style="font-size: 11px; font-weight: 700; color: var(--bento-cream);">Plum Micro-Chip</span>
-              </div>
-              <div class="bento-stat-value-row">
-                <span class="bento-stat-value">1 Delay</span>
-              </div>
-              <span class="bento-stat-subtext" style="color: rgba(243, 238, 227, 0.7); margin-top: 6px;">Housekeeping Block C</span>
-            </article>
-
-            <!-- ── SOLID SURFACE TIMELINE / DATA TABLE (12 cols) ── -->
-            <section class="bento-tile col-span-12 bento-tile-solid" style="padding: 24px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <div>
-                  <h2 style="font-family: var(--bento-font-display); font-size: 18px; font-weight: 800; margin: 0;" id="tbl-title">
-                    Live Worker Attendance & Shift Timeline
-                  </h2>
-                  <p style="font-size: 13px; color: var(--bento-text-muted); margin: 4px 0 0 0;" id="tbl-subtitle">
-                    Solid surface container with dim-grey boundary (no backdrop-filter on rows).
-                  </p>
-                </div>
-                <span style="font-size: 12px; color: var(--bento-text-muted);">Updated: Just now</span>
-              </div>
-
-              <!-- Accessible Data Table -->
-              <div class="bento-table-wrapper">
-                <table class="bento-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Worker Name</th>
-                      <th scope="col">Assigned Role</th>
-                      <th scope="col">Clock-In Time</th>
-                      <th scope="col">GPS Distance</th>
-                      <th scope="col">Status</th>
-                      <th scope="col" style="text-align: right;">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td style="font-weight: 700;">Ramesh Sharma</td>
-                      <td>Security — Main Gate</td>
-                      <td>07:54 AM</td>
-                      <td>14 meters</td>
-                      <td><span class="bento-status-badge bento-status-present">Present</span></td>
-                      <td style="text-align: right;"><button type="button" class="bento-btn bento-btn-secondary" style="min-height: 32px; padding: 2px 10px; font-size: 12px;">Verify</button></td>
-                    </tr>
-                    <tr>
-                      <td style="font-weight: 700;">Sunita Verma</td>
-                      <td>Housekeeping — Block A</td>
-                      <td>08:14 AM</td>
-                      <td>22 meters</td>
-                      <td><span class="bento-status-badge bento-status-late">Late (14m)</span></td>
-                      <td style="text-align: right;"><button type="button" class="bento-btn bento-btn-secondary" style="min-height: 32px; padding: 2px 10px; font-size: 12px;">Review</button></td>
-                    </tr>
-                    <tr>
-                      <td style="font-weight: 700;">Vikram Patel</td>
-                      <td>Electrician — Club House</td>
-                      <td>07:48 AM</td>
-                      <td>8 meters</td>
-                      <td><span class="bento-status-badge bento-status-present">Present</span></td>
-                      <td style="text-align: right;"><button type="button" class="bento-btn bento-btn-secondary" style="min-height: 32px; padding: 2px 10px; font-size: 12px;">Verify</button></td>
-                    </tr>
-                    <tr>
-                      <td style="font-weight: 700;">Pooja Singh</td>
-                      <td>Housekeeping — Tower B</td>
-                      <td>Pending</td>
-                      <td>—</td>
-                      <td><span class="bento-status-badge bento-status-absent">Absent</span></td>
-                      <td style="text-align: right;"><button type="button" class="bento-btn bento-btn-primary" style="min-height: 32px; padding: 2px 10px; font-size: 12px;" onclick="toggleDrawer()">Assign</button></td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
+        <section class="ocean-kpi-strip" aria-label="Today Key Figures">
+          <div class="ocean-stat">
+            <span class="ocean-stat-numeral">18</span>
+            <span class="ocean-stat-label">Scheduled Slots</span>
           </div>
+          <div class="ocean-stat">
+            <span class="ocean-stat-numeral">15</span>
+            <span class="ocean-stat-label">Verified Present</span>
+          </div>
+          <div class="ocean-stat">
+            <span class="ocean-stat-numeral">2</span>
+            <span class="ocean-stat-label">Late / Needs Review</span>
+          </div>
+          <div class="ocean-stat">
+            <span class="ocean-stat-numeral">1</span>
+            <span class="ocean-stat-label">Unfilled Slot</span>
+          </div>
+        </section>
 
-        </main>
-      </div>
-
-      <!-- ── Mobile Bottom Navigation Bar ── -->
-      <nav class="bento-mobile-bottom-nav bento-glass-shell" aria-label="Mobile Navigation">
-        <button type="button" class="bento-btn bento-btn-icon" style="background: var(--bento-surface-solid); border: 1px solid var(--bento-border-control);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></button>
-        <button type="button" class="bento-btn bento-btn-icon" style="background: transparent; border: none; color: var(--bento-text-muted);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></button>
-        <button type="button" class="bento-btn bento-btn-icon" style="background: transparent; border: none; color: var(--bento-text-muted);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11 3 3L22 4"/></svg></button>
-      </nav>
-
+        <section aria-label="Shift Attendance Table">
+          <h2 class="ocean-h2" style="margin-bottom: 16px;">Active Shift Roster</h2>
+          <div class="ocean-table-wrap">
+            <table class="ocean-table">
+              <thead>
+                <tr>
+                  <th scope="col">Worker</th>
+                  <th scope="col">Shift</th>
+                  <th scope="col">Clock-In</th>
+                  <th scope="col" class="num-col">Distance</th>
+                  <th scope="col">Flag / Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Aarav Deshmukh</td>
+                  <td>Main Gate · 06:00–14:00</td>
+                  <td class="tabular-nums">05:58</td>
+                  <td class="num-col">18 m</td>
+                  <td><span class="ocean-badge ocean-badge--success">● Present</span></td>
+                </tr>
+                <tr>
+                  <td>Meera Nair</td>
+                  <td>Lobby Housekeeping · 07:00–15:00</td>
+                  <td class="tabular-nums">07:19</td>
+                  <td class="num-col">24 m</td>
+                  <td><span class="ocean-badge ocean-badge--warning">▲ Late</span></td>
+                </tr>
+                <tr>
+                  <td>Vikram Kulkarni</td>
+                  <td>Pump Room · 06:00–14:00</td>
+                  <td class="tabular-nums">—</td>
+                  <td class="num-col">—</td>
+                  <td><span class="ocean-badge ocean-badge--danger">☒ Absent</span></td>
+                </tr>
+                <tr>
+                  <td>Suresh Yadav</td>
+                  <td>Tower B Patrol · 08:00–16:00</td>
+                  <td class="tabular-nums">08:01</td>
+                  <td class="num-col">42 m</td>
+                  <td><span class="ocean-badge ocean-badge--info">⇄ Covered</span></td>
+                </tr>
+                <tr>
+                  <td>Kavita Joshi</td>
+                  <td>Clubhouse · 08:00–16:00</td>
+                  <td class="tabular-nums">08:04</td>
+                  <td class="num-col">115 m</td>
+                  <td><span class="ocean-badge ocean-badge--warning">◉ Needs Review</span></td>
+                </tr>
+                <tr>
+                  <td>Deepak Pawar</td>
+                  <td>Basement Security · 08:00–16:00</td>
+                  <td class="tabular-nums">07:59</td>
+                  <td class="num-col">12 m</td>
+                  <td><span class="ocean-badge ocean-badge--muted">◷ Pending Sync</span></td>
+                </tr>
+                <tr>
+                  <td>Unassigned Slot #7</td>
+                  <td>Garden East · 09:00–17:00</td>
+                  <td class="tabular-nums">—</td>
+                  <td class="num-col">—</td>
+                  <td><span class="ocean-badge ocean-badge--muted">◌ Unfilled</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
     </div>
   </div>
 
-  <!-- ── Slide-Out Replacement Drawer (Ranked Candidates) ── -->
-  <aside class="replacement-drawer" id="replacement-drawer" aria-label="Replacement Candidates">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-      <h3 style="font-family: var(--bento-font-display); font-size: 18px; margin: 0;">Replacement Candidates</h3>
-      <button type="button" class="bento-btn bento-btn-secondary" style="min-height: 28px; padding: 2px 8px; font-size: 11px;" onclick="toggleDrawer()">Close</button>
-    </div>
-
-    <p style="font-size: 13px; color: var(--bento-text-muted); margin-bottom: 16px;">
-      Ranked candidates for unfilled Housekeeping slot (Tower B):
-    </p>
-
-    <div style="display: flex; flex-direction: column; gap: 12px;">
-      
-      <div style="padding: 14px; border-radius: var(--bento-radius-md); background: var(--bento-surface-solid-inset); border: 1.5px solid var(--bento-border-control);">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-weight: 700; font-size: 15px;">Amit Deshmukh</span>
-          <span class="bento-status-badge bento-status-present">Rank #1</span>
-        </div>
-        <div style="font-size: 12px; color: var(--bento-text-muted); margin-top: 4px;">Rating: 4.8 / 5.0 • Proximity: 1.2 km away</div>
-        <button type="button" class="bento-btn bento-btn-primary" style="margin-top: 10px; width: 100%; min-height: 36px; font-size: 13px;">Dispatch Replacement</button>
+  <div id="drawerBackdrop" class="ocean-drawer-backdrop" style="display: none;">
+    <aside class="ocean-drawer" role="dialog" aria-modal="true" aria-label="Replacement Candidates">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-hairline); padding-bottom: 12px;">
+        <h2 class="ocean-h2">Replacement Candidates</h2>
+        <button id="closeDrawerBtn" type="button" class="ocean-btn ocean-btn--quiet">Close</button>
       </div>
-
-      <div style="padding: 14px; border-radius: var(--bento-radius-md); background: var(--bento-surface-solid-inset); border: 1px solid var(--bento-border-solid);">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-weight: 700; font-size: 15px;">Karan Joshi</span>
-          <span class="bento-status-badge bento-status-review">Rank #2</span>
-        </div>
-        <div style="font-size: 12px; color: var(--bento-text-muted); margin-top: 4px;">Rating: 4.6 / 5.0 • Proximity: 2.8 km away</div>
-        <button type="button" class="bento-btn bento-btn-secondary" style="margin-top: 10px; width: 100%; min-height: 36px; font-size: 13px;">Dispatch Replacement</button>
+      <div class="ocean-raised">
+        <div style="font-weight: 500;">Rohan Shinde · Security</div>
+        <div style="font-size: 13px; color: var(--text-muted); margin: 4px 0 12px;">1.2 km away · 4.8★ · Available immediately</div>
+        <button type="button" class="ocean-btn ocean-btn--primary" style="width: 100%;">Offer Replacement Shift</button>
       </div>
-
-    </div>
-  </aside>
+    </aside>
+  </div>
 
   <script>
-    let isDark = true;
-    let isHindi = false;
-
-    function setViewport(size) {
-      if (size === '390') {
-        document.body.classList.add('viewport-390');
-      } else {
-        document.body.classList.remove('viewport-390');
-      }
+    const p = new URLSearchParams(location.search);
+    document.documentElement.setAttribute('data-theme', p.get('theme') === 'light' ? 'light' : 'dark');
+    const rail = document.getElementById('rail');
+    if (p.get('sidebar') === 'themed') {
+      rail.classList.remove('ocean-rail--fixed-ocean');
+      rail.classList.add('ocean-rail--themed');
     }
-
-    function toggleTheme() {
-      isDark = !isDark;
-      document.body.className = isDark ? 'dark-theme' : 'light-theme';
-      document.getElementById('theme-label').textContent = isDark ? 'Dark' : 'Light';
-    }
-
-    function toggleDrawer() {
-      const drawer = document.getElementById('replacement-drawer');
-      drawer.classList.toggle('open');
-    }
-
-    function toggleHindi() {
-      isHindi = !isHindi;
-      document.getElementById('lang-label').textContent = isHindi ? 'Hindi' : 'English';
-      
-      if (isHindi) {
-        document.getElementById('hero-title').textContent = 'दैनिक ड्यूटी और शिफ्ट परिनियोजन बोर्ड';
-        document.getElementById('txt-site-name').textContent = 'लोटस रेजीडेंसी — टावर ए और बी';
-        document.getElementById('nav-today').textContent = 'आज का बोर्ड';
-        document.getElementById('nav-workers').textContent = 'स्टाफ सूची';
-        document.getElementById('nav-tasks').textContent = 'निरीक्षण';
-        document.getElementById('nav-export').textContent = 'उपस्थिति निर्यात';
-        document.getElementById('tbl-title').textContent = 'कार्यकर्ता लाइव उपस्थिति और शिफ्ट समयरेखा';
-        document.getElementById('tbl-subtitle').textContent = 'सॉलिड सतह कंटेनर (तालिका पंक्तियों पर कोई बैकड्रॉप-फ़िल्टर नहीं)';
-        document.getElementById('lbl-staffing').textContent = 'स्टाफिंग दर';
-        document.getElementById('lbl-replacements').textContent = 'आवश्यक प्रतिस्थापन';
-        document.getElementById('lbl-geofence').textContent = 'जियोफेंस अनुपालन';
-        document.getElementById('lbl-alerts').textContent = 'सक्रिय अलर्ट';
-      } else {
-        document.getElementById('hero-title').textContent = 'Shift Deployment Overview';
-        document.getElementById('txt-site-name').textContent = 'Lotus Residency — Tower A & B';
-        document.getElementById('nav-today').textContent = 'Today Board';
-        document.getElementById('nav-workers').textContent = 'Staff Roster';
-        document.getElementById('nav-tasks').textContent = 'Inspections';
-        document.getElementById('nav-export').textContent = 'Attendance Export';
-        document.getElementById('tbl-title').textContent = 'Live Worker Attendance & Shift Timeline';
-        document.getElementById('tbl-subtitle').textContent = 'Solid surface container with dim-grey boundary (no backdrop-filter on rows).';
-        document.getElementById('lbl-staffing').textContent = 'Staffing Rate';
-        document.getElementById('lbl-replacements').textContent = 'Replacements Needed';
-        document.getElementById('lbl-geofence').textContent = 'Geofence Compliance';
-        document.getElementById('lbl-alerts').textContent = 'Active Alerts';
-      }
-    }
+    document.getElementById('toggleThemeBtn').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+    });
+    const drawer = document.getElementById('drawerBackdrop');
+    document.getElementById('toggleDrawerBtn').addEventListener('click', () => { drawer.style.display = 'flex'; });
+    document.getElementById('closeDrawerBtn').addEventListener('click', () => { drawer.style.display = 'none'; });
   </script>
 </body>
 </html>
-
