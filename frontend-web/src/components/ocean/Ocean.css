@@ -1,0 +1,843 @@
+/* ==========================================================================
+   ALTSAN — "OCEAN AND CORAL" COMPONENT & EDITORIAL LAYOUT STYLES
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Visible focus rings everywhere */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── App Shell (Editorial Rail + Slim Top Bar) ──────────────────────────── */
+.ocean-shell {
+  min-height: 100vh;
+  display: flex;
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+
+.ocean-rail {
+  width: 244px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-5) var(--space-4);
+  transition: width 220ms var(--ease-ocean);
+  z-index: var(--z-rail);
+}
+
+.ocean-rail.collapsed {
+  width: 76px;
+  padding: var(--space-5) var(--space-2);
+}
+
+/* Sidebar Variant A: Fixed Ocean rail with Sand text & Coral marker in both themes */
+.ocean-rail--fixed-ocean {
+  background: var(--ocean-800);
+  color: var(--sand-100);
+  border-right-color: var(--ocean-line);
+}
+
+.ocean-rail--fixed-ocean .ocean-rail-muted {
+  color: rgba(239, 230, 213, 0.72);
+}
+
+.ocean-rail--fixed-ocean .ocean-nav-item {
+  color: rgba(239, 230, 213, 0.85);
+}
+
+.ocean-rail--fixed-ocean .ocean-nav-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--sand-100);
+}
+
+.ocean-rail--fixed-ocean .ocean-nav-item.active {
+  background: rgba(232, 105, 74, 0.14);
+  color: var(--sand-100);
+}
+
+/* Sidebar Variant B: Follows active theme */
+.ocean-rail--themed {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.ocean-rail-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-5);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.ocean-rail-logo-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ocean-rail-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.ocean-brand-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.ocean-nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ocean-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.ocean-nav-item:hover {
+  background: var(--bg-raised);
+  color: var(--text-primary);
+}
+
+.ocean-nav-item.active {
+  background: var(--selected-bg);
+  color: var(--selected-text);
+  font-weight: 500;
+}
+
+.ocean-nav-coral-bar {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--coral-500);
+}
+
+.ocean-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Slim Top Bar */
+.ocean-topbar {
+  height: 60px;
+  padding: 0 var(--space-6);
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--bg-page);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-topbar);
+}
+
+.ocean-topbar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ocean-pill-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ocean-pill-select {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ocean-pill-select option {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.ocean-content {
+  flex: 1;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-6) var(--space-8);
+}
+
+/* ── Page Header (Serif Title + Coral Hairline + TideLine) ───────────────── */
+.ocean-page-header {
+  margin-bottom: var(--space-7);
+}
+
+.ocean-page-header-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--coral-500);
+}
+
+.ocean-eyebrow {
+  font-size: var(--text-caption);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-coral);
+  margin: 0 0 6px;
+}
+
+.ocean-h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-h1);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.ocean-h2 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--text-h2);
+  line-height: 1.3;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.ocean-subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.ocean-tideline {
+  color: var(--border-hairline);
+  margin-top: 6px;
+}
+
+/* ── Editorial Sections & Hairlines ─────────────────────────────────────── */
+.ocean-section {
+  padding-top: var(--space-6);
+  margin-top: var(--space-6);
+  border-top: 1px solid var(--border-hairline);
+}
+
+.ocean-surface {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-card);
+}
+
+.ocean-raised {
+  background: var(--bg-raised);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+}
+
+/* ── Hero Panel (Max 3 backdrop-filter elements, light pools in dark only) ─ */
+.ocean-hero-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-offset);
+  margin-bottom: var(--space-7);
+}
+
+:root[data-theme="dark"] .ocean-hero-stage,
+.theme-ocean .ocean-hero-stage {
+  background-image:
+    radial-gradient(circle at 14% 20%, var(--hero-pool-teal), transparent 52%),
+    radial-gradient(circle at 86% 18%, var(--hero-pool-coral), transparent 46%),
+    radial-gradient(circle at 75% 88%, var(--hero-pool-seafoam), transparent 48%);
+}
+
+.ocean-contour-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  color: var(--text-muted);
+}
+
+.ocean-hero-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+
+.ocean-hero-front {
+  position: relative;
+  background: var(--bg-hero-glass);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-offset);
+  backdrop-filter: blur(var(--blur-hero));
+  -webkit-backdrop-filter: blur(var(--blur-hero));
+  animation: oceanEnter var(--duration-enter) var(--ease-ocean) both;
+  transition: transform 220ms var(--ease-ocean);
+}
+
+.ocean-hero-back-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ocean-hero-context {
+  background: var(--bg-hero-glass);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  backdrop-filter: blur(var(--blur-hero));
+  -webkit-backdrop-filter: blur(var(--blur-hero));
+  animation: oceanEnter var(--duration-enter) var(--ease-ocean) both;
+}
+
+@media (hover: hover) {
+  .ocean-hero-front:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Required solid fallbacks for backdrop-filter */
+@supports not (backdrop-filter: blur(1px)) {
+  .ocean-hero-front,
+  .ocean-hero-context {
+    background: var(--bg-surface);
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .ocean-hero-front,
+  .ocean-hero-context {
+    background: var(--bg-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@keyframes oceanEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ocean-hero-front,
+  .ocean-hero-context {
+    animation: none;
+    transition: none;
+  }
+  .ocean-hero-front:hover {
+    transform: none;
+  }
+}
+
+/* ── Stat Numeral (Fraunces 40-56px + Coral Sun Disc) ───────────────────── */
+.ocean-stat {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ocean-stat-value-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ocean-sun-disc {
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.ocean-stat-numeral {
+  position: relative;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-numeral);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ocean-stat-label {
+  font-size: var(--text-caption);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.ocean-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-5);
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--border-hairline);
+  margin-bottom: var(--space-6);
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+.ocean-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
+}
+
+.ocean-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ocean-btn--primary {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-weight: 500;
+}
+
+.ocean-btn--primary:hover:not(:disabled) {
+  background: var(--btn-primary-hover);
+}
+
+.ocean-btn--secondary {
+  background: var(--btn-secondary-bg);
+  color: var(--btn-secondary-text);
+  border-color: var(--btn-secondary-border);
+}
+
+.ocean-btn--secondary:hover:not(:disabled) {
+  background: var(--bg-raised);
+}
+
+.ocean-btn--quiet {
+  background: transparent;
+  color: var(--text-link);
+  padding: 8px 12px;
+}
+
+.ocean-btn--quiet:hover:not(:disabled) {
+  background: var(--bg-raised);
+}
+
+.ocean-btn--destructive {
+  background: transparent;
+  color: var(--status-danger);
+  border-color: var(--status-danger);
+}
+
+.ocean-btn--destructive:hover:not(:disabled) {
+  background: rgba(240, 149, 159, 0.12);
+}
+
+.ocean-btn--icon {
+  min-width: 44px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+}
+
+/* ── DataTable (SOLID surface, sticky header, hairline rows, tabular right) ─ */
+.ocean-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+}
+
+.ocean-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-table);
+  font-variant-numeric: tabular-nums;
+}
+
+.ocean-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-raised);
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+  white-space: nowrap;
+}
+
+.ocean-table tbody td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  vertical-align: middle;
+}
+
+.ocean-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ocean-table tbody tr:hover td {
+  background: var(--bg-raised);
+}
+
+.ocean-table .num-col {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Status Badges (Never colour alone: icon + label) ────────────────────── */
+.ocean-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-raised);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ocean-badge--success { color: var(--status-success); border-color: var(--status-success); }
+.ocean-badge--warning { color: var(--status-warning); border-color: var(--status-warning); }
+.ocean-badge--danger  { color: var(--status-danger);  border-color: var(--status-danger); }
+.ocean-badge--info    { color: var(--status-info);    border-color: var(--status-info); }
+.ocean-badge--muted   { color: var(--text-muted);     border-color: var(--border-control); }
+
+/* ── Forms (Solid surfaces) ─────────────────────────────────────────────── */
+.ocean-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--space-4);
+}
+
+.ocean-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.ocean-input,
+.ocean-select,
+.ocean-textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+.ocean-textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.ocean-field-error {
+  font-size: 12px;
+  color: var(--status-danger);
+}
+
+/* ── Tabs ───────────────────────────────────────────────────────────────── */
+.ocean-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--border-hairline);
+  margin-bottom: var(--space-5);
+}
+
+.ocean-tab {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ocean-tab.active {
+  color: var(--text-primary);
+  border-bottom-color: var(--coral-500);
+}
+
+/* ── Drawer & Modal (Focus-trapped, Solid surfaces) ─────────────────────── */
+.ocean-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 27, 34, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  z-index: var(--z-modal);
+}
+
+.ocean-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 27, 34, 0.65);
+  display: flex;
+  justify-content: flex-end;
+  z-index: var(--z-drawer);
+}
+
+.ocean-drawer {
+  width: 100%;
+  max-width: 440px;
+  height: 100%;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border-hairline);
+  padding: var(--space-6);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.ocean-modal {
+  width: 100%;
+  max-width: 520px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-offset);
+}
+
+/* ── Empty State ────────────────────────────────────────────────────────── */
+.ocean-empty {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  padding: var(--space-8) var(--space-5);
+  border: 1px dashed var(--border-control);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.ocean-watermark {
+  color: var(--text-muted);
+  opacity: 0.25;
+  margin-bottom: var(--space-3);
+}
+
+/* ── Toast & Tooltip ────────────────────────────────────────────────────── */
+.ocean-toast {
+  position: fixed;
+  bottom: var(--space-5);
+  right: var(--space-5);
+  z-index: var(--z-toast);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  border: 1px solid var(--border-control);
+  border-left: 4px solid var(--coral-500);
+  border-radius: var(--radius-md);
+  padding: 12px 18px;
+  box-shadow: var(--shadow-offset);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ocean-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.ocean-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ocean-900);
+  color: var(--sand-100);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  z-index: var(--z-tooltip);
+}
+
+/* ── Mobile Navigation & Touch Targets (44px+) ──────────────────────────── */
+.ocean-mobile-nav {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .ocean-rail {
+    display: none;
+  }
+  .ocean-hero-grid {
+    grid-template-columns: 1fr;
+  }
+  .ocean-topbar {
+    padding: 0 var(--space-4);
+  }
+  .ocean-content {
+    padding: var(--space-5) var(--space-4) 88px;
+  }
+  .ocean-mobile-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 64px;
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border-hairline);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    z-index: var(--z-topbar);
+  }
+  .ocean-mobile-nav-btn {
+    min-width: 44px;
+    min-height: 44px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .ocean-mobile-nav-btn.active {
+    color: var(--text-coral);
+  }
+}
+
+/* ── Print Stylesheet (Attendance & Quality Score) ──────────────────────── */
+@media print {
+  .ocean-rail,
+  .ocean-topbar,
+  .ocean-mobile-nav,
+  .no-print {
+    display: none !important;
+  }
+  body,
+  .ocean-shell,
+  .ocean-surface,
+  .ocean-table-wrap {
+    background: #FFFFFF !important;
+    color: #0A2F3A !important;
+    box-shadow: none !important;
+  }
+  .ocean-content {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+}
+
