@@ -4,6 +4,24 @@ import { ShieldCheck, ChevronRight, CheckCircle2, Loader2, Lock, CreditCard, App
 import { paymentApi } from '../utils/api';
 import './PaymentCheckout.css';
 
+const ensureRazorpayLoaded = () => {
+  if (typeof window !== 'undefined' && window.Razorpay) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[src*="checkout.razorpay.com"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve());
+      existing.addEventListener('error', () => reject(new Error('Failed to load Razorpay SDK')));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('Failed to load Razorpay SDK'));
+    document.body.appendChild(script);
+  });
+};
+
 const PaymentCheckout = ({ request, onPaymentSuccess, onClose }) => {
   const [step, setStep] = useState('review'); // review -> auth -> processing -> success
   const amount = request.total_amount || 450;
@@ -11,6 +29,7 @@ const PaymentCheckout = ({ request, onPaymentSuccess, onClose }) => {
   const handlePay = async () => {
     setStep('processing');
     try {
+      await ensureRazorpayLoaded();
       // 1. Create Order on Django Backend
       const orderRes = await paymentApi.createOrder({
         request_id: request.id,

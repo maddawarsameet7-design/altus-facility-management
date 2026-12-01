@@ -19,6 +19,7 @@ import {
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import useWebSocket from 'react-use-websocket';
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { useNavigate } from 'react-router-dom';
 import ReportIssueModal from './ReportIssueModal';
 import BookingWizard from './BookingWizard';

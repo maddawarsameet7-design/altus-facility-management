@@ -117,8 +117,10 @@ const LoginRegistration = ({ onLoginSuccess }) => {
       style={{
         minHeight: '100dvh',
         width: '100%',
-        display: 'grid',
-        placeItems: 'center',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
         padding: '24px',
         boxSizing: 'border-box',
         backgroundColor: 'var(--bg-page)',
@@ -133,8 +135,8 @@ const LoginRegistration = ({ onLoginSuccess }) => {
     >
       <ContourTexture />
 
-      {/* Deep Ocean / Sand Theme Switch */}
-      <div style={{ position: 'absolute', top: '24px', right: '24px', zIndex: 10 }}>
+      {/* Deep Ocean / Sand Theme Switch (in-flow so it never overlaps on 390px) */}
+      <div style={{ position: 'relative', zIndex: 10, width: '100%', maxWidth: '940px', display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
         <Button
           variant="secondary"
           onClick={toggleTheme}
@@ -330,11 +332,11 @@ const LoginRegistration = ({ onLoginSuccess }) => {
                 onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                 className="ocean-select"
               >
-                <option value="SUPERVISOR">Facility Supervisor (Today Board)</option>
-                <option value="CHAIRMAN">Society Chairman (Overview)</option>
-                <option value="DIRECTOR">Operations Director (Command Center)</option>
-                <option value="MEMBER">Resident / Member Console</option>
-                <option value="WORKER">Field Operations Terminal</option>
+                <option value="SUPERVISOR">Supervisor (Today Board)</option>
+                <option value="CHAIRMAN">Chairman (Overview)</option>
+                <option value="DIRECTOR">Director (Portfolio)</option>
+                <option value="MEMBER">Resident Console</option>
+                <option value="WORKER">Field Worker</option>
               </select>
             </FormField>
 
