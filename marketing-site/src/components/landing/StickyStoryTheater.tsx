@@ -102,6 +102,29 @@ export const StickyStoryTheater: React.FC = () => {
         )}
 
         <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-10 lg:py-0">
+          {/* Mobile Sticky Chapter Pills */}
+          <div className="sticky top-16 z-30 -mx-4 mb-6 flex items-center gap-2 overflow-x-auto px-4 py-2 backdrop-blur-md lg:hidden">
+            {CHAPTERS.map((ch, idx) => {
+              const isActive = idx === active;
+              return (
+                <button
+                  key={`mob-${ch.id}`}
+                  type="button"
+                  onClick={() => setActive(idx)}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider transition-all ${
+                    isActive
+                      ? 'bg-[#1668E3] text-white shadow-sm'
+                      : isParchment
+                        ? 'border border-[#1A1512]/15 bg-white/80 text-[#1A1512]/70'
+                        : 'border border-white/15 bg-white/10 text-white/75'
+                  }`}
+                >
+                  {ch.num} {ch.label}
+                </button>
+              );
+            })}
+          </div>
+
           <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
             {/* Persistent Left Vertical Chapter Index (Shopify Editions inspired) */}
             <div className="lg:col-span-2">

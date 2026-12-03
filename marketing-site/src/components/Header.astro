@@ -64,9 +64,11 @@ const appUrl = import.meta.env.APP_URL || siteConfig.appUrl;
 
 <style>
   .site-header {
-    background-color: var(--color-navy);
-    color: #ffffff;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: rgba(250, 243, 224, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    color: #1A1512;
+    border-bottom: 1px solid rgba(26, 21, 18, 0.1);
     position: sticky;
     top: 0;
     z-index: 100;
@@ -82,15 +84,15 @@ const appUrl = import.meta.env.APP_URL || siteConfig.appUrl;
   .brand-link {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.65rem;
     text-decoration: none;
-    color: #ffffff;
+    color: #1A1512;
     font-weight: 700;
-    font-size: 1.35rem;
+    font-size: 1.25rem;
     letter-spacing: -0.02em;
   }
   .brand-link:hover {
-    color: #ffffff;
+    color: #1668E3;
   }
 
   .brand-icon {
@@ -101,7 +103,7 @@ const appUrl = import.meta.env.APP_URL || siteConfig.appUrl;
   }
 
   .brand-name {
-    color: #ffffff;
+    color: #1A1512;
   }
 
   .nav-menu {
@@ -118,21 +120,21 @@ const appUrl = import.meta.env.APP_URL || siteConfig.appUrl;
   }
 
   .nav-link {
-    color: #CBD5E1;
+    color: rgba(26, 21, 18, 0.72);
     text-decoration: none;
-    font-size: 0.925rem;
+    font-size: 0.9rem;
     font-weight: 500;
     padding: 0.35rem 0.5rem;
     border-radius: 4px;
     transition: color 0.15s ease;
   }
   .nav-link:hover {
-    color: #ffffff;
+    color: #1A1512;
   }
   .nav-link.active {
-    color: #ffffff;
+    color: #1A1512;
     font-weight: 600;
-    border-bottom: 2px solid var(--color-coral);
+    border-bottom: 2px solid #1668E3;
   }
 
   .nav-actions {
@@ -145,25 +147,25 @@ const appUrl = import.meta.env.APP_URL || siteConfig.appUrl;
   .lang-indicator {
     font-size: 0.8rem;
     font-weight: 600;
-    background: rgba(255, 255, 255, 0.1);
-    color: #CBD5E1;
+    background: rgba(26, 21, 18, 0.06);
+    color: #5C534A;
     padding: 0.25rem 0.6rem;
     border-radius: 12px;
     user-select: none;
   }
 
   .btn-signin {
-    background-color: var(--color-coral);
-    color: #072229 !important;
+    background-color: #1668E3;
+    color: #ffffff !important;
     padding: 0.5rem 1.15rem;
-    font-size: 0.875rem;
+    font-size: 0.85rem;
     font-weight: 600;
-    border-radius: 8px;
+    border-radius: 9999px;
     text-decoration: none;
     transition: background-color 0.2s ease, transform 0.1s ease;
   }
   .btn-signin:hover {
-    background-color: var(--color-coral-hover);
+    background-color: #1254B8;
     transform: translateY(-1px);
   }
 
@@ -180,7 +182,7 @@ const appUrl = import.meta.env.APP_URL || siteConfig.appUrl;
     display: block;
     width: 24px;
     height: 2px;
-    background: #ffffff;
+    background: #1A1512;
     position: relative;
     transition: background 0.2s ease;
   }
@@ -190,7 +192,7 @@ const appUrl = import.meta.env.APP_URL || siteConfig.appUrl;
     display: block;
     width: 24px;
     height: 2px;
-    background: #ffffff;
+    background: #1A1512;
     position: absolute;
     transition: all 0.2s ease;
   }
@@ -212,13 +214,13 @@ const appUrl = import.meta.env.APP_URL || siteConfig.appUrl;
       top: 72px;
       left: 0;
       right: 0;
-      background-color: var(--color-navy);
+      background-color: #FAF3E0;
       flex-direction: column;
       align-items: stretch;
       padding: 1.5rem;
       gap: 1.25rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      border-bottom: 1px solid rgba(26, 21, 18, 0.12);
+      box-shadow: 0 12px 30px rgba(26, 21, 18, 0.12);
       display: none;
     }
 

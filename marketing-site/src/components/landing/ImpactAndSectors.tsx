@@ -9,6 +9,8 @@ const SECTORS = [
     title: 'Housing Societies (RWAs)',
     desc: 'Wing lobbies, basements, clubhouses, and podium decks maintained with resident ticket SLAs and transparent committee billing.',
     href: '/for-societies',
+    image: '/assets/sectors/rwa-lobby.jpg',
+    imageAlt: 'Spotless modern residential society lobby and landscaped courtyard in Pune',
   },
   {
     icon: <HeartPulse className="h-5 w-5 text-[#FF6B57]" />,
@@ -16,6 +18,8 @@ const SECTORS = [
     title: 'Hospitals & Clinics',
     desc: 'Sterile-zone sanitation for ICUs, OPDs, diagnostic wings, and patient wards with round-the-clock rotational rosters.',
     href: '/housekeeping',
+    image: '/assets/sectors/hospital-wing.jpg',
+    imageAlt: 'Sanitized modern hospital reception and sterile limestone corridor',
   },
   {
     icon: <Briefcase className="h-5 w-5 text-emerald-700" />,
@@ -23,6 +27,8 @@ const SECTORS = [
     title: 'Corporate Campuses',
     desc: 'Workstations, boardrooms, cafeterias, and reception floors across Hinjawadi, Baner, and Kharadi.',
     href: '/how-it-works',
+    image: '/assets/sectors/corporate-atrium.jpg',
+    imageAlt: 'Contemporary corporate IT campus atrium and sunlit minimalist lounge',
   },
 ];
 
@@ -68,7 +74,7 @@ export const ImpactAndSectors: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* Asymmetrical 3-Card Sector Collage */}
+        {/* Asymmetrical 3-Card Sector Collage with Editorial Photography */}
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {SECTORS.map((sec, idx) => (
             <motion.a
@@ -79,29 +85,37 @@ export const ImpactAndSectors: React.FC = () => {
               viewport={{ once: true, amount: 0.2 }}
               transition={{ type: 'spring', stiffness: 100, damping: 20, delay: idx * 0.08 }}
               whileHover={{ y: -6 }}
-              className={`group flex flex-col justify-between rounded-[2rem] border border-[#1A1512]/10 bg-white/85 p-8 shadow-sm transition-shadow hover:shadow-xl ${
+              className={`group flex flex-col justify-between overflow-hidden rounded-[2rem] border border-[#1A1512]/10 bg-white/90 shadow-sm transition-shadow hover:shadow-xl ${
                 idx === 1 ? 'md:translate-y-6' : ''
               }`}
             >
               <div>
-                <div className="flex items-center justify-between">
-                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FAF3E0]">
-                    {sec.icon}
-                  </div>
-                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#1A1512]/50">
+                <div className="relative h-52 w-full overflow-hidden bg-[#EFEAE0]">
+                  <img
+                    src={sec.image}
+                    alt={sec.imageAlt}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <span className="absolute top-4 left-4 rounded-full bg-[#FAF3E0]/90 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#1A1512] backdrop-blur-sm">
                     {sec.tag}
                   </span>
                 </div>
 
-                <h3 className="font-serif-editorial mt-7 text-2xl font-medium text-[#1A1512] sm:text-3xl">
-                  {sec.title}
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#1A1512]/70">
-                  {sec.desc}
-                </p>
+                <div className="p-7 pb-0">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#FAF3E0]">
+                    {sec.icon}
+                  </div>
+                  <h3 className="font-serif-editorial mt-4 text-2xl font-medium text-[#1A1512] sm:text-3xl">
+                    {sec.title}
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#1A1512]/70">
+                    {sec.desc}
+                  </p>
+                </div>
               </div>
 
-              <div className="mt-8 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1668E3]">
+              <div className="p-7 pt-6 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1668E3]">
                 <span>Explore Scope</span>
                 <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </div>
