@@ -19,9 +19,11 @@ export const AltsanLanding: React.FC<AltsanLandingProps> = ({
   psaraDisclaimer,
 }) => {
   return (
-    <div className="bg-altsan-grid min-h-screen overflow-x-clip text-[#1E1B4B] antialiased selection:bg-[#FF6B57]/20 selection:text-[#1E1B4B]">
-      <Navbar appUrl={appUrl} />
-      <StoryHero appUrl={appUrl} />
+    <div className="min-h-screen overflow-x-clip antialiased selection:bg-[#1668E3]/20 selection:text-[#101828]">
+      <div className="bg-bluebird-sky">
+        <Navbar appUrl={appUrl} />
+        <StoryHero appUrl={appUrl} />
+      </div>
       <StickyStoryTheater />
       <ImpactAndSectors />
       <ClosingHeroAndFooter
