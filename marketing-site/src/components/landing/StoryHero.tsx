@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import {
   motion,
   useScroll,
@@ -7,11 +7,9 @@ import {
   useMotionValue,
 } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, ShieldCheck, Clock, Sparkles } from 'lucide-react';
-import { AltsanHummingbirdLogo } from '../AltsanHummingbirdLogo';
 
 export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
   const heroRef = useRef<HTMLDivElement>(null);
-  const [ctaHover, setCtaHover] = useState(false);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -128,11 +126,8 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
                 href="/contact"
                 whileHover={{ scale: 1.03, y: -1 }}
                 whileTap={{ scale: 0.98 }}
-                onMouseEnter={() => setCtaHover(true)}
-                onMouseLeave={() => setCtaHover(false)}
                 className="group inline-flex items-center gap-2 rounded-full bg-[#1668E3] px-6 py-3 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-[#1254B8]"
               >
-                <AltsanHummingbirdLogo variant="light" isHovered={ctaHover} size={18} />
                 <span>Our Solutions &amp; Proposal</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </motion.a>
