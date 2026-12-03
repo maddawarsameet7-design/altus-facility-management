@@ -192,7 +192,7 @@ const localBusinessSchema =
         --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       }
 
-      * {
+      body:not(.altsan-landing) * {
         box-sizing: border-box;
         margin: 0;
         padding: 0;
@@ -200,13 +200,11 @@ const localBusinessSchema =
 
       html {
         font-family: var(--font-sans);
-        background-color: var(--color-bg);
-        color: var(--color-text-main);
         line-height: 1.6;
         -webkit-text-size-adjust: 100%;
       }
 
-      body {
+      body:not(.altsan-landing) {
         min-height: 100vh;
         display: flex;
         flex-direction: column;
@@ -254,16 +252,18 @@ const localBusinessSchema =
         padding: 0 1.25rem;
       }
 
-      h1, h2, h3 {
+      body:not(.altsan-landing) h1,
+      body:not(.altsan-landing) h2,
+      body:not(.altsan-landing) h3 {
         font-family: var(--font-display);
       }
 
-      a {
+      body:not(.altsan-landing) a {
         color: var(--color-indigo-light);
         text-decoration: underline;
         text-underline-offset: 3px;
       }
-      a:hover {
+      body:not(.altsan-landing) a:hover {
         color: var(--color-coral-dark);
       }
 
@@ -317,7 +317,7 @@ const localBusinessSchema =
       }
     </style>
   </head>
-  <body>
+  <body class={hideChrome ? 'altsan-landing' : ''}>
     <a href="#main-content" class="skip-link">Skip to main content</a>
 
     {isDraftLegal && (
