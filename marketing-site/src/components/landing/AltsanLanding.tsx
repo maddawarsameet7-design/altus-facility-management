@@ -1,10 +1,9 @@
 import React from 'react';
 import { Navbar } from './Navbar';
-import { HeroSection } from './HeroSection';
-import { MarqueeAndMetrics } from './MarqueeAndMetrics';
-import { OperationsTimeline } from './OperationsTimeline';
-import { BentoDifferentiators } from './BentoDifferentiators';
-import { StaffingEstimatorAndFooter } from './StaffingEstimatorAndFooter';
+import { StoryHero } from './StoryHero';
+import { StickyStoryTheater } from './StickyStoryTheater';
+import { ImpactAndSectors } from './ImpactAndSectors';
+import { ClosingHeroAndFooter } from './ClosingHeroAndFooter';
 
 export interface AltsanLandingProps {
   appUrl: string;
@@ -20,13 +19,12 @@ export const AltsanLanding: React.FC<AltsanLandingProps> = ({
   psaraDisclaimer,
 }) => {
   return (
-    <div className="bg-altsan-grid min-h-screen text-[#1E1B4B] antialiased selection:bg-[#FF6B57]/20 selection:text-[#1E1B4B]">
+    <div className="bg-altsan-grid min-h-screen overflow-x-clip text-[#1E1B4B] antialiased selection:bg-[#FF6B57]/20 selection:text-[#1E1B4B]">
       <Navbar appUrl={appUrl} />
-      <HeroSection />
-      <MarqueeAndMetrics />
-      <OperationsTimeline />
-      <BentoDifferentiators />
-      <StaffingEstimatorAndFooter
+      <StoryHero appUrl={appUrl} />
+      <StickyStoryTheater />
+      <ImpactAndSectors />
+      <ClosingHeroAndFooter
         appUrl={appUrl}
         email={email}
         phoneFormatted={phoneFormatted}
@@ -37,4 +35,3 @@ export const AltsanLanding: React.FC<AltsanLandingProps> = ({
 };
 
 export default AltsanLanding;
-
