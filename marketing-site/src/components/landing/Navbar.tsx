@@ -65,7 +65,7 @@ export const Navbar: React.FC<NavbarProps> = ({ appUrl }) => {
             </a>
 
             <a
-              href="#estimator"
+              href="/contact"
               className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-[#FF6B57] px-5 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#E85642] hover:shadow-md"
             >
               <span
@@ -120,7 +120,7 @@ export const Navbar: React.FC<NavbarProps> = ({ appUrl }) => {
                   <ArrowUpRight className="h-4 w-4" />
                 </a>
                 <a
-                  href="#estimator"
+                  href="/contact"
                   onClick={() => setMobileOpen(false)}
                   className="flex items-center justify-center rounded-xl bg-[#FF6B57] px-4 py-3 text-sm font-semibold text-white"
                 >
