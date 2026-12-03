@@ -89,9 +89,17 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
               aria-hidden="true"
               className="absolute inset-0 scale-110 rounded-full bg-radial from-[#1668E3]/25 via-[#FF6B57]/15 to-transparent blur-3xl"
             />
-            <div className="relative drop-shadow-[0_28px_48px_rgba(16,24,40,0.22)]">
-              <AltsanHummingbirdLogo isFlying size={290} className="h-52 w-52 sm:h-72 sm:w-72 lg:h-84 lg:w-84" />
-            </div>
+            <motion.div
+              animate={{ y: [-7, 7, -7] }}
+              transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+              className="relative drop-shadow-[0_28px_48px_rgba(16,24,40,0.28)]"
+            >
+              <img
+                src="/assets/sculpture/hummingbird-3d.png"
+                alt="Iridescent cobalt and coral 3D sculptural Altsan hummingbird in mid-flight"
+                className="h-56 w-56 object-contain sm:h-72 sm:w-72 lg:h-[360px] lg:w-[360px]"
+              />
+            </motion.div>
           </motion.div>
         </motion.div>
       </div>

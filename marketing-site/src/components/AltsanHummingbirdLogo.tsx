@@ -19,84 +19,60 @@ export const AltsanHummingbirdLogo: React.FC<AltsanHummingbirdLogoProps> = ({
   ariaHidden = true,
 }) => {
   const idSuffix = React.useId().replace(/:/g, '');
-  const coralGradId = `hb-coral-${idSuffix}`;
-  const indigoGradId = `hb-indigo-${idSuffix}`;
-  const wingGradId = `hb-wing-${idSuffix}`;
+  const wingGradId = `hb-wing-main-${idSuffix}`;
+  const wingBackGradId = `hb-wing-back-${idSuffix}`;
+  const bodyGradId = `hb-body-${idSuffix}`;
+  const throatGradId = `hb-throat-${idSuffix}`;
 
   const isCoralOnly = variant === 'coral';
   const isLight = variant === 'light';
-  const isWatermark = variant === 'watermark';
-
-  const bodyFill = isCoralOnly
-    ? '#FF6B57'
-    : isLight
-      ? '#FAF7F2'
-      : `url(#${indigoGradId})`;
-
-  const wingPrimaryFill = isCoralOnly
-    ? '#FF6B57'
-    : `url(#${coralGradId})`;
-
-  const wingSecondaryFill = isCoralOnly
-    ? '#E85642'
-    : isLight
-      ? 'rgba(255, 107, 87, 0.9)'
-      : `url(#${wingGradId})`;
-
-  const beakStroke = isCoralOnly
-    ? '#FF6B57'
-    : isLight
-      ? '#FAF7F2'
-      : '#1E1B4B';
 
   const wingAnimate = isFlying
     ? {
-        rotate: [-14, 18, -14],
-        scaleX: [1, 0.78, 1],
-        scaleY: [1, 1.06, 1],
+        rotate: [-12, 16, -12],
+        scaleY: [1, 0.84, 1],
       }
     : isHovered
       ? {
-          rotate: [-18, 22, -18],
-          scaleX: [1, 0.72, 1],
+          rotate: [-16, 20, -16],
+          scaleY: [1, 0.78, 1],
         }
       : {
           rotate: 0,
-          scaleX: 1,
           scaleY: 1,
         };
 
   const wingTransition = isFlying
     ? {
-        duration: 0.28,
+        duration: 0.34,
         repeat: Infinity,
         ease: 'easeInOut' as const,
       }
     : isHovered
       ? {
-          duration: 0.16,
+          duration: 0.18,
           repeat: Infinity,
           ease: 'easeInOut' as const,
         }
       : {
           type: 'spring' as const,
-          stiffness: 180,
+          stiffness: 200,
           damping: 18,
         };
 
   const backWingAnimate = isFlying
     ? {
-        rotate: [10, -16, 10],
-        scaleX: [0.95, 0.75, 0.95],
+        rotate: [8, -14, 8],
+        scaleY: [0.96, 0.82, 0.96],
       }
     : isHovered
       ? {
-          rotate: [14, -18, 14],
-          scaleX: [0.95, 0.7, 0.95],
+          rotate: [12, -16, 12],
+          scaleY: [0.96, 0.76, 0.96],
         }
       : {
           rotate: 0,
-          scaleX: 1,
+          scaleY: 1,
         };
 
   return (
@@ -110,126 +86,94 @@ export const AltsanHummingbirdLogo: React.FC<AltsanHummingbirdLogoProps> = ({
       aria-hidden={ariaHidden}
       animate={
         isHovered
-          ? { y: -3, rotate: -3 }
+          ? { y: -2.5, rotate: -3 }
           : isFlying
             ? { y: [-1.5, 1.5, -1.5] }
             : { y: 0, rotate: 0 }
       }
       transition={
         isFlying
-          ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }
+          ? { duration: 1.8, repeat: Infinity, ease: 'easeInOut' }
           : { type: 'spring', stiffness: 260, damping: 18 }
       }
     >
       <defs>
-        <linearGradient id={coralGradId} x1="8" y1="6" x2="48" y2="42" gradientUnits="userSpaceOnUse">
+        <linearGradient id={wingGradId} x1="6" y1="6" x2="38" y2="34" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={isCoralOnly ? '#FF8573' : '#38BDF8'} />
+          <stop offset="48%" stopColor={isCoralOnly ? '#FF6B57' : '#1668E3'} />
+          <stop offset="100%" stopColor={isCoralOnly ? '#E85642' : '#1E1B4B'} />
+        </linearGradient>
+        <linearGradient id={wingBackGradId} x1="14" y1="8" x2="36" y2="30" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={isCoralOnly ? '#FF6B57' : '#60A5FA'} />
+          <stop offset="100%" stopColor={isCoralOnly ? '#C93B28' : '#101828'} />
+        </linearGradient>
+        <linearGradient id={bodyGradId} x1="22" y1="22" x2="50" y2="48" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={isLight ? '#FFFFFF' : isCoralOnly ? '#FF6B57' : '#1E293B'} />
+          <stop offset="60%" stopColor={isLight ? '#E2E8F0' : isCoralOnly ? '#E85642' : '#101828'} />
+          <stop offset="100%" stopColor={isLight ? '#CBD5E1' : isCoralOnly ? '#B83322' : '#090D16'} />
+        </linearGradient>
+        <linearGradient id={throatGradId} x1="36" y1="22" x2="46" y2="34" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#FF8573" />
-          <stop offset="55%" stopColor="#FF6B57" />
-          <stop offset="100%" stopColor="#E85642" />
-        </linearGradient>
-        <linearGradient id={indigoGradId} x1="20" y1="18" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#312E81" />
-          <stop offset="55%" stopColor="#1E1B4B" />
-          <stop offset="100%" stopColor="#13112E" />
-        </linearGradient>
-        <linearGradient id={wingGradId} x1="6" y1="12" x2="36" y2="34" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FF6B57" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#1E1B4B" stopOpacity="0.88" />
+          <stop offset="100%" stopColor="#FF6B57" />
         </linearGradient>
       </defs>
 
-      {/* Secondary Rear Wing (Faceted Geometric) */}
-      <motion.g
-        style={{ transformOrigin: '30px 31px' }}
-        animate={backWingAnimate}
-        transition={wingTransition}
-      >
-        <polygon
-          points="30,31 12,11 22,8 34,26"
-          fill={wingSecondaryFill}
-          opacity={isWatermark ? 0.65 : 0.82}
-        />
-        <line
-          x1="15"
-          y1="12"
-          x2="31"
-          y2="28"
-          stroke={isLight ? '#1E1B4B' : '#FAF7F2'}
-          strokeOpacity="0.35"
-          strokeWidth="0.9"
+      {/* Rear Swept Wing (Curved Aerodynamic Feather) */}
+      <motion.g style={{ transformOrigin: '31px 29px' }} animate={backWingAnimate} transition={wingTransition}>
+        <path
+          d="M32 28C27 18 20 10 13 6C17 14 21 22 29 30Z"
+          fill={isLight ? 'rgba(255,255,255,0.55)' : `url(#${wingBackGradId})`}
+          opacity="0.82"
         />
       </motion.g>
 
-      {/* Tail Feathers (Geometric Split) */}
-      <polygon
-        points="26,38 11,54 19,50 28,41"
-        fill={bodyFill}
-        opacity={0.95}
-      />
-      <polygon
-        points="24,37 7,49 15,46 27,39"
-        fill={wingPrimaryFill}
-        opacity={0.85}
+      {/* Forked Graceful Tail */}
+      <path
+        d="M27 37C21 43 13 49 7 53C13 51 19 47 26 42C22 47 17 53 13 57C20 53 26 46 31 39Z"
+        fill={`url(#${bodyGradId})`}
       />
 
-      {/* Torso & Chest Facets */}
-      <polygon
-        points="26,39 34,25 44,24 38,37 30,43"
-        fill={bodyFill}
-      />
-      <polygon
-        points="34,25 44,24 41,32 32,34"
-        fill={wingPrimaryFill}
-        opacity={isWatermark ? 0.7 : 0.9}
+      {/* Sculpted Curved Body & Chest */}
+      <path
+        d="M27 38C28 31 33 24 41 21C45 19.5 49 20.5 50 23.5C50.5 25.5 48 27.5 45.5 29C43 34 37 40 30 41.5C28 42 26.8 40.2 27 38Z"
+        fill={`url(#${bodyGradId})`}
       />
 
-      {/* Head & Geometric Crown */}
-      <polygon
-        points="39,24 44,18 50,20 47,26 42,27"
-        fill={bodyFill}
-      />
-
-      {/* Needle Beak (Precision Pointer) */}
-      <polygon
-        points="49,20 62,14 48,24"
-        fill={beakStroke}
-      />
-
-      {/* Primary Front Wing (High-Frequency Flutter Target) */}
-      <motion.g
-        style={{ transformOrigin: '33px 29px' }}
-        animate={wingAnimate}
-        transition={wingTransition}
-      >
-        <polygon
-          points="33,29 6,16 17,9 36,24"
-          fill={wingPrimaryFill}
-        />
-        <polygon
-          points="33,29 14,22 22,15 35,26"
-          fill={isLight ? '#FF9485' : '#FAF7F2'}
-          opacity="0.22"
-        />
-        <line
-          x1="9"
-          y1="15"
-          x2="33"
-          y2="27"
-          stroke="#FAF7F2"
-          strokeOpacity="0.45"
-          strokeWidth="1"
-        />
-      </motion.g>
-
-      {/* Crisp Geometric Eye Accent */}
-      {!isWatermark && (
-        <circle
-          cx="45.5"
-          cy="21"
-          r="1.15"
-          fill={isLight ? '#1E1B4B' : '#FAF7F2'}
+      {/* Iridescent Coral Throat Accent */}
+      {!isLight && (
+        <path
+          d="M41.5 25C44 25.5 46.2 26.8 45.2 29C43.2 31.8 40 34.2 36.8 35.2C38.5 31.5 40.2 28.2 41.5 25Z"
+          fill={`url(#${throatGradId})`}
+          opacity="0.92"
         />
       )}
+
+      {/* Slender Needle Beak */}
+      <path
+        d="M49.2 21.8L61.5 16.2L49.8 24.1Z"
+        fill={isLight ? '#FAF3E0' : isCoralOnly ? '#FF6B57' : '#101828'}
+      />
+
+      {/* Primary Swept-Back Wing (Graceful Falcon/Hummingbird Curve) */}
+      <motion.g style={{ transformOrigin: '33px 29px' }} animate={wingAnimate} transition={wingTransition}>
+        <path
+          d="M34 29C27 19 16 12 4 10C11 17 19 24 30 32C32 33.2 34.8 31.5 34 29Z"
+          fill={isLight ? '#FFFFFF' : `url(#${wingGradId})`}
+        />
+        <path
+          d="M31 27.5C24 20 15 15 7 13C13 18 20 23 29 29.5Z"
+          fill="#FFFFFF"
+          opacity="0.22"
+        />
+      </motion.g>
+
+      {/* Crisp Eye Highlight */}
+      <circle
+        cx="46.2"
+        cy="22.4"
+        r="1.1"
+        fill={isLight ? '#1A1512' : '#FFFFFF'}
+      />
     </motion.svg>
   );
 };
@@ -241,4 +185,3 @@ export const HummingbirdDivider: React.FC<{ className?: string }> = ({ className
 );
 
 export default AltsanHummingbirdLogo;
-
