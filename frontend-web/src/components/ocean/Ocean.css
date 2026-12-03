@@ -224,12 +224,12 @@ body {
   width: 100%;
   max-width: 1320px;
   margin: 0 auto;
-  padding: var(--space-7) var(--space-6) var(--space-8);
+  padding: var(--space-5) var(--space-5) var(--space-7);
 }
 
-/* ── Page Header (Serif Title + Coral Hairline + TideLine) ───────────────── */
+/* ── Page Header (Clean SaaS Title + Hairline) ──────────────────────────── */
 .ocean-page-header {
-  margin-bottom: var(--space-7);
+  margin-bottom: var(--space-5);
 }
 
 .ocean-page-header-top {
@@ -239,7 +239,7 @@ body {
   justify-content: space-between;
   gap: var(--space-4);
   padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--coral-500);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .ocean-eyebrow {
@@ -303,33 +303,20 @@ body {
   padding: var(--space-5);
 }
 
-/* ── Hero Panel (Max 3 backdrop-filter elements, light pools in dark only) ─ */
+/* ── Hero Panel (Clean SaaS Surface, Solid Fallbacks Preserved) ─────────── */
 .ocean-hero-stage {
   position: relative;
   overflow: hidden;
   border-radius: var(--radius-lg);
-  padding: var(--space-6);
+  padding: var(--space-5);
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  box-shadow: var(--shadow-offset);
-  margin-bottom: var(--space-7);
-}
-
-:root[data-theme="dark"] .ocean-hero-stage,
-.theme-ocean .ocean-hero-stage {
-  background-image:
-    radial-gradient(circle at 14% 20%, var(--hero-pool-teal), transparent 52%),
-    radial-gradient(circle at 86% 18%, var(--hero-pool-coral), transparent 46%),
-    radial-gradient(circle at 75% 88%, var(--hero-pool-seafoam), transparent 48%);
+  box-shadow: var(--shadow-card);
+  margin-bottom: var(--space-5);
 }
 
 .ocean-contour-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  color: var(--text-muted);
+  display: none;
 }
 
 .ocean-hero-grid {
@@ -344,14 +331,14 @@ body {
 .ocean-hero-front {
   position: relative;
   background: var(--bg-hero-glass);
-  border: 1px solid var(--border-control);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  padding: var(--space-6);
-  box-shadow: var(--shadow-offset);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-card);
   backdrop-filter: blur(var(--blur-hero));
   -webkit-backdrop-filter: blur(var(--blur-hero));
   animation: oceanEnter var(--duration-enter) var(--ease-ocean) both;
-  transition: transform 220ms var(--ease-ocean);
+  transition: transform 180ms var(--ease-ocean);
 }
 
 .ocean-hero-back-stack {
@@ -416,7 +403,7 @@ body {
   }
 }
 
-/* ── Stat Numeral (Fraunces 40-56px + Coral Sun Disc) ───────────────────── */
+/* ── Stat Numeral (Compact SaaS Tabular) ─────────────────────────────────── */
 .ocean-stat {
   position: relative;
   display: inline-flex;
@@ -460,10 +447,10 @@ body {
 .ocean-kpi-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--space-5);
-  padding: var(--space-5) 0;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
   border-bottom: 1px solid var(--border-hairline);
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-5);
 }
 
 /* ── Buttons ────────────────────────────────────────────────────────────── */

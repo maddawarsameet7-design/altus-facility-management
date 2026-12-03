@@ -2,23 +2,18 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const ThemeContext = createContext();
 
-export const useTheme = () => {
-  return useContext(ThemeContext);
-};
+export const useTheme = () => useContext(ThemeContext);
 
 export const ThemeProvider = ({ children }) => {
   const getInitialDark = () => {
     try {
       const saved = localStorage.getItem('altsan_theme');
-      if (saved === 'light') return false;
       if (saved === 'dark') return true;
-      if (typeof window !== 'undefined' && window.matchMedia) {
-        return window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
+      if (saved === 'light') return false;
     } catch {
       // ignore storage errors
     }
-    return true;
+    return false; // Default to clean Light SaaS mode
   };
 
   const [isDark, setIsDark] = useState(getInitialDark);
@@ -39,18 +34,6 @@ export const ThemeProvider = ({ children }) => {
 
   useEffect(() => {
     applyTheme(isDark, false);
-
-    // Follow system preference changes if user has not manually overridden
-    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = (e) => {
-      if (!localStorage.getItem('altsan_theme')) {
-        setIsDark(e.matches);
-        applyTheme(e.matches, false);
-      }
-    };
-    mq.addEventListener?.('change', onChange);
-    return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
   const toggleTheme = () => {

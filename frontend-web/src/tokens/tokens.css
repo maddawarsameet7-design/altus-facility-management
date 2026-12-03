@@ -1,25 +1,7 @@
 /* ==========================================================================
-   ALTSAN — "OCEAN AND CORAL" DESIGN SYSTEM TOKENS
-   Single source of truth for colour, typography, spacing, radius,
-   elevation, blur, and z-index. Reusable across web and worker apps.
+   ALTSAN — CRISP MODERN SAAS DESIGN TOKENS
+   Clean Slate/Zinc + Royal Blue (#2563EB) with Inter typography.
    ========================================================================== */
-
-/* ── Self-Hosted Subsetted Typography (No external CDN) ─────────────────── */
-@font-face {
-  font-family: 'Fraunces';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('../assets/fonts/fraunces-latin-500.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Fraunces';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('../assets/fonts/fraunces-latin-600.woff2') format('woff2');
-}
 
 @font-face {
   font-family: 'Inter';
@@ -35,22 +17,6 @@
   font-weight: 500;
   font-display: swap;
   src: url('../assets/fonts/inter-latin-500.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Noto Serif Devanagari';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('../assets/fonts/noto-serif-devanagari-500.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Noto Serif Devanagari';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('../assets/fonts/noto-serif-devanagari-600.woff2') format('woff2');
 }
 
 @font-face {
@@ -70,60 +36,34 @@
 }
 
 :root {
-  /* ── Palette Primitives ──────────────────────────────────────────────── */
-  --ocean-950: #061B22;
-  --ocean-900: #072229;
-  --ocean-800: #0A2F3A;
-  --ocean-700: #0F3B48;
-  --ocean-600: #145A6B; /* Deep Teal */
-  --ocean-line: #1E5563;
-
-  --sand-50:  #F8F3E9;
-  --sand-100: #EFE6D5;
-  --sand-300: #D9CDB4;
-  --ocean-muted-on-sand: #2F5560;
-
-  --coral-500: #E8694A;
-  --coral-400: #ED7B5F;
-  --coral-300: #F2866A;
-  --coral-700: #A93E26;
-
-  --seafoam-400: #7FB7A8;
-  --seafoam-700: #1F6B58;
-
-  /* ── Typography ──────────────────────────────────────────────────────── */
-  --font-display: 'Fraunces', 'Noto Serif Devanagari', Georgia, serif;
+  --font-display: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-sans: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  --text-numeral: clamp(2.5rem, 4vw, 3.5rem); /* 40px - 56px */
-  --text-h1: 1.75rem;   /* 28px */
-  --text-h2: 1.25rem;   /* 20px */
-  --text-body: 1rem;    /* 16px */
-  --text-table: 0.875rem; /* 14px */
-  --text-caption: 0.75rem; /* 12px */
+  --text-numeral: 1.875rem; /* 30px crisp SaaS KPI */
+  --text-h1: 1.5rem;        /* 24px */
+  --text-h2: 1.125rem;      /* 18px */
+  --text-body: 0.9375rem;   /* 15px */
+  --text-table: 0.875rem;   /* 14px */
+  --text-caption: 0.75rem;  /* 12px */
 
-  /* ── Spacing & Rhythm ────────────────────────────────────────────────── */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 40px;
-  --space-8: 48px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
 
-  /* ── Radii ───────────────────────────────────────────────────────────── */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
   --radius-pill: 9999px;
 
-  /* ── Blur & Motion ───────────────────────────────────────────────────── */
-  --blur-hero: 12px;
-  --ease-ocean: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-enter: 260ms;
+  --blur-hero: 8px;
+  --ease-ocean: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-enter: 180ms;
 
-  /* ── Z-Index Scale ───────────────────────────────────────────────────── */
   --z-base: 1;
   --z-sticky: 20;
   --z-rail: 30;
@@ -132,99 +72,102 @@
   --z-modal: 80;
   --z-toast: 100;
   --z-tooltip: 120;
+
+  /* Compatibility aliases */
+  --coral-500: #2563EB;
+  --ocean-900: #FFFFFF;
+  --ocean-600: #2563EB;
+  --seafoam-400: #16A34A;
+  --sand-100: #F8FAFC;
 }
 
 /* ==========================================================================
-   THEME 1: DEEP OCEAN (Dark)
+   LIGHT THEME (Default Crisp SaaS)
    ========================================================================== */
 :root,
-:root[data-theme="dark"],
-.theme-ocean {
-  color-scheme: dark;
-
-  --bg-page: var(--ocean-950);
-  --bg-surface: var(--ocean-800);
-  --bg-raised: var(--ocean-700);
-  --bg-hero-glass: rgba(10, 47, 58, 0.78);
-
-  --text-primary: var(--sand-100);
-  --text-muted: rgba(239, 230, 213, 0.70);
-  --text-coral: var(--coral-300);
-  --text-link: var(--seafoam-400);
-
-  --border-hairline: var(--ocean-line);
-  --border-control: #528C9B; /* >= 3.0:1 against ocean-800 & ocean-950 */
-  --focus-ring: var(--coral-300);
-
-  --btn-primary-bg: var(--coral-500);
-  --btn-primary-hover: var(--coral-400);
-  --btn-primary-text: var(--ocean-900);
-
-  --btn-secondary-bg: transparent;
-  --btn-secondary-border: #6DA4B3;
-  --btn-secondary-text: var(--sand-100);
-
-  --selected-bg: var(--ocean-600);
-  --selected-text: var(--sand-100);
-
-  /* Semantic Status Accents (small icon + label only) */
-  --status-success: #7FB7A8;
-  --status-warning: #F0C06A;
-  --status-danger: #F0959F;
-  --status-info: #7FB7A8;
-
-  /* Hero Radial Light Pools (10-30% opacity) */
-  --hero-pool-teal: rgba(20, 90, 107, 0.30);
-  --hero-pool-coral: rgba(232, 105, 74, 0.16);
-  --hero-pool-seafoam: rgba(127, 183, 168, 0.14);
-
-  --shadow-offset: 0 14px 32px -8px rgba(3, 12, 16, 0.65);
-  --shadow-card: 0 4px 16px -4px rgba(3, 12, 16, 0.45);
-}
-
-/* ==========================================================================
-   THEME 2: SAND (Light)
-   ========================================================================== */
 :root[data-theme="light"],
 .theme-sand {
   color-scheme: light;
 
-  --bg-page: var(--sand-100);
-  --bg-surface: var(--sand-50);
-  --bg-raised: #FFFFFF;
-  --bg-hero-glass: rgba(248, 243, 233, 0.86);
+  --bg-page: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-raised: #F1F5F9;
+  --bg-hero-glass: #FFFFFF;
 
-  --text-primary: var(--ocean-800);
-  --text-muted: var(--ocean-muted-on-sand);
-  --text-coral: var(--coral-700);
-  --text-link: var(--ocean-600);
+  --text-primary: #0F172A;
+  --text-muted: #475569;
+  --text-coral: #1D4ED8;
+  --text-link: #2563EB;
 
-  --border-hairline: var(--sand-300);
-  --border-control: var(--ocean-muted-on-sand); /* >= 3.0:1 against sand-50 & sand-100 */
-  --focus-ring: var(--ocean-600);
+  --border-hairline: #E2E8F0;
+  --border-control: #64748B;
+  --focus-ring: #2563EB;
 
-  --btn-primary-bg: var(--coral-500);
-  --btn-primary-hover: var(--coral-400);
-  --btn-primary-text: var(--ocean-900);
+  --btn-primary-bg: #2563EB;
+  --btn-primary-hover: #1D4ED8;
+  --btn-primary-text: #FFFFFF;
 
-  --btn-secondary-bg: transparent;
-  --btn-secondary-border: var(--ocean-800);
-  --btn-secondary-text: var(--ocean-800);
+  --btn-secondary-bg: #FFFFFF;
+  --btn-secondary-border: #CBD5E1;
+  --btn-secondary-text: #0F172A;
 
-  --selected-bg: var(--ocean-600);
-  --selected-text: var(--sand-50);
+  --selected-bg: #EFF6FF;
+  --selected-text: #1D4ED8;
 
-  /* Semantic Status Accents (small icon + label only) */
-  --status-success: #1F6B58;
-  --status-warning: #8A5A24;
-  --status-danger: #9B2F3B;
-  --status-info: #145A6B;
+  --status-success: #15803D;
+  --status-warning: #B45309;
+  --status-danger: #B91C1C;
+  --status-info: #1D4ED8;
 
-  /* No radial light pools behind light data; hero uses subtle solid/soft tint */
   --hero-pool-teal: transparent;
   --hero-pool-coral: transparent;
   --hero-pool-seafoam: transparent;
 
-  --shadow-offset: 0 12px 28px -8px rgba(10, 47, 58, 0.14);
-  --shadow-card: 0 2px 10px -2px rgba(10, 47, 58, 0.08);
+  --shadow-offset: 0 4px 16px -2px rgba(15, 23, 42, 0.08);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+/* ==========================================================================
+   DARK THEME (Clean Zinc SaaS)
+   ========================================================================== */
+:root[data-theme="dark"],
+.theme-ocean {
+  color-scheme: dark;
+
+  --bg-page: #09090B;
+  --bg-surface: #18181B;
+  --bg-raised: #27272A;
+  --bg-hero-glass: #18181B;
+
+  --text-primary: #FAFAFA;
+  --text-muted: #A1A1AA;
+  --text-coral: #60A5FA;
+  --text-link: #60A5FA;
+
+  --border-hairline: #27272A;
+  --border-control: #71717A;
+  --focus-ring: #60A5FA;
+
+  --btn-primary-bg: #2563EB;
+  --btn-primary-hover: #3B82F6;
+  --btn-primary-text: #FFFFFF;
+
+  --btn-secondary-bg: #18181B;
+  --btn-secondary-border: #3F3F46;
+  --btn-secondary-text: #FAFAFA;
+
+  --selected-bg: rgba(37, 99, 235, 0.18);
+  --selected-text: #93C5FD;
+
+  --status-success: #4ADE80;
+  --status-warning: #FBBF24;
+  --status-danger: #F87171;
+  --status-info: #60A5FA;
+
+  --hero-pool-teal: transparent;
+  --hero-pool-coral: transparent;
+  --hero-pool-seafoam: transparent;
+
+  --shadow-offset: 0 8px 24px -4px rgba(0, 0, 0, 0.45);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
 }

@@ -7,7 +7,7 @@ import { useTheme } from '../context/ThemeContext';
 import altsanLogo from '../assets/altsan-logo.png';
 import '../tokens/tokens.css';
 import './ocean/Ocean.css';
-import { Button, FormField, StatNumeral, TideLine, ContourTexture } from './ocean';
+import { Button, FormField } from './ocean';
 
 const LoginRegistration = ({ onLoginSuccess }) => {
   const { isDark, toggleTheme } = useTheme();
@@ -124,27 +124,22 @@ const LoginRegistration = ({ onLoginSuccess }) => {
         padding: '24px',
         boxSizing: 'border-box',
         backgroundColor: 'var(--bg-page)',
-        backgroundImage: isDark
-          ? 'radial-gradient(circle at 18% 22%, var(--hero-pool-teal), transparent 45%), radial-gradient(circle at 82% 24%, var(--hero-pool-coral), transparent 42%), radial-gradient(circle at 70% 85%, var(--hero-pool-seafoam), transparent 45%)'
-          : 'none',
         color: 'var(--text-primary)',
         fontFamily: 'var(--font-sans)',
         position: 'relative',
         overflow: 'hidden',
       }}
     >
-      <ContourTexture />
-
-      {/* Deep Ocean / Sand Theme Switch (in-flow so it never overlaps on 390px) */}
-      <div style={{ position: 'relative', zIndex: 10, width: '100%', maxWidth: '940px', display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
+      {/* Light / Dark Mode Switch */}
+      <div style={{ position: 'relative', zIndex: 10, width: '100%', maxWidth: '420px', display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
         <Button
           variant="secondary"
           onClick={toggleTheme}
-          aria-label="Toggle Deep Ocean and Sand theme"
-          style={{ minHeight: '40px', borderRadius: 'var(--radius-pill)', padding: '6px 14px' }}
+          aria-label="Toggle Light and Dark mode"
+          style={{ minHeight: '36px', borderRadius: 'var(--radius-pill)', padding: '6px 12px', fontSize: '13px' }}
         >
-          {isDark ? <Sun size={16} /> : <Moon size={16} />}
-          <span>{isDark ? 'Sand Theme' : 'Deep Ocean'}</span>
+          {isDark ? <Sun size={15} /> : <Moon size={15} />}
+          <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
         </Button>
       </div>
 
@@ -218,49 +213,28 @@ const LoginRegistration = ({ onLoginSuccess }) => {
         )}
       </AnimatePresence>
 
-      {/* Two-column Ocean Hero + Solid Sign-In Surface */}
+      {/* Clean Centered SaaS Sign-In Card */}
       <div
-        className="ocean-hero-grid"
         style={{
           position: 'relative',
           zIndex: 2,
           width: '100%',
-          maxWidth: '940px',
-          alignItems: 'stretch',
+          maxWidth: '420px',
         }}
       >
-        <section className="ocean-hero-front" aria-label="Platform Overview" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-              <img src={altsanLogo} alt="Altsan Logo" style={{ height: '38px', width: 'auto', borderRadius: '8px' }} />
-              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '22px' }}>Altsan</span>
-            </div>
-            <p className="ocean-eyebrow">Facility Operations</p>
-            <h1 className="ocean-h1" style={{ marginBottom: '20px' }}>
-              Calm precision for every site and shift.
-            </h1>
+        <section className="ocean-surface" aria-label="Authentication Form" style={{ padding: '28px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
+            <img src={altsanLogo} alt="Altsan Logo" style={{ height: '32px', width: 'auto', borderRadius: '6px' }} />
+            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '18px', letterSpacing: '-0.02em' }}>
+              Altsan
+            </span>
           </div>
-
-          <div>
-            <StatNumeral
-              value="98.4%"
-              label="Verified Shift Coverage"
-              caption="Multi-Society SLA Governance"
-              showSunDisc
-            />
-            <div style={{ marginTop: '20px' }}>
-              <TideLine />
-            </div>
-          </div>
-        </section>
-
-        <section className="ocean-surface" aria-label="Authentication Form" style={{ padding: '32px' }}>
-          <h2 className="ocean-h2" style={{ marginBottom: '6px' }}>
-            {isLogin ? 'Sign in to your workspace' : 'Create Account'}
-          </h2>
-          <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 24px 0' }}>
+          <h1 className="ocean-h2" style={{ marginBottom: '6px', fontSize: '20px', fontWeight: 600 }}>
+            {isLogin ? 'Sign in to Altsan' : 'Create Account'}
+          </h1>
+          <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 22px 0' }}>
             {isLogin
-              ? 'Access is governed by your assigned society role.'
+              ? 'Enter your credentials to access your facility workspace.'
               : 'Register your details to access the facility network.'}
           </p>
 

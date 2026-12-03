@@ -1,38 +1,42 @@
 /**
- * Altsan "Ocean and Coral" Design System Tokens (JS Export)
+ * Altsan "Crisp Modern SaaS" Design System Tokens (JS Export)
  */
 export const oceanTokens = {
   palette: {
-    ocean950: '#061B22',
-    ocean900: '#072229',
-    ocean800: '#0A2F3A',
-    ocean700: '#0F3B48',
-    deepTeal: '#145A6B',
-    oceanLine: '#1E5563',
-    sand50: '#F8F3E9',
-    sand100: '#EFE6D5',
-    sand300: '#D9CDB4',
-    mutedOnSand: '#2F5560',
-    coral: '#E8694A',
-    coral300: '#F2866A',
-    coral700: '#A93E26',
-    seafoam: '#7FB7A8',
-    seafoam700: '#1F6B58',
+    // Light Mode (Default)
+    slate50: '#F8FAFC',
+    white: '#FFFFFF',
+    slate100: '#F1F5F9',
+    slate200: '#E2E8F0',
+    slate500: '#64748B',
+    slate600: '#475569',
+    slate900: '#0F172A',
+    // Dark Mode
+    zinc950: '#09090B',
+    zinc900: '#18181B',
+    zinc800: '#27272A',
+    zinc500: '#71717A',
+    zinc400: '#A1A1AA',
+    zinc50: '#FAFAFA',
+    // Brand Primary
+    blue600: '#2563EB',
+    blue700: '#1D4ED8',
+    blue400: '#60A5FA',
   },
   semantic: {
     dark: {
-      success: '#7FB7A8',
-      warning: '#F0C06A',
-      danger: '#F0959F',
+      success: '#4ADE80',
+      warning: '#FBBF24',
+      danger: '#F87171',
     },
     light: {
-      success: '#1F6B58',
-      warning: '#8A5A24',
-      danger: '#9B2F3B',
+      success: '#16A34A',
+      warning: '#D97706',
+      danger: '#DC2626',
     },
   },
   typography: {
-    display: "'Fraunces', 'Noto Serif Devanagari', Georgia, serif",
+    display: "'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
     sans: "'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
   },
 };
