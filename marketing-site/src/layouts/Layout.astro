@@ -12,6 +12,7 @@ export interface Props {
   ogImage?: string;
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
   isDraftLegal?: boolean;
+  hideChrome?: boolean;
 }
 
 const {
@@ -22,6 +23,7 @@ const {
   ogImage = '/og-image.png',
   jsonLd,
   isDraftLegal = false,
+  hideChrome = false,
 } = Astro.props;
 
 // Determine staging status: env STAGING=true sets noindex
@@ -84,6 +86,14 @@ const localBusinessSchema =
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
+
+    <!-- Google Fonts: Plus Jakarta Sans, Inter, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
 
     <!-- Favicons -->
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
@@ -316,13 +326,13 @@ const localBusinessSchema =
       </div>
     )}
 
-    <Header />
+    {!hideChrome && <Header />}
 
     <main id="main-content">
       <slot />
     </main>
 
-    <Footer />
+    {!hideChrome && <Footer />}
     <CookieBanner />
   </body>
 </html>
