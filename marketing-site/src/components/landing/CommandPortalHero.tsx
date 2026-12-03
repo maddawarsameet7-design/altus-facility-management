@@ -223,8 +223,10 @@ export const CommandPortalHero: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
                   {PUNE_HUBS.map((hub) => (
-                    <div
+                    <motion.div
                       key={hub.name}
+                      whileHover={{ scale: 1.03, borderColor: 'rgba(255,107,87,0.45)' }}
+                      transition={{ type: 'spring', stiffness: 260, damping: 20 }}
                       className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs"
                     >
                       <span className="flex items-center gap-2 font-medium text-white/90">
@@ -235,7 +237,7 @@ export const CommandPortalHero: React.FC = () => {
                         {hub.name}
                       </span>
                       <span className="font-mono text-[10px] text-emerald-300">{hub.status}</span>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               </div>
@@ -263,10 +265,14 @@ export const CommandPortalHero: React.FC = () => {
                   transition={{ type: 'spring', stiffness: 160, damping: 22 }}
                   className="space-y-3"
                 >
-                  {current.roster.map((staff) => (
-                    <div
+                  {current.roster.map((staff, idx) => (
+                    <motion.div
                       key={staff.name}
-                      className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3.5"
+                      initial={{ opacity: 0, x: -16 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ type: 'spring', stiffness: 180, damping: 20, delay: idx * 0.08 }}
+                      whileHover={{ x: 4, backgroundColor: 'rgba(255,255,255,0.09)' }}
+                      className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3.5 transition-colors"
                     >
                       <div className="flex items-center gap-3.5">
                         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1668E3] text-xs font-bold text-white">
@@ -292,7 +298,7 @@ export const CommandPortalHero: React.FC = () => {
                           {staff.time}
                         </div>
                       </div>
-                    </div>
+                    </motion.div>
                   ))}
                 </motion.div>
               </AnimatePresence>

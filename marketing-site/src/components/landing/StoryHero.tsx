@@ -156,14 +156,19 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
             </motion.div>
           </div>
 
-          {/* Bottom-Right: Compact Overlapping Frosted Glass Cards */}
+          {/* Bottom-Right: Compact Overlapping Frosted Glass Cards with Asynchronous Levitation */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: 'spring', stiffness: 100, damping: 20, delay: 0.25 }}
             className="grid gap-3 sm:grid-cols-3 lg:col-span-6"
           >
-            <div className="glass-frosted rounded-2xl p-4">
+            <motion.div
+              animate={{ y: [-4, 4, -4] }}
+              transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
+              whileHover={{ y: -6, scale: 1.02 }}
+              className="glass-frosted rounded-2xl p-4"
+            >
               <div className="flex items-center justify-between">
                 <Sparkles className="h-4 w-4 text-[#1668E3]" />
                 <span className="font-mono text-[10px] font-bold uppercase text-[#101828]/60">
@@ -176,9 +181,14 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
               <div className="mt-0.5 text-xs text-[#101828]/70">
                 Verified shift coverage
               </div>
-            </div>
+            </motion.div>
 
-            <div className="glass-frosted rounded-2xl p-4">
+            <motion.div
+              animate={{ y: [4, -4, 4] }}
+              transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+              whileHover={{ y: -6, scale: 1.02 }}
+              className="glass-frosted rounded-2xl p-4"
+            >
               <div className="flex items-center justify-between">
                 <Clock className="h-4 w-4 text-[#FF6B57]" />
                 <span className="font-mono text-[10px] font-bold uppercase text-[#101828]/60">
@@ -191,9 +201,14 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
               <div className="mt-0.5 text-xs text-[#101828]/70">
                 Baner &amp; Wakad hub dispatch
               </div>
-            </div>
+            </motion.div>
 
-            <div className="glass-frosted rounded-2xl p-4">
+            <motion.div
+              animate={{ y: [-3, 5, -3] }}
+              transition={{ duration: 5.1, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }}
+              whileHover={{ y: -6, scale: 1.02 }}
+              className="glass-frosted rounded-2xl p-4"
+            >
               <div className="flex items-center justify-between">
                 <ShieldCheck className="h-4 w-4 text-emerald-700" />
                 <span className="font-mono text-[10px] font-bold uppercase text-[#101828]/60">
@@ -206,7 +221,7 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
               <div className="mt-0.5 text-xs text-[#101828]/70">
                 Aadhaar &amp; Police KYC
               </div>
-            </div>
+            </motion.div>
           </motion.div>
         </div>
       </div>

@@ -95,8 +95,22 @@ export const StickyStoryTheater: React.FC = () => {
             preserveAspectRatio="xMidYMid slice"
           >
             <path d="M-40 160 C 240 60, 480 280, 780 140 C 980 40, 1140 190, 1260 120" stroke="#1A1512" strokeWidth="1.2" />
-            <path d="M-40 240 C 260 150, 520 350, 820 220 C 1020 130, 1150 280, 1260 210" stroke="#1A1512" strokeWidth="1.2" />
-            <path d="M-40 420 C 220 320, 460 520, 760 390 C 990 290, 1120 450, 1260 380" stroke="#1A1512" strokeWidth="1.2" />
+            <motion.path
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 1.6, ease: 'easeInOut' }}
+              d="M-40 240 C 260 150, 520 350, 820 220 C 1020 130, 1150 280, 1260 210"
+              stroke="#1A1512"
+              strokeWidth="1.2"
+            />
+            <motion.path
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 1.9, ease: 'easeInOut', delay: 0.15 }}
+              d="M-40 420 C 220 320, 460 520, 760 390 C 990 290, 1120 450, 1260 380"
+              stroke="#1A1512"
+              strokeWidth="1.2"
+            />
             <path d="M-40 530 C 280 450, 540 620, 860 510 C 1060 440, 1170 570, 1260 520" stroke="#1A1512" strokeWidth="1.2" />
           </svg>
         )}
@@ -244,9 +258,12 @@ export const StickyStoryTheater: React.FC = () => {
                         { zone: 'Wing A Lobby & Glass', time: '06:42 AM' },
                         { zone: 'ICU Scrub Corridor', time: '07:15 AM' },
                         { zone: 'Basement Waste Bay', time: '08:05 AM' },
-                      ].map((row) => (
-                        <div
+                      ].map((row, i) => (
+                        <motion.div
                           key={row.zone}
+                          initial={{ opacity: 0, x: -16 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ type: 'spring', stiffness: 180, damping: 20, delay: i * 0.1 }}
                           className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/8 px-4 py-3 text-white"
                         >
                           <span className="flex items-center gap-2.5 text-sm font-medium">
@@ -254,7 +271,7 @@ export const StickyStoryTheater: React.FC = () => {
                             {row.zone}
                           </span>
                           <span className="font-mono text-xs text-white/60">{row.time}</span>
-                        </div>
+                        </motion.div>
                       ))}
                     </motion.div>
                   )}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, MapPin, Phone, Mail } from 'lucide-react';
 import { AltsanHummingbirdLogo } from '../AltsanHummingbirdLogo';
@@ -16,18 +16,34 @@ export const ClosingHeroAndFooter: React.FC<ClosingProps> = ({
   phoneFormatted,
   psaraDisclaimer,
 }) => {
+  const [spot, setSpot] = useState({ x: 0, y: 0, active: false });
+
   return (
     <>
       {/* Act IV: Closing Editorial Hero CTA */}
       <section className="bg-[#FAF3E0] pb-24 pt-6 sm:pb-32">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-10">
           <motion.div
+            onMouseMove={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              setSpot({ x: e.clientX - r.left, y: e.clientY - r.top, active: true });
+            }}
+            onMouseLeave={() => setSpot((prev) => ({ ...prev, active: false }))}
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}
             transition={{ type: 'spring', stiffness: 100, damping: 20 }}
-            className="rounded-[2.5rem] bg-[#1A1512] px-6 py-16 text-center text-[#FAF3E0] shadow-2xl sm:px-14 sm:py-20"
+            className="relative overflow-hidden rounded-[2.5rem] bg-[#1A1512] px-6 py-16 text-center text-[#FAF3E0] shadow-2xl sm:px-14 sm:py-20"
           >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+              style={{
+                opacity: spot.active ? 1 : 0,
+                background: `radial-gradient(420px circle at ${spot.x}px ${spot.y}px, rgba(22, 104, 227, 0.22), transparent 65%)`,
+              }}
+            />
+            <div className="relative z-10">
             <div className="mx-auto mb-6 flex justify-center">
               <AltsanHummingbirdLogo variant="light" isFlying size={48} />
             </div>
@@ -55,6 +71,7 @@ export const ClosingHeroAndFooter: React.FC<ClosingProps> = ({
                 <span>Launch Web App</span>
                 <ArrowUpRight className="h-4 w-4 text-[#FF6B57]" />
               </a>
+            </div>
             </div>
           </motion.div>
         </div>

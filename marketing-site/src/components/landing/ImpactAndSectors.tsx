@@ -1,5 +1,5 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useRef } from 'react';
+import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
 import { Building2, HeartPulse, Briefcase, ArrowUpRight, ShieldAlert } from 'lucide-react';
 
 const SECTORS = [
@@ -45,9 +45,18 @@ const HUBS = [
 ];
 
 export const ImpactAndSectors: React.FC = () => {
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const smoothScroll = useSpring(scrollYProgress, { stiffness: 90, damping: 20 });
+  const centerCardY = useTransform(smoothScroll, [0, 1], [36, -24]);
+
   return (
     <section
       id="sectors"
+      ref={sectionRef}
       className="bg-[#FAF3E0] py-24 sm:py-32 text-[#1A1512]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
@@ -74,20 +83,19 @@ export const ImpactAndSectors: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* Asymmetrical 3-Card Sector Collage with Editorial Photography */}
+        {/* Asymmetrical 3-Card Sector Collage with Scroll Parallax */}
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {SECTORS.map((sec, idx) => (
             <motion.a
               key={sec.title}
               href={sec.href}
+              style={idx === 1 ? { y: centerCardY } : undefined}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ type: 'spring', stiffness: 100, damping: 20, delay: idx * 0.08 }}
-              whileHover={{ y: -6 }}
-              className={`group flex flex-col justify-between overflow-hidden rounded-[2rem] border border-[#1A1512]/10 bg-white/90 shadow-sm transition-shadow hover:shadow-xl ${
-                idx === 1 ? 'md:translate-y-6' : ''
-              }`}
+              whileHover={{ y: -8 }}
+              className="group flex flex-col justify-between overflow-hidden rounded-[2rem] border border-[#1A1512]/10 bg-white/90 shadow-sm transition-shadow hover:shadow-xl"
             >
               <div>
                 <div className="relative h-52 w-full overflow-hidden bg-[#EFEAE0]">
