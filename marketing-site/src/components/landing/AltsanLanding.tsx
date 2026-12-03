@@ -4,6 +4,8 @@ import { ScrollHummingbirdTracker } from './ScrollHummingbirdTracker';
 import { StoryHero } from './StoryHero';
 import { CommandPortalHero } from './CommandPortalHero';
 import { StickyStoryTheater } from './StickyStoryTheater';
+import { ComparisonCurtainHero } from './ComparisonCurtainHero';
+import { HorizontalFilmstripHero } from './HorizontalFilmstripHero';
 import { ImpactAndSectors } from './ImpactAndSectors';
 import { ClosingHeroAndFooter } from './ClosingHeroAndFooter';
 
@@ -29,6 +31,8 @@ export const AltsanLanding: React.FC<AltsanLandingProps> = ({
       </div>
       <CommandPortalHero />
       <StickyStoryTheater />
+      <ComparisonCurtainHero />
+      <HorizontalFilmstripHero />
       <ImpactAndSectors />
       <ClosingHeroAndFooter
         appUrl={appUrl}
