@@ -1,6 +1,8 @@
 import React from 'react';
 import { Navbar } from './Navbar';
+import { ScrollHummingbirdTracker } from './ScrollHummingbirdTracker';
 import { StoryHero } from './StoryHero';
+import { CommandPortalHero } from './CommandPortalHero';
 import { StickyStoryTheater } from './StickyStoryTheater';
 import { ImpactAndSectors } from './ImpactAndSectors';
 import { ClosingHeroAndFooter } from './ClosingHeroAndFooter';
@@ -20,10 +22,12 @@ export const AltsanLanding: React.FC<AltsanLandingProps> = ({
 }) => {
   return (
     <div className="min-h-screen overflow-x-clip antialiased selection:bg-[#1668E3]/20 selection:text-[#101828]">
+      <ScrollHummingbirdTracker />
       <div className="bg-bluebird-sky">
         <Navbar appUrl={appUrl} />
         <StoryHero appUrl={appUrl} />
       </div>
+      <CommandPortalHero />
       <StickyStoryTheater />
       <ImpactAndSectors />
       <ClosingHeroAndFooter

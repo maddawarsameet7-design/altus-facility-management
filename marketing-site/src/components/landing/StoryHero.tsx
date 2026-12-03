@@ -106,22 +106,34 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
       <div className="relative z-20 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10">
         <div className="grid items-end gap-8 lg:grid-cols-12">
           {/* Bottom-Left: Editorial Headline + Dual Pill CTAs */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 100, damping: 20, delay: 0.15 }}
-            className="lg:col-span-6"
-          >
-            <h1 className="font-serif-editorial text-4xl font-normal tracking-[-0.02em] text-[#101828] sm:text-5xl lg:text-[3.4rem] lg:leading-[1.06]">
-              Precision ground staff,{' '}
-              <span className="italic text-[#1668E3]">verified in flight.</span>
-            </h1>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-[#101828]/75 sm:text-base">
+          <div className="lg:col-span-6">
+            <div className="overflow-hidden">
+              <motion.h1
+                initial={{ y: 48, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 100, damping: 20, delay: 0.12 }}
+                className="font-serif-editorial text-4xl font-normal tracking-[-0.02em] text-[#101828] sm:text-5xl lg:text-[3.4rem] lg:leading-[1.06]"
+              >
+                Precision ground staff,{' '}
+                <span className="italic text-[#1668E3]">verified in flight.</span>
+              </motion.h1>
+            </div>
+            <motion.p
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 100, damping: 20, delay: 0.22 }}
+              className="mt-3 max-w-md text-sm leading-relaxed text-[#101828]/75 sm:text-base"
+            >
               Hardware-geofenced housekeeping, photo-verified hygiene audits, and
               &lt;15-minute reliever dispatch for Pune &amp; PCMC societies, hospitals, and offices.
-            </p>
+            </motion.p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 100, damping: 20, delay: 0.3 }}
+              className="mt-6 flex flex-wrap items-center gap-3"
+            >
               <motion.a
                 href="/contact"
                 whileHover={{ scale: 1.03, y: -1 }}
@@ -141,8 +153,8 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
                 <span>Launch Web App</span>
                 <ArrowUpRight className="h-4 w-4 text-[#1668E3]" />
               </a>
-            </div>
-          </motion.div>
+            </motion.div>
+          </div>
 
           {/* Bottom-Right: Compact Overlapping Frosted Glass Cards */}
           <motion.div
