@@ -25,7 +25,7 @@ export const AltsanLanding: React.FC<AltsanLandingProps> = ({
   return (
     <div className="min-h-screen overflow-x-clip antialiased selection:bg-[#1668E3]/20 selection:text-[#101828]">
       <ScrollHummingbirdTracker />
-      <div className="bg-bluebird-sky">
+      <div className="bg-[#0B0D18]">
         <Navbar appUrl={appUrl} />
         <StoryHero appUrl={appUrl} />
       </div>

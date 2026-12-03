@@ -118,7 +118,7 @@ export const CommandPortalHero: React.FC = () => {
   return (
     <section
       ref={portalRef}
-      className="relative bg-[#DCE6F0] py-8 sm:py-12"
+      className="relative bg-[#0B0D18] py-8 sm:py-12"
     >
       <motion.div
         style={{ scale, borderRadius: radius }}

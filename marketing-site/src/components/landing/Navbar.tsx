@@ -23,17 +23,17 @@ export const Navbar: React.FC<NavbarProps> = ({ appUrl }) => {
       <div className="mx-auto max-w-7xl pointer-events-auto">
         <nav
           aria-label="Primary Navigation"
-          className="glass-frosted flex items-center justify-between rounded-full px-4 py-2 sm:px-6"
+          className="flex items-center justify-between rounded-full border border-white/15 bg-[#0D1020]/65 px-4 py-2 text-white shadow-xl backdrop-blur-xl sm:px-6"
         >
           {/* Minimalist Lowercase Wordmark + Animated Hummingbird */}
           <a
             href="/"
-            className="flex items-center gap-2.5 rounded-full py-1 pr-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1668E3]"
+            className="flex items-center gap-2.5 rounded-full py-1 pr-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B57]"
             onMouseEnter={() => setLogoHovered(true)}
             onMouseLeave={() => setLogoHovered(false)}
           >
-            <AltsanHummingbirdLogo isHovered={logoHovered} size={30} />
-            <span className="font-display text-base font-bold tracking-tight text-[#101828]">
+            <AltsanHummingbirdLogo isHovered={logoHovered} size={32} />
+            <span className="font-display text-base font-bold tracking-tight text-white">
               altsan
             </span>
           </a>
@@ -44,7 +44,7 @@ export const Navbar: React.FC<NavbarProps> = ({ appUrl }) => {
               <li key={item.label}>
                 <a
                   href={item.href}
-                  className="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-[#101828]/75 transition-colors hover:bg-white/60 hover:text-[#101828]"
+                  className="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white"
                 >
                   {item.label}
                 </a>
@@ -58,14 +58,14 @@ export const Navbar: React.FC<NavbarProps> = ({ appUrl }) => {
               href={appUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#101828]/15 bg-white/75 px-4 py-1.5 text-[13px] font-semibold text-[#101828] transition-all hover:bg-white"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-[13px] font-semibold text-white transition-all hover:bg-white/20"
             >
               <span>Launch Web App</span>
-              <ArrowUpRight className="h-3.5 w-3.5 text-[#1668E3]" />
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#FF6B57]" />
             </a>
             <a
               href="/contact"
-              className="inline-flex items-center rounded-full bg-[#1668E3] px-4 py-1.5 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-[#1254B8]"
+              className="inline-flex items-center rounded-full bg-[#FF6B57] px-4 py-1.5 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-[#E85642]"
             >
               Request Proposal
             </a>
@@ -75,7 +75,7 @@ export const Navbar: React.FC<NavbarProps> = ({ appUrl }) => {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex md:hidden items-center justify-center rounded-full bg-white/70 p-2 text-[#101828]"
+            className="inline-flex md:hidden items-center justify-center rounded-full bg-white/10 p-2 text-white"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
           >
@@ -90,7 +90,7 @@ export const Navbar: React.FC<NavbarProps> = ({ appUrl }) => {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.98 }}
               transition={{ type: 'spring', stiffness: 220, damping: 24 }}
-              className="glass-frosted mt-2 rounded-3xl p-4 md:hidden"
+              className="mt-2 rounded-3xl border border-white/15 bg-[#0D1020]/90 p-4 text-white backdrop-blur-xl md:hidden"
             >
               <div className="flex flex-col gap-1.5">
                 {NAV_LINKS.map((item) => (
@@ -98,25 +98,25 @@ export const Navbar: React.FC<NavbarProps> = ({ appUrl }) => {
                     key={item.label}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
-                    className="rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#101828] hover:bg-white/60"
+                    className="rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
                   >
                     {item.label}
                   </a>
                 ))}
-                <div className="my-2 h-px bg-[#101828]/10" />
+                <div className="my-2 h-px bg-white/10" />
                 <a
                   href={appUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between rounded-xl bg-white/80 px-4 py-2.5 text-sm font-semibold text-[#101828]"
+                  className="flex items-center justify-between rounded-xl bg-white/10 px-4 py-2.5 text-sm font-semibold text-white"
                 >
                   <span>Launch Web App</span>
-                  <ArrowUpRight className="h-4 w-4 text-[#1668E3]" />
+                  <ArrowUpRight className="h-4 w-4 text-[#FF6B57]" />
                 </a>
                 <a
                   href="/contact"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-center rounded-xl bg-[#1668E3] px-4 py-3 text-sm font-semibold text-white"
+                  className="flex items-center justify-center rounded-xl bg-[#FF6B57] px-4 py-3 text-sm font-semibold text-white"
                 >
                   Request Proposal
                 </a>
