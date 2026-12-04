@@ -44,6 +44,14 @@ export default function App() {
   const [revealModal, setRevealModal] = useState(null);
   const [revealReason, setRevealReason] = useState('');
   const [revealedResult, setRevealedResult] = useState(null);
+  const [createStaffModal, setCreateStaffModal] = useState(false);
+  const [newStaff, setNewStaff] = useState({
+    email: '',
+    full_name: '',
+    staff_role: 'OPS_MANAGER',
+    department: 'Operations',
+    password: '',
+  });
 
   useEffect(() => {
     const onExpire = () => setUser(null);
@@ -127,6 +135,35 @@ export default function App() {
       loadTab('workers');
     } catch (err) {
       setError(err.response?.data?.detail || 'Verification update failed.');
+    }
+  }
+
+  async function handleCreateStaff(e) {
+    e.preventDefault();
+    setError('');
+    try {
+      await api.post('/staff/users/', newStaff);
+      setCreateStaffModal(false);
+      setNewStaff({
+        email: '',
+        full_name: '',
+        staff_role: 'OPS_MANAGER',
+        department: 'Operations',
+        password: '',
+      });
+      loadTab('staff');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to create staff user.');
+    }
+  }
+
+  async function handleDisableStaff(userId) {
+    setError('');
+    try {
+      await api.post(`/staff/users/${userId}/disable/`, {});
+      loadTab('staff');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to disable staff user.');
     }
   }
 
@@ -358,7 +395,12 @@ export default function App() {
         {tab === 'staff' && (
           <>
             <div className="card table-wrap">
-              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Staff Accounts</h2>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <h2 style={{ margin: 0, fontSize: 'var(--text-h2)' }}>Staff Accounts</h2>
+                <button type="button" className="btn btn-primary" onClick={() => setCreateStaffModal(true)}>
+                  + New Staff User
+                </button>
+              </div>
               <table>
                 <thead>
                   <tr>
@@ -367,6 +409,7 @@ export default function App() {
                     <th>Role</th>
                     <th>Status</th>
                     <th>MFA</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -381,6 +424,13 @@ export default function App() {
                         </span>
                       </td>
                       <td>{s.mfa_enrolled ? 'Enrolled' : 'Pending'}</td>
+                      <td>
+                        {s.status === 'ACTIVE' && s.id !== user.id && (
+                          <button type="button" className="btn" onClick={() => handleDisableStaff(s.id)}>
+                            Disable
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -430,6 +480,70 @@ export default function App() {
             <div className="card">
               <div className="kpi-label">Break-Glass Active</div>
               <div className="kpi-value">{health.active_break_glass_grants}</div>
+            </div>
+          </div>
+        )}
+
+        {createStaffModal && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Create Staff User">
+            <div className="card modal-panel">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Create Named Staff Account</h2>
+              <form onSubmit={handleCreateStaff} style={{ display: 'grid', gap: 10 }}>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Work Email</div>
+                  <input
+                    className="input"
+                    type="email"
+                    value={newStaff.email}
+                    onChange={(e) => setNewStaff({ ...newStaff, email: e.target.value })}
+                    required
+                  />
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Full Name</div>
+                  <input
+                    className="input"
+                    type="text"
+                    value={newStaff.full_name}
+                    onChange={(e) => setNewStaff({ ...newStaff, full_name: e.target.value })}
+                  />
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Staff Role</div>
+                  <select
+                    className="input"
+                    value={newStaff.staff_role}
+                    onChange={(e) => setNewStaff({ ...newStaff, staff_role: e.target.value })}
+                  >
+                    <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                    <option value="TECH_ADMIN">TECH_ADMIN</option>
+                    <option value="OPS_MANAGER">OPS_MANAGER</option>
+                    <option value="HR_PAYROLL">HR_PAYROLL</option>
+                    <option value="FINANCE">FINANCE</option>
+                    <option value="SALES_SUPPORT">SALES_SUPPORT</option>
+                    <option value="AUDITOR">AUDITOR</option>
+                  </select>
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Initial Password (min 12 chars)</div>
+                  <input
+                    className="input"
+                    type="password"
+                    minLength={12}
+                    value={newStaff.password}
+                    onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })}
+                    required
+                  />
+                </label>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 6 }}>
+                  <button type="button" className="btn" onClick={() => setCreateStaffModal(false)}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn btn-primary">
+                    Create Staff User
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}

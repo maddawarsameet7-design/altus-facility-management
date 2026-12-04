@@ -31,6 +31,12 @@
   --bg-surface: #FFFFFF;
   --bg-raised: #F1F5F9;
 
+  --glass-surface: rgba(255, 255, 255, 0.74);
+  --glass-raised: rgba(241, 245, 249, 0.78);
+  --glass-border: rgba(226, 232, 240, 0.88);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --glass-blur: blur(12px);
+
   --text-primary: #0F172A;
   --text-muted: #475569;
   --text-link: #2563EB;
