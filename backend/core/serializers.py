@@ -5,6 +5,7 @@ from .models import (
     ServiceCategory, ServiceRequest, Assignment,
     Attendance, Review, ChatMessage, PaymentTransaction, DeviceToken,
     Society, Site, Membership, SocietySettings, InviteCode,
+    ClientGroup, CostCentre, Invoice,
 )
 from .terminology import get_terms
 
@@ -241,6 +242,40 @@ class InviteCodeSerializer(serializers.ModelSerializer):
             'is_valid', 'created_at'
         ]
         read_only_fields = ['id', 'code', 'use_count', 'created_at']
+
+
+class CostCentreSerializer(serializers.ModelSerializer):
+    society_name = serializers.ReadOnlyField(source='society.name')
+
+    class Meta:
+        model = CostCentre
+        fields = [
+            'id', 'society', 'society_name', 'name', 'code',
+            'po_number', 'billing_email', 'gstin', 'is_active', 'created_at'
+        ]
+        read_only_fields = ['id', 'society', 'created_at']
+
+
+class InvoiceSerializer(serializers.ModelSerializer):
+    society_name = serializers.ReadOnlyField(source='society.name')
+    cost_centre_code = serializers.ReadOnlyField(source='cost_centre.code')
+
+    class Meta:
+        model = Invoice
+        fields = [
+            'id', 'society', 'society_name', 'cost_centre', 'cost_centre_code',
+            'invoice_number', 'period_start', 'period_end', 'po_number',
+            'subtotal', 'gst_amount', 'total_amount', 'attendance_annexure',
+            'status', 'created_at'
+        ]
+        read_only_fields = ['id', 'society', 'created_at']
+
+
+class ClientGroupSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ClientGroup
+        fields = ['id', 'name', 'is_active', 'created_at']
+        read_only_fields = ['id', 'created_at']
 
 
 class ReviewSerializer(serializers.ModelSerializer):

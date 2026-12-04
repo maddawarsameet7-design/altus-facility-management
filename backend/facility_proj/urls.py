@@ -36,7 +36,7 @@ from core.views_attendance import (
 )
 from core.views_society import (
     SocietyViewSet, SiteViewSet, SocietySettingsViewSet, JoinSocietyView,
-    TerminologyView
+    TerminologyView, CostCentreViewSet, InvoiceViewSet, ClientGroupRollupView
 )
 from core.views_payments import CreateRazorpayOrderView, VerifyRazorpayPaymentView
 from core.views_staffing import (
@@ -67,6 +67,8 @@ router.register(r'attendance', AttendanceViewSet, basename='attendance')
 router.register(r'societies', SocietyViewSet, basename='society')
 router.register(r'sites', SiteViewSet, basename='site')
 router.register(r'society-settings', SocietySettingsViewSet, basename='society-settings')
+router.register(r'cost-centres', CostCentreViewSet, basename='cost-centre')
+router.register(r'invoices', InvoiceViewSet, basename='invoice')
 router.register(r'roster/posts', PostViewSet, basename='roster-post')
 router.register(r'roster/shifts', ShiftViewSet, basename='roster-shift')
 router.register(r'roster/assignments', RosterAssignmentViewSet, basename='roster-assignment')
@@ -140,6 +142,7 @@ urlpatterns = [
     # Society join (invite code) & Terminology
     path('api/societies/join/', JoinSocietyView.as_view(), name='society_join'),
     path('api/terminology/', TerminologyView.as_view(), name='terminology'),
+    path('api/client-groups/rollup/', ClientGroupRollupView.as_view(), name='client_group_rollup'),
     
     # Router-generated API endpoints
     path('api/', include(router.urls)),

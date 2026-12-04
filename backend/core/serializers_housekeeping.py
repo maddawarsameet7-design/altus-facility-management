@@ -9,9 +9,15 @@ from core.models import (
 
 
 class AreaSerializer(serializers.ModelSerializer):
+    cost_centre_code = serializers.CharField(source='cost_centre.code', read_only=True)
+
     class Meta:
         model = Area
-        fields = ['id', 'society', 'site', 'name', 'floor_or_block', 'is_active', 'created_at', 'updated_at']
+        fields = [
+            'id', 'society', 'site', 'name', 'area_type', 'parent_area',
+            'criticality', 'cost_centre', 'cost_centre_code',
+            'floor_or_block', 'is_active', 'created_at', 'updated_at'
+        ]
         read_only_fields = ['id', 'society', 'created_at', 'updated_at']
 
 

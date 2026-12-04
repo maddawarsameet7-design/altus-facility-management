@@ -11,12 +11,14 @@ from .staffing_utils import calculate_schedule_warnings
 class PostSerializer(serializers.ModelSerializer):
     site_name = serializers.CharField(source='site.name', read_only=True)
     society_name = serializers.CharField(source='society.name', read_only=True)
+    cost_centre_code = serializers.CharField(source='cost_centre.code', read_only=True)
 
     class Meta:
         model = Post
         fields = [
             'id', 'society', 'society_name', 'site', 'site_name',
             'name', 'category', 'billing_basis', 'client_rate',
+            'criticality', 'cost_centre', 'cost_centre_code',
             'is_active', 'notes', 'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']

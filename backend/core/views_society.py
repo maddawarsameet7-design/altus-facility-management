@@ -12,12 +12,19 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.throttling import ScopedRateThrottle
 
-from .models import Society, Site, Membership, SocietySettings, InviteCode, User
+from .models import (
+    Society, Site, Membership, SocietySettings, InviteCode, User,
+    CostCentre, Invoice, ClientGroup
+)
 from .serializers import (
     SocietySerializer, SiteSerializer, MembershipSerializer,
     SocietySettingsSerializer, InviteCodeSerializer,
+    CostCentreSerializer, InvoiceSerializer,
 )
-from .permissions import IsDirectorOnly, IsOpsUser, IsSocietyChairman
+from .permissions import (
+    IsDirectorOnly, IsOpsUser, IsSocietyChairman,
+    ReadOnlyForAuditor, CLIENT_ADMIN_ROLES
+)
 from .mixins import SocietyScopedMixin, get_user_society_ids
 from .terminology import get_terms, TERMINOLOGY
 
@@ -395,4 +402,78 @@ class TerminologyView(APIView):
                 'terms': get_terms(client_type, lang),
             })
         return Response({'terminology': TERMINOLOGY})
+
+
+class CostCentreViewSet(SocietyScopedMixin, viewsets.ModelViewSet):
+    """
+    CRUD for CostCentres (linked to Areas, Posts, and Invoices).
+    Cross-client access returns 404 via SocietyScopedMixin.
+    """
+    queryset = CostCentre.objects.select_related('society')
+    serializer_class = CostCentreSerializer
+    permission_classes = [permissions.IsAuthenticated, ReadOnlyForAuditor]
+
+    def get_permissions(self):
+        if self.action in ['create', 'update', 'partial_update', 'destroy']:
+            return [permissions.IsAuthenticated(), ReadOnlyForAuditor(), (IsOpsUser | IsSocietyChairman)()]
+        return [permissions.IsAuthenticated()]
+
+
+class InvoiceViewSet(SocietyScopedMixin, viewsets.ModelViewSet):
+    """
+    Billing invoices with PO/CostCentre references and aggregate attendance annexure.
+    Accessible to BILLING_CONTACT, CLIENT_ADMIN/CHAIRMAN, AUDITOR (read-only), SUPERVISOR, DIRECTOR.
+    Blocked for DEPARTMENT_HEAD, MEMBER, WORKER.
+    """
+    queryset = Invoice.objects.select_related('society', 'cost_centre')
+    serializer_class = InvoiceSerializer
+
+    def get_permissions(self):
+        return [permissions.IsAuthenticated(), ReadOnlyForAuditor()]
+
+    def get_queryset(self):
+        user = self.request.user
+        role = getattr(user, 'role', '')
+        if role not in ('DIRECTOR', 'SUPERVISOR', 'CHAIRMAN', 'CLIENT_ADMIN', 'BILLING_CONTACT', 'AUDITOR'):
+            return Invoice.objects.none()
+        return super().get_queryset()
+
+    def create(self, request, *args, **kwargs):
+        role = getattr(request.user, 'role', '')
+        if role not in ('DIRECTOR', 'SUPERVISOR'):
+            return Response({'error': 'Only Ops can issue invoices.'}, status=403)
+        return super().create(request, *args, **kwargs)
+
+
+class ClientGroupRollupView(APIView):
+    """
+    GET /api/client-groups/rollup/
+    Returns multi-site / multi-client rollup for ClientGroup admins or Directors.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        role = getattr(user, 'role', '')
+        if role == 'DIRECTOR':
+            groups = ClientGroup.objects.prefetch_related('societies__sites').all()
+        else:
+            groups = ClientGroup.objects.filter(admins=user, is_active=True).prefetch_related('societies__sites')
+        data = []
+        for g in groups:
+            socs = g.societies.filter(is_active=True)
+            data.append({
+                'id': str(g.id),
+                'name': g.name,
+                'clients': [
+                    {
+                        'id': str(s.id),
+                        'name': s.name,
+                        'client_type': s.client_type,
+                        'site_count': s.sites.filter(is_active=True).count(),
+                    }
+                    for s in socs
+                ],
+            })
+        return Response({'groups': data})
 

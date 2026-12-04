@@ -38,6 +38,24 @@ class User(AbstractUser):
 
 # ─── MULTI-TENANCY MODELS ────────────────────────────────────────────────────
 
+class ClientGroup(models.Model):
+    """
+    Optional parent organisation grouping multiple Society/Hospital/Office clients
+    so a group admin can view a multi-site rollup without breaking single-tenant isolation.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=255)
+    admins = models.ManyToManyField(User, blank=True, related_name='managed_client_groups')
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
 class Society(models.Model):
     """
     Top-level tenant entity. A Society is a client of Altus —
@@ -49,6 +67,9 @@ class Society(models.Model):
         ('HOSPITAL', 'Hospital / Healthcare'),
         ('OFFICE', 'Corporate / Office'),
     ]
+    client_group = models.ForeignKey(
+        ClientGroup, on_delete=models.SET_NULL, null=True, blank=True, related_name='societies'
+    )
     name = models.CharField(max_length=255)
     client_type = models.CharField(max_length=20, choices=CLIENT_TYPE_CHOICES, default='SOCIETY')
     address = models.TextField()
@@ -553,6 +574,62 @@ class DeviceToken(models.Model):
 
 # ─── MANAGED STAFFING FOUNDATION MODELS ──────────────────────────────────────
 
+class CostCentre(models.Model):
+    """
+    Billing & accounting cost centre (department, ward, or campus budget unit)
+    linked to Areas, Posts, and Invoices.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='cost_centres')
+    name = models.CharField(max_length=255)
+    code = models.CharField(max_length=64)
+    po_number = models.CharField(max_length=100, blank=True, default='')
+    billing_email = models.EmailField(blank=True, default='')
+    gstin = models.CharField(max_length=20, blank=True, default='')
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('society', 'code')
+        ordering = ['code', 'name']
+
+    def __str__(self):
+        return f"{self.code} - {self.name}"
+
+
+class Invoice(models.Model):
+    """
+    Monthly billing invoice with PO/CostCentre references and aggregate
+    attendance annexure (contains zero worker PII, KYC, selfies, or raw photos).
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='invoices')
+    cost_centre = models.ForeignKey(
+        CostCentre, on_delete=models.SET_NULL, null=True, blank=True, related_name='invoices'
+    )
+    invoice_number = models.CharField(max_length=64, unique=True)
+    period_start = models.DateField()
+    period_end = models.DateField()
+    po_number = models.CharField(max_length=100, blank=True, default='')
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    gst_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    attendance_annexure = models.JSONField(default=dict, blank=True)
+    STATUS_CHOICES = [
+        ('DRAFT', 'Draft'),
+        ('ISSUED', 'Issued'),
+        ('PAID', 'Paid'),
+    ]
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ISSUED')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-period_end', '-created_at']
+
+    def __str__(self):
+        return f"{self.invoice_number} ({self.society.name})"
+
+
 class Post(models.Model):
     """
     A staffed position at a client's Site (e.g. 'Block A Housekeeping', 'Gate 1 Night Guard').
@@ -576,6 +653,14 @@ class Post(models.Model):
     ]
     billing_basis = models.CharField(max_length=25, choices=BILLING_BASIS_CHOICES, default='PER_SHIFT')
     client_rate = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    CRITICALITY_CHOICES = [
+        ('STANDARD', 'Standard'),
+        ('CRITICAL', 'Critical'),
+    ]
+    criticality = models.CharField(max_length=20, choices=CRITICALITY_CHOICES, default='STANDARD')
+    cost_centre = models.ForeignKey(
+        CostCentre, on_delete=models.SET_NULL, null=True, blank=True, related_name='posts'
+    )
     is_active = models.BooleanField(default=True)
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -1121,6 +1206,26 @@ class Area(models.Model):
     society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='areas')
     site = models.ForeignKey(Site, on_delete=models.PROTECT, related_name='areas')
     name = models.CharField(max_length=100)
+    AREA_TYPE_CHOICES = [
+        ('WING', 'Wing'),
+        ('FLOOR', 'Floor'),
+        ('WARD', 'Ward'),
+        ('DEPARTMENT', 'Department'),
+        ('ZONE', 'Zone'),
+        ('COMMON', 'Common Area'),
+    ]
+    area_type = models.CharField(max_length=20, choices=AREA_TYPE_CHOICES, default='COMMON')
+    parent_area = models.ForeignKey(
+        'self', on_delete=models.SET_NULL, null=True, blank=True, related_name='sub_areas'
+    )
+    CRITICALITY_CHOICES = [
+        ('STANDARD', 'Standard'),
+        ('CRITICAL', 'Critical'),
+    ]
+    criticality = models.CharField(max_length=20, choices=CRITICALITY_CHOICES, default='STANDARD')
+    cost_centre = models.ForeignKey(
+        CostCentre, on_delete=models.SET_NULL, null=True, blank=True, related_name='areas'
+    )
     floor_or_block = models.CharField(max_length=50, blank=True, default='')
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
