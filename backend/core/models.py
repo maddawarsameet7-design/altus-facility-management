@@ -15,11 +15,16 @@ class User(AbstractUser):
     ROLE_CHOICES = [
         ('MEMBER', 'Society Member'),
         ('CHAIRMAN', 'Society Chairman'),
+        ('CLIENT_ADMIN', 'Client Admin'),
+        ('SITE_MANAGER', 'Site Manager'),
+        ('DEPARTMENT_HEAD', 'Department Head'),
+        ('BILLING_CONTACT', 'Billing Contact'),
+        ('AUDITOR', 'Auditor (Read-Only)'),
         ('WORKER', 'Facility Worker'),
         ('SUPERVISOR', 'Facility Supervisor'),
         ('DIRECTOR', 'Platform Director')
     ]
-    role = models.CharField(max_length=15, choices=ROLE_CHOICES, default='MEMBER')
+    role = models.CharField(max_length=24, choices=ROLE_CHOICES, default='MEMBER')
 
     groups = models.ManyToManyField(
         'auth.Group', related_name='custom_user_set', blank=True,
@@ -104,10 +109,17 @@ class Membership(models.Model):
     ROLE_CHOICES = [
         ('MEMBER', 'Member'),
         ('CHAIRMAN', 'Chairman'),
+        ('CLIENT_ADMIN', 'Client Admin'),
+        ('SITE_MANAGER', 'Site Manager'),
+        ('DEPARTMENT_HEAD', 'Department Head'),
+        ('BILLING_CONTACT', 'Billing Contact'),
+        ('AUDITOR', 'Auditor (Read-Only)'),
         ('SUPERVISOR', 'Supervisor'),
     ]
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='MEMBER')
+    role = models.CharField(max_length=24, choices=ROLE_CHOICES, default='MEMBER')
     flat_or_unit = models.CharField(max_length=50, blank=True, null=True)
+    assigned_areas = models.ManyToManyField('Area', blank=True, related_name='assigned_memberships')
+    assigned_sites = models.ManyToManyField('Site', blank=True, related_name='assigned_memberships')
     is_active = models.BooleanField(default=True)
     joined_at = models.DateTimeField(auto_now_add=True)
 
@@ -209,9 +221,14 @@ class InviteCode(models.Model):
     ROLE_CHOICES = [
         ('MEMBER', 'Member'),
         ('CHAIRMAN', 'Chairman'),
+        ('CLIENT_ADMIN', 'Client Admin'),
+        ('SITE_MANAGER', 'Site Manager'),
+        ('DEPARTMENT_HEAD', 'Department Head'),
+        ('BILLING_CONTACT', 'Billing Contact'),
+        ('AUDITOR', 'Auditor (Read-Only)'),
         ('SUPERVISOR', 'Supervisor'),
     ]
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='MEMBER')
+    role = models.CharField(max_length=24, choices=ROLE_CHOICES, default='MEMBER')
     code = models.CharField(max_length=30, unique=True, default=_generate_invite_code)
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
     expires_at = models.DateTimeField(null=True, blank=True)

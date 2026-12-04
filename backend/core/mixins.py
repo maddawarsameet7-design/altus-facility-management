@@ -16,7 +16,8 @@ society IDs cannot be probed.
 """
 
 from django.http import Http404
-from rest_framework import status
+from rest_framework import permissions, status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from .models import Membership, Society
 
@@ -34,14 +35,34 @@ def get_user_society_ids(user):
     ).values_list('society_id', flat=True)
 
 
+def get_user_area_ids(user, society_id=None):
+    """Return Area PKs assigned to this user's active Membership(s) (for DEPARTMENT_HEAD)."""
+    if not user or not user.is_authenticated:
+        return []
+    qs = Membership.objects.filter(user=user, is_active=True)
+    if society_id:
+        qs = qs.filter(society_id=society_id)
+    area_ids = list(qs.values_list('assigned_areas__id', flat=True))
+    return [aid for aid in area_ids if aid is not None]
+
+
 class SocietyScopedMixin:
     """
     Mixin for ModelViewSet subclasses that store a `society` FK or self-reference.
 
     The host ViewSet must define `society_field` (default: 'society') pointing
     to the ForeignKey field name used in the queryset filter.
+    Optional `area_field` (e.g. 'id' on AreaViewSet, 'area' on TaskInstance/Complaint)
+    scopes DEPARTMENT_HEAD to their assigned_areas.
     """
     society_field = 'society'
+    area_field = None
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        role = getattr(request.user, 'role', '') if request.user and request.user.is_authenticated else ''
+        if role == 'AUDITOR' and request.method not in permissions.SAFE_METHODS:
+            raise PermissionDenied("Auditors have read-only access.")
 
     # ── Queryset scoping ──────────────────────────────────────────────────────
 
@@ -70,11 +91,19 @@ class SocietyScopedMixin:
 
         if target_soc:
             if str(target_soc) in str_society_ids:
-                return qs.filter(**{f"{self.society_field}": target_soc})
-            # If target society is not one the user belongs to, return none for isolation
-            return qs.none()
+                qs = qs.filter(**{f"{self.society_field}": target_soc})
+            else:
+                return qs.none()
+        else:
+            qs = qs.filter(**{f"{self.society_field}__in": society_ids})
 
-        return qs.filter(**{f"{self.society_field}__in": society_ids})
+        if role == 'DEPARTMENT_HEAD' and self.area_field:
+            area_ids = get_user_area_ids(user, target_soc)
+            if not area_ids:
+                return qs.none()
+            qs = qs.filter(**{f"{self.area_field}__in": area_ids})
+
+        return qs
 
     # ── Object-level: 404 instead of 403 for cross-society access ────────────
 
@@ -124,7 +153,7 @@ class SocietyScopedMixin:
                     raise Http404
             return None
 
-        if role in ('MEMBER', 'CHAIRMAN'):
+        if role in ('MEMBER', 'CHAIRMAN', 'CLIENT_ADMIN', 'SITE_MANAGER', 'DEPARTMENT_HEAD'):
             preferred_soc = (
                 request.data.get('society_id') or 
                 request.data.get('society') or 

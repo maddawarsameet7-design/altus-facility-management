@@ -16,6 +16,16 @@ from rest_framework import permissions
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 
+CLIENT_ADMIN_ROLES = ('CHAIRMAN', 'CLIENT_ADMIN')
+REQUESTER_ROLES = ('MEMBER', 'DEPARTMENT_HEAD')
+BILLING_ROLES = ('BILLING_CONTACT',)
+AUDITOR_ROLES = ('AUDITOR',)
+CLIENT_SIDE_ROLES = (
+    'MEMBER', 'CHAIRMAN', 'CLIENT_ADMIN', 'SITE_MANAGER',
+    'DEPARTMENT_HEAD', 'BILLING_CONTACT', 'AUDITOR',
+)
+
+
 def _role(request):
     """Safely retrieve the authenticated user's role string."""
     if request.user and request.user.is_authenticated:
@@ -26,19 +36,74 @@ def _role(request):
 # ─── Single-Role Guards ───────────────────────────────────────────────────────
 
 class IsMember(permissions.BasePermission):
-    """Society residents — can submit and pay for service requests."""
-    message = "Access restricted to Society Members."
+    """Society residents / Department heads — can submit service requests."""
+    message = "Access restricted to Society Members or Department Heads."
 
     def has_permission(self, request, view):
-        return _role(request) == 'MEMBER'
+        return _role(request) in REQUESTER_ROLES
 
 
 class IsChairman(permissions.BasePermission):
-    """Society chairman — elevated member with broader read access."""
-    message = "Access restricted to Society Chairmen."
+    """Society chairman / Client admin — elevated client-side access."""
+    message = "Access restricted to Client Admins and Chairmen."
 
     def has_permission(self, request, view):
-        return _role(request) == 'CHAIRMAN'
+        return _role(request) in CLIENT_ADMIN_ROLES
+
+
+class IsClientAdmin(IsChairman):
+    """Alias for IsChairman supporting CLIENT_ADMIN and CHAIRMAN identically."""
+    pass
+
+
+class IsSiteManager(permissions.BasePermission):
+    """Site manager — manages operations for assigned sites."""
+    message = "Access restricted to Site Managers."
+
+    def has_permission(self, request, view):
+        return _role(request) == 'SITE_MANAGER'
+
+
+class IsDepartmentHead(IsMember):
+    """Department head / Ward in-charge (maps identically to MEMBER)."""
+    pass
+
+
+class IsBillingContact(permissions.BasePermission):
+    """Billing contact — invoices, annexures, PO and cost centres only."""
+    message = "Access restricted to Billing Contacts."
+
+    def has_permission(self, request, view):
+        return _role(request) == 'BILLING_CONTACT'
+
+
+class IsAuditor(permissions.BasePermission):
+    """Read-only auditor."""
+    message = "Access restricted to Auditors."
+
+    def has_permission(self, request, view):
+        return _role(request) == 'AUDITOR'
+
+
+class ReadOnlyForAuditor(permissions.BasePermission):
+    """Denies all write/unsafe methods for AUDITOR users."""
+    message = "Auditors have read-only access."
+
+    def has_permission(self, request, view):
+        if _role(request) == 'AUDITOR' and request.method not in permissions.SAFE_METHODS:
+            return False
+        return True
+
+
+class DenyBillingContact(permissions.BasePermission):
+    """
+    Blocks BILLING_CONTACT from worker personal data, KYC documents,
+    attendance selfies, and raw task/inspection photos.
+    """
+    message = "Billing contacts cannot access worker personal data, selfies, or raw photos."
+
+    def has_permission(self, request, view):
+        return _role(request) != 'BILLING_CONTACT'
 
 
 class IsWorker(permissions.BasePermission):
@@ -69,13 +134,13 @@ class IsDirector(permissions.BasePermission):
 
 class IsClientUser(permissions.BasePermission):
     """
-    Members and Chairmen — the 'client side' of the platform.
-    Used for: creating service requests, viewing booking history, making payments.
+    Client-side roles — Members, Chairmen, Client Admins, Site Managers,
+    Department Heads, Billing Contacts, and Auditors.
     """
-    message = "Access restricted to Members and Chairmen."
+    message = "Access restricted to Client Users."
 
     def has_permission(self, request, view):
-        return _role(request) in ('MEMBER', 'CHAIRMAN')
+        return _role(request) in CLIENT_SIDE_ROLES
 
 
 class IsOpsUser(permissions.BasePermission):
@@ -260,6 +325,6 @@ class IsSocietyChairman(permissions.BasePermission):
         return Membership.objects.filter(
             user=request.user,
             society=society,
-            role='CHAIRMAN',
+            role__in=CLIENT_ADMIN_ROLES,
             is_active=True
         ).exists()

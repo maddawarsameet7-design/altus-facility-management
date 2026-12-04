@@ -31,7 +31,8 @@ from core.models import (
     WorkerProfile, User, Membership, Alert, AuditLog, Notification
 )
 from core.permissions import (
-    IsWorker, IsSupervisor, IsDirector, IsOpsUser, IsClientUser
+    IsWorker, IsSupervisor, IsDirector, IsOpsUser, IsClientUser,
+    DenyBillingContact, ReadOnlyForAuditor
 )
 from core.serializers_housekeeping import (
     AreaSerializer, TaskTemplateSerializer, TaskInstanceSerializer,
@@ -72,6 +73,7 @@ class AreaViewSet(SocietyScopedMixin, viewsets.ModelViewSet):
     """
     queryset = Area.objects.select_related('society', 'site')
     serializer_class = AreaSerializer
+    area_field = 'id'
 
     def get_permissions(self):
         if self.action in ['create', 'update', 'partial_update', 'destroy']:
@@ -155,6 +157,8 @@ class TaskInstanceViewSet(SocietyScopedMixin, viewsets.ReadOnlyModelViewSet):
         'claimed_by__user', 'completed_by__user'
     ).prefetch_related('photos')
     serializer_class = TaskInstanceSerializer
+    area_field = 'area'
+    permission_classes = [permissions.IsAuthenticated, DenyBillingContact, ReadOnlyForAuditor]
 
     def get_queryset(self):
         user = self.request.user
@@ -910,6 +914,7 @@ class ComplaintViewSet(SocietyScopedMixin, viewsets.ModelViewSet):
     """
     queryset = Complaint.objects.select_related('society', 'site', 'post', 'area', 'raised_by', 'assigned_to')
     serializer_class = ComplaintSerializer
+    area_field = 'area'
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'complaint_create'
 
@@ -1091,7 +1096,7 @@ class PhotoFileDownloadView(APIView):
     GET /api/housekeeping/photos/{id}/file/?thumb=1
     Permission-checked photo delivery.
     """
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, DenyBillingContact]
 
     def get(self, request, pk):
         photo = get_object_or_404(TaskPhoto.objects.select_related('society', 'task_instance', 'uploaded_by'), id=pk)

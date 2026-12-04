@@ -25,7 +25,7 @@ from .models import (
     Membership, ReplacementRequest, ReplacementOffer, Notification
 )
 from .mixins import SocietyScopedMixin, get_user_society_ids
-from .permissions import IsWorker, IsOpsUser, IsDirectorOnly
+from .permissions import IsWorker, IsOpsUser, IsDirectorOnly, DenyBillingContact
 from .staffing_utils import is_within_geofence, rank_replacement_candidates, check_worker_hard_blocks
 from .serializers_staffing import (
     PostSerializer, ShiftSerializer, RosterAssignmentSerializer,
@@ -450,7 +450,7 @@ class SelfieDownloadView(APIView):
     Permission-checked endpoint for worker selfies. Never serves guessable public URLs.
     Cross-society access returns 404.
     """
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, DenyBillingContact]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'selfie'
 

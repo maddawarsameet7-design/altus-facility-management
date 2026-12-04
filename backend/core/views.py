@@ -19,7 +19,7 @@ from .serializers import (
 )
 from .permissions import (
     IsClientUser, IsOpsUser, IsDirectorOnly,
-    IsOwnerOrOps, IsWorkerSelf, IsOpsOrReadOnly
+    IsOwnerOrOps, IsWorkerSelf, IsOpsOrReadOnly, DenyBillingContact
 )
 from rest_framework.throttling import ScopedRateThrottle
 from .mixins import SocietyScopedMixin, get_user_society_ids
@@ -295,7 +295,7 @@ class WorkerViewSet(viewsets.ModelViewSet):
     """
     queryset = WorkerProfile.objects.all()
     serializer_class = WorkerProfileSerializer
-    permission_classes = [permissions.IsAuthenticated, IsWorkerSelf]
+    permission_classes = [permissions.IsAuthenticated, DenyBillingContact, IsWorkerSelf]
 
     def get_queryset(self):
         user = self.request.user

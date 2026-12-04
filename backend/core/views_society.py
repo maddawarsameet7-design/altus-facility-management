@@ -34,7 +34,7 @@ def _user_societies(user):
 
 def _user_is_chairman_of(user, society):
     return Membership.objects.filter(
-        user=user, society=society, role='CHAIRMAN', is_active=True
+        user=user, society=society, role__in=('CHAIRMAN', 'CLIENT_ADMIN'), is_active=True
     ).exists()
 
 
