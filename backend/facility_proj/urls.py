@@ -67,7 +67,7 @@ from core.views_staff import (
     StaffClientListView, StaffClientContractUpdateView,
     StaffWorkerListView, StaffWorkerVerifyView,
     StaffWorkerDeviceApprovalView, StaffWorkerIssueLoginCodeView, StaffWorkerRevokeSessionsView,
-    StaffOpsControlRoomView, StaffSystemHealthView,
+    StaffOpsControlRoomView, StaffSystemHealthView, StaffMeProfileView,
 )
 
 router = DefaultRouter()
@@ -173,6 +173,7 @@ urlpatterns = [
     path('api/staff/auth/mfa/verify/', StaffMFAVerifyView.as_view(), name='staff_mfa_verify'),
     path('api/staff/auth/sessions/', StaffSessionListView.as_view(), name='staff_sessions'),
     path('api/staff/auth/sessions/revoke-all/', StaffRevokeAllSessionsView.as_view(), name='staff_sessions_revoke_all'),
+    path('api/staff/me/', StaffMeProfileView.as_view(), name='staff_me_profile'),
     path('api/staff/users/', StaffUserListCreateView.as_view(), name='staff_users'),
     path('api/staff/users/<uuid:pk>/disable/', StaffUserDisableView.as_view(), name='staff_user_disable'),
     path('api/staff/access-review/', StaffAccessReviewView.as_view(), name='staff_access_review'),

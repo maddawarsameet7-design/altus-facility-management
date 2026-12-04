@@ -9,6 +9,7 @@ import {
   Lock,
   LogOut,
   Shield,
+  UserCircle,
   Users,
 } from 'lucide-react';
 import api from './api/client';
@@ -21,7 +22,15 @@ const NAV_ITEMS = [
   { id: 'audit', label: 'Audit Log', icon: FileText },
   { id: 'staff', label: 'Staff & Break-Glass', icon: Shield },
   { id: 'health', label: 'System Health', icon: Lock },
+  { id: 'profile', label: 'My Profile', icon: UserCircle },
 ];
+
+function getInitials(user) {
+  const name = (user?.full_name || user?.username || 'A').trim();
+  const parts = name.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return name.slice(0, 2).toUpperCase();
+}
 
 export default function App() {
   const [user, setUser] = useState(() => {
@@ -41,6 +50,9 @@ export default function App() {
   const [staffUsers, setStaffUsers] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [health, setHealth] = useState(null);
+  const [profileData, setProfileData] = useState(null);
+  const [profileForm, setProfileForm] = useState({ full_name: '', email: '', department: '' });
+  const [profileSaved, setProfileSaved] = useState('');
   const [revealModal, setRevealModal] = useState(null);
   const [revealReason, setRevealReason] = useState('');
   const [revealedResult, setRevealedResult] = useState(null);
@@ -89,6 +101,18 @@ export default function App() {
       } else if (activeTab === 'health') {
         const { data } = await api.get('/staff/system/health/');
         setHealth(data);
+      } else if (activeTab === 'profile') {
+        const [meRes, sessRes] = await Promise.all([
+          api.get('/staff/me/'),
+          api.get('/staff/auth/sessions/'),
+        ]);
+        setProfileData(meRes.data);
+        setProfileForm({
+          full_name: meRes.data.full_name || '',
+          email: meRes.data.email || '',
+          department: meRes.data.department || '',
+        });
+        setSessions(sessRes.data.results || []);
       }
     } catch (err) {
       setError(err.response?.data?.detail || 'You do not have capability for this module.');
@@ -167,6 +191,22 @@ export default function App() {
     }
   }
 
+  async function handleSaveProfile(e) {
+    e.preventDefault();
+    setError('');
+    setProfileSaved('');
+    try {
+      const { data } = await api.patch('/staff/me/', profileForm);
+      setProfileData(data);
+      const updatedUser = { ...user, full_name: data.full_name, email: data.email, department: data.department };
+      sessionStorage.setItem('altsan_console_user', JSON.stringify(updatedUser));
+      setUser(updatedUser);
+      setProfileSaved('Profile updated.');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to update profile.');
+    }
+  }
+
   if (!user) {
     return <LoginPage onAuthenticated={handleAuthenticated} />;
   }
@@ -176,10 +216,50 @@ export default function App() {
       <aside className="console-sidebar">
         <div className="console-brand">
           Altsan Console
-          <span>
-            {user.username} · {user.effective_staff_role}
-          </span>
+          <span>Internal Staff Portal</span>
         </div>
+
+        <button
+          type="button"
+          className="card"
+          onClick={() => setTab('profile')}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: 10,
+            marginBottom: 0,
+            cursor: 'pointer',
+            textAlign: 'left',
+            width: '100%',
+          }}
+        >
+          <div
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: '9999px',
+              background: 'var(--selected-bg)',
+              color: 'var(--selected-text)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 600,
+              fontSize: 13,
+              flexShrink: 0,
+            }}
+          >
+            {getInitials(user)}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 600, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {user.full_name || user.username}
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              {user.effective_staff_role}
+            </div>
+          </div>
+        </button>
 
         <nav className="console-nav" aria-label="Console Navigation">
           {NAV_ITEMS.map((item) => {
@@ -482,6 +562,94 @@ export default function App() {
               <div className="kpi-value">{health.active_break_glass_grants}</div>
             </div>
           </div>
+        )}
+
+        {tab === 'profile' && profileData && (
+          <>
+            <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+              <div
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: '9999px',
+                  background: 'var(--selected-bg)',
+                  color: 'var(--selected-text)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 600,
+                  fontSize: 18,
+                }}
+              >
+                {getInitials(profileData)}
+              </div>
+              <div style={{ flex: 1, minWidth: 200 }}>
+                <div style={{ fontSize: 'var(--text-h2)', fontWeight: 600 }}>
+                  {profileData.full_name || profileData.username}
+                </div>
+                <div style={{ fontSize: 'var(--text-table)', color: 'var(--text-muted)' }}>
+                  @{profileData.username} · {profileData.email}
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <span className="badge badge-info">{profileData.effective_staff_role}</span>
+                <span className={`badge ${profileData.mfa_enrolled ? 'badge-success' : 'badge-warning'}`}>
+                  <CheckCircle2 size={12} /> {profileData.mfa_enrolled ? 'MFA Enrolled' : 'MFA Pending'}
+                </span>
+              </div>
+            </div>
+
+            <div className="card">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Personal Details</h2>
+              {profileSaved && (
+                <div className="badge badge-success" style={{ marginBottom: 12 }}>
+                  <CheckCircle2 size={12} /> {profileSaved}
+                </div>
+              )}
+              <form onSubmit={handleSaveProfile} style={{ display: 'grid', gap: 12, maxWidth: 460 }}>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Display Name</div>
+                  <input
+                    className="input"
+                    type="text"
+                    value={profileForm.full_name}
+                    onChange={(e) => setProfileForm({ ...profileForm, full_name: e.target.value })}
+                  />
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Work Email</div>
+                  <input
+                    className="input"
+                    type="email"
+                    value={profileForm.email}
+                    onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
+                    required
+                  />
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Department</div>
+                  <input
+                    className="input"
+                    type="text"
+                    value={profileForm.department}
+                    onChange={(e) => setProfileForm({ ...profileForm, department: e.target.value })}
+                  />
+                </label>
+                <div>
+                  <button type="submit" className="btn btn-primary">Save Profile</button>
+                </div>
+              </form>
+            </div>
+
+            <div className="card">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Role Capabilities</h2>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {(profileData.capabilities || []).map((cap) => (
+                  <span key={cap} className="badge">{cap}</span>
+                ))}
+              </div>
+            </div>
+          </>
         )}
 
         {createStaffModal && (

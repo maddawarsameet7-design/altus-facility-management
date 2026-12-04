@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from .capabilities import get_effective_staff_role, has_capability, require_maker_approver
+from .capabilities import ROLE_CAPABILITIES, get_effective_staff_role, has_capability, require_maker_approver
 from .models import (
     Alert, AuditLog, BreakGlassGrant, Complaint, DailyRoster, Invoice,
     Notification, ReplacementRequest, Society, StaffProfile, StaffSession, WorkerProfile
@@ -997,3 +997,72 @@ class StaffSystemHealthView(APIView):
             'idle_timeout_minutes': getattr(settings, 'STAFF_IDLE_TIMEOUT_MINUTES', 30),
             'absolute_timeout_hours': getattr(settings, 'STAFF_ABSOLUTE_TIMEOUT_HOURS', 8),
         })
+
+
+class StaffMeProfileView(APIView):
+    """
+    GET / PATCH /api/staff/me/
+    Returns and updates the signed-in staff user's personalized profile
+    (name, email, department) without allowing self-elevation of role or status.
+    """
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser]
+
+    def _payload(self, user):
+        profile = user.staff_profile
+        eff_role = get_effective_staff_role(user)
+        now = timezone.now()
+        active_sessions = StaffSession.objects.filter(
+            user=user, revoked_at__isnull=True, expires_at__gt=now
+        ).count()
+        return {
+            **_serialize_staff_user(user),
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+            'last_access_review_at': profile.last_access_review_at,
+            'created_at': profile.created_at,
+            'capabilities': sorted(ROLE_CAPABILITIES.get(eff_role, set())),
+            'active_sessions_count': active_sessions,
+        }
+
+    def get(self, request):
+        return Response(self._payload(request.user))
+
+    def patch(self, request):
+        user = request.user
+        profile = user.staff_profile
+        updated_user_fields = []
+        updated_profile_fields = []
+
+        if 'full_name' in request.data:
+            full_name = (request.data.get('full_name') or '').strip()
+            user.first_name = full_name.split(' ', 1)[0] if full_name else ''
+            user.last_name = full_name.split(' ', 1)[1] if ' ' in full_name else ''
+            updated_user_fields.extend(['first_name', 'last_name'])
+
+        if 'email' in request.data:
+            email = (request.data.get('email') or '').strip()
+            if email and not User.objects.filter(email__iexact=email).exclude(id=user.id).exists():
+                user.email = email
+                updated_user_fields.append('email')
+
+        if 'department' in request.data:
+            profile.department = (request.data.get('department') or '').strip()[:100]
+            updated_profile_fields.append('department')
+
+        if updated_user_fields:
+            user.save(update_fields=updated_user_fields)
+        if updated_profile_fields:
+            profile.save(update_fields=updated_profile_fields + ['updated_at'])
+
+        if updated_user_fields or updated_profile_fields:
+            _log_staff_event(
+                request,
+                user,
+                'STAFF_PROFILE_UPDATED',
+                category='STAFF',
+                object_type='StaffProfile',
+                object_id=profile.id,
+                details={'fields': updated_user_fields + updated_profile_fields},
+            )
+
+        return Response(self._payload(user))
