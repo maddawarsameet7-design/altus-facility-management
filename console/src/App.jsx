@@ -1,0 +1,485 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  Building2,
+  CheckCircle2,
+  Eye,
+  FileText,
+  Lock,
+  LogOut,
+  Shield,
+  Users,
+} from 'lucide-react';
+import api from './api/client';
+import LoginPage from './pages/LoginPage';
+
+const NAV_ITEMS = [
+  { id: 'ops', label: 'Ops Control Room', icon: Activity },
+  { id: 'workers', label: 'Workers Pipeline', icon: Users },
+  { id: 'clients', label: 'Clients & Contracts', icon: Building2 },
+  { id: 'audit', label: 'Audit Log', icon: FileText },
+  { id: 'staff', label: 'Staff & Break-Glass', icon: Shield },
+  { id: 'health', label: 'System Health', icon: Lock },
+];
+
+export default function App() {
+  const [user, setUser] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem('altsan_console_user');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [tab, setTab] = useState('ops');
+  const [error, setError] = useState('');
+  const [opsData, setOpsData] = useState(null);
+  const [workers, setWorkers] = useState([]);
+  const [clients, setClients] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [staffUsers, setStaffUsers] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [health, setHealth] = useState(null);
+  const [revealModal, setRevealModal] = useState(null);
+  const [revealReason, setRevealReason] = useState('');
+  const [revealedResult, setRevealedResult] = useState(null);
+
+  useEffect(() => {
+    const onExpire = () => setUser(null);
+    window.addEventListener('console-session-expired', onExpire);
+    return () => window.removeEventListener('console-session-expired', onExpire);
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    loadTab(tab);
+  }, [user, tab]);
+
+  async function loadTab(activeTab) {
+    setError('');
+    try {
+      if (activeTab === 'ops') {
+        const { data } = await api.get('/staff/ops/control-room/');
+        setOpsData(data);
+      } else if (activeTab === 'workers') {
+        const { data } = await api.get('/staff/workers/');
+        setWorkers(data.results || []);
+      } else if (activeTab === 'clients') {
+        const { data } = await api.get('/staff/clients/');
+        setClients(data.results || []);
+      } else if (activeTab === 'audit') {
+        const { data } = await api.get('/staff/audit-logs/');
+        setAuditLogs(data.results || []);
+      } else if (activeTab === 'staff') {
+        const [uRes, sRes] = await Promise.all([
+          api.get('/staff/users/'),
+          api.get('/staff/auth/sessions/'),
+        ]);
+        setStaffUsers(uRes.data.results || []);
+        setSessions(sRes.data.results || []);
+      } else if (activeTab === 'health') {
+        const { data } = await api.get('/staff/system/health/');
+        setHealth(data);
+      }
+    } catch (err) {
+      setError(err.response?.data?.detail || 'You do not have capability for this module.');
+    }
+  }
+
+  function handleAuthenticated(data) {
+    sessionStorage.setItem('altsan_console_access', data.access);
+    sessionStorage.setItem('altsan_console_user', JSON.stringify(data.user));
+    setUser(data.user);
+  }
+
+  async function handleLogout() {
+    try {
+      await api.post('/staff/auth/sessions/revoke-all/', {});
+    } catch {
+      // ignore on logout
+    }
+    sessionStorage.removeItem('altsan_console_access');
+    sessionStorage.removeItem('altsan_console_user');
+    setUser(null);
+  }
+
+  async function submitReveal(e) {
+    e.preventDefault();
+    if (!revealModal) return;
+    setError('');
+    try {
+      const { data } = await api.post(`/staff/workers/${revealModal.workerId}/reveal/`, {
+        field: revealModal.field,
+        reason: revealReason,
+      });
+      setRevealedResult(data);
+      setRevealReason('');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Reveal failed.');
+    }
+  }
+
+  async function handleVerifyWorker(workerId, verification_status) {
+    setError('');
+    try {
+      await api.post(`/staff/workers/${workerId}/verify/`, { verification_status });
+      loadTab('workers');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Verification update failed.');
+    }
+  }
+
+  if (!user) {
+    return <LoginPage onAuthenticated={handleAuthenticated} />;
+  }
+
+  return (
+    <div className="console-shell">
+      <aside className="console-sidebar">
+        <div className="console-brand">
+          Altsan Console
+          <span>
+            {user.username} · {user.effective_staff_role}
+          </span>
+        </div>
+
+        <nav className="console-nav" aria-label="Console Navigation">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`console-nav-btn ${tab === item.id ? 'active' : ''}`}
+                onClick={() => setTab(item.id)}
+              >
+                <Icon size={16} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div style={{ marginTop: 'auto' }}>
+          <button type="button" className="btn" style={{ width: '100%' }} onClick={handleLogout}>
+            <LogOut size={15} />
+            <span>Sign out & Revoke</span>
+          </button>
+        </div>
+      </aside>
+
+      <main className="console-main">
+        <div className="console-header">
+          <h1 className="console-title">
+            {NAV_ITEMS.find((n) => n.id === tab)?.label}
+          </h1>
+          <button type="button" className="btn" onClick={() => loadTab(tab)}>
+            Refresh
+          </button>
+        </div>
+
+        {error && (
+          <div role="alert" className="card" style={{ borderColor: 'var(--status-danger)', color: 'var(--status-danger)' }}>
+            <AlertTriangle size={16} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+            {error}
+          </div>
+        )}
+
+        {tab === 'ops' && opsData && (
+          <>
+            <div className="console-grid-4">
+              <div className="card">
+                <div className="kpi-label">Slots Today</div>
+                <div className="kpi-value">{opsData.summary.total_slots_today}</div>
+              </div>
+              <div className="card">
+                <div className="kpi-label">Critical Unfilled</div>
+                <div className="kpi-value" style={{ color: 'var(--status-danger)' }}>
+                  {opsData.summary.critical_unfilled_count}
+                </div>
+              </div>
+              <div className="card">
+                <div className="kpi-label">Open Replacements</div>
+                <div className="kpi-value">{opsData.summary.open_replacements_count}</div>
+              </div>
+              <div className="card">
+                <div className="kpi-label">Open Incidents</div>
+                <div className="kpi-value">{opsData.summary.open_complaints_count}</div>
+              </div>
+            </div>
+
+            <div className="card table-wrap">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Critical Unfilled Posts</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Client</th>
+                    <th>Site</th>
+                    <th>Post</th>
+                    <th>Shift</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {opsData.critical_unfilled.length === 0 ? (
+                    <tr><td colSpan={5}>No critical unfilled posts today.</td></tr>
+                  ) : (
+                    opsData.critical_unfilled.map((row) => (
+                      <tr key={row.id}>
+                        <td>{row.society_name}</td>
+                        <td>{row.site_name}</td>
+                        <td>{row.post_name}</td>
+                        <td>{row.shift_name}</td>
+                        <td><span className="badge badge-danger"><AlertTriangle size={12} /> {row.status}</span></td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {tab === 'workers' && (
+          <div className="card table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Pipeline</th>
+                  <th>Verification</th>
+                  <th>Phone (Masked)</th>
+                  <th>Bank (Masked)</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {workers.map((w) => (
+                  <tr key={w.id}>
+                    <td>{w.full_name || w.username}</td>
+                    <td><span className="badge">{w.pipeline_status}</span></td>
+                    <td>
+                      <span className={`badge ${w.verification_status === 'VERIFIED' ? 'badge-success' : 'badge-warning'}`}>
+                        {w.verification_status === 'VERIFIED' ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
+                        {w.verification_status}
+                      </span>
+                    </td>
+                    <td>{w.phone_masked || '—'}</td>
+                    <td>{w.bank_account_masked || '—'}</td>
+                    <td style={{ display: 'flex', gap: 6 }}>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => {
+                          setRevealedResult(null);
+                          setRevealModal({ workerId: w.id, field: 'phone', name: w.full_name || w.username });
+                        }}
+                      >
+                        <Eye size={14} /> Reveal Phone
+                      </button>
+                      {w.verification_status !== 'VERIFIED' && (
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => handleVerifyWorker(w.id, 'VERIFIED')}
+                        >
+                          Verify
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {tab === 'clients' && (
+          <div className="card table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Type</th>
+                  <th>Contract Status</th>
+                  <th>Renewal Date</th>
+                  <th>Sites</th>
+                  <th>Posts</th>
+                </tr>
+              </thead>
+              <tbody>
+                {clients.map((c) => (
+                  <tr key={c.id}>
+                    <td>{c.name}</td>
+                    <td><span className="badge">{c.client_type}</span></td>
+                    <td><span className="badge badge-info">{c.contract_status}</span></td>
+                    <td>{c.renewal_date || '—'}</td>
+                    <td>{c.site_count}</td>
+                    <td>{c.post_count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {tab === 'audit' && (
+          <div className="card table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Category</th>
+                  <th>Action</th>
+                  <th>Actor</th>
+                  <th>Object</th>
+                  <th>Reason</th>
+                  <th>IP</th>
+                </tr>
+              </thead>
+              <tbody>
+                {auditLogs.map((a) => (
+                  <tr key={a.id}>
+                    <td>{new Date(a.created_at).toLocaleString()}</td>
+                    <td><span className="badge">{a.category}</span></td>
+                    <td>{a.action}</td>
+                    <td>{a.actor_username || 'system'}</td>
+                    <td>{a.object_type} {a.object_id}</td>
+                    <td>{a.reason || '—'}</td>
+                    <td>{a.ip_address || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {tab === 'staff' && (
+          <>
+            <div className="card table-wrap">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Staff Accounts</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>MFA</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {staffUsers.map((s) => (
+                    <tr key={s.id}>
+                      <td>{s.username}</td>
+                      <td>{s.email}</td>
+                      <td><span className="badge badge-info">{s.staff_role}</span></td>
+                      <td>
+                        <span className={`badge ${s.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`}>
+                          {s.status}
+                        </span>
+                      </td>
+                      <td>{s.mfa_enrolled ? 'Enrolled' : 'Pending'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="card table-wrap">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Active Staff Sessions</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>User</th>
+                    <th>IP</th>
+                    <th>Last Seen</th>
+                    <th>Expires</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sessions.map((sess) => (
+                    <tr key={sess.id}>
+                      <td>{sess.username}</td>
+                      <td>{sess.ip_address || '—'}</td>
+                      <td>{new Date(sess.last_seen_at).toLocaleString()}</td>
+                      <td>{new Date(sess.expires_at).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {tab === 'health' && health && (
+          <div className="console-grid-4">
+            <div className="card">
+              <div className="kpi-label">Database</div>
+              <div className="kpi-value">{health.db_ok ? 'Healthy' : 'Error'}</div>
+            </div>
+            <div className="card">
+              <div className="kpi-label">Active Sessions</div>
+              <div className="kpi-value">{health.active_staff_sessions}</div>
+            </div>
+            <div className="card">
+              <div className="kpi-label">Failed Logins (24h)</div>
+              <div className="kpi-value">{health.failed_staff_logins_24h}</div>
+            </div>
+            <div className="card">
+              <div className="kpi-label">Break-Glass Active</div>
+              <div className="kpi-value">{health.active_break_glass_grants}</div>
+            </div>
+          </div>
+        )}
+
+        {revealModal && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Reveal Sensitive Field">
+            <div className="card modal-panel">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>
+                Reveal {revealModal.field} for {revealModal.name}
+              </h2>
+              {revealedResult ? (
+                <div style={{ display: 'grid', gap: 12 }}>
+                  <div className="badge badge-warning">Audited PII Reveal</div>
+                  <div style={{ padding: 10, background: 'var(--bg-raised)', borderRadius: 6, fontFamily: 'monospace' }}>
+                    {revealedResult.value || '(empty)'}
+                  </div>
+                  <button type="button" className="btn btn-primary" onClick={() => setRevealModal(null)}>
+                    Close
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={submitReveal} style={{ display: 'grid', gap: 12 }}>
+                  <label>
+                    <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>
+                      Reason for reveal (recorded in immutable AuditLog)
+                    </div>
+                    <textarea
+                      className="input"
+                      rows={3}
+                      value={revealReason}
+                      onChange={(e) => setRevealReason(e.target.value)}
+                      required
+                      minLength={5}
+                    />
+                  </label>
+                  <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                    <button type="button" className="btn" onClick={() => setRevealModal(null)}>
+                      Cancel
+                    </button>
+                    <button type="submit" className="btn btn-primary">
+                      Confirm & Log Reveal
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+

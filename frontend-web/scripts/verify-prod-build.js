@@ -22,6 +22,8 @@ const FORBIDDEN_STRINGS = [
   '👷 Supervisor',
   '🏠 Member',
   '⚡ Worker',
+  '/api/staff/',
+  'Altsan Console',
 ];
 let foundIssues = 0;
 
