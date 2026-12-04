@@ -1,4 +1,4 @@
-from datetime import date, time
+from datetime import date, time, timedelta
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -39,9 +39,11 @@ class HospitalAndOfficeWorkflowTests(APITestCase):
     def test_critical_post_opens_replacement_and_notifies_admin(self):
         shifts = create_24x7_shift_templates(self.critical_post)
         self.assertEqual(len(shifts), 3)
+        now = timezone.now()
         slot = DailyRoster.objects.create(
             society=self.hospital, post=self.critical_post, shift=shifts[0],
-            date=timezone.localdate(), slot_number=1, status='UNFILLED'
+            date=timezone.localdate(), slot_number=1, status='UNFILLED',
+            shift_start_at=now, shift_end_at=now + timedelta(hours=8)
         )
         rep = handle_critical_post_gap(slot, trigger_reason='UNFILLED', actor=self.h_admin)
         self.assertIsNotNone(rep)
@@ -90,3 +92,4 @@ class HospitalAndOfficeWorkflowTests(APITestCase):
         self.assertIn('zone_coverage', report)
         pdf = render_monthly_report_pdf(report)
         self.assertTrue(pdf.startswith(b'%PDF-1.4'))
+
