@@ -55,6 +55,7 @@ def _log_staff_event(request, actor, action, category='AUTH', object_type='', ob
 
 def _serialize_staff_user(user):
     profile = getattr(user, 'staff_profile', None)
+    eff_role = get_effective_staff_role(user)
     return {
         'id': str(user.id),
         'username': user.username,
@@ -62,10 +63,11 @@ def _serialize_staff_user(user):
         'full_name': user.get_full_name() or user.username,
         'role': user.role,
         'staff_role': profile.staff_role if profile else None,
-        'effective_staff_role': get_effective_staff_role(user),
+        'effective_staff_role': eff_role,
         'department': profile.department if profile else '',
         'status': profile.status if profile else None,
         'mfa_enrolled': profile.mfa_enrolled if profile else False,
+        'capabilities': sorted(ROLE_CAPABILITIES.get(eff_role, set())),
     }
 
 
@@ -621,6 +623,11 @@ class StaffUserListCreateView(APIView):
                 {'detail': 'Valid email, username, password (>=12 chars), and staff_role are required.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if not email.lower().endswith('@altsan.com'):
+            return Response(
+                {'detail': 'Staff accounts must use an @altsan.com email address.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         if User.objects.filter(Q(username=username) | Q(email__iexact=email)).exists():
             return Response({'detail': 'User with this username or email already exists.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -1028,41 +1035,7 @@ class StaffMeProfileView(APIView):
         return Response(self._payload(request.user))
 
     def patch(self, request):
-        user = request.user
-        profile = user.staff_profile
-        updated_user_fields = []
-        updated_profile_fields = []
-
-        if 'full_name' in request.data:
-            full_name = (request.data.get('full_name') or '').strip()
-            user.first_name = full_name.split(' ', 1)[0] if full_name else ''
-            user.last_name = full_name.split(' ', 1)[1] if ' ' in full_name else ''
-            updated_user_fields.extend(['first_name', 'last_name'])
-
-        if 'email' in request.data:
-            email = (request.data.get('email') or '').strip()
-            if email and not User.objects.filter(email__iexact=email).exclude(id=user.id).exists():
-                user.email = email
-                updated_user_fields.append('email')
-
-        if 'department' in request.data:
-            profile.department = (request.data.get('department') or '').strip()[:100]
-            updated_profile_fields.append('department')
-
-        if updated_user_fields:
-            user.save(update_fields=updated_user_fields)
-        if updated_profile_fields:
-            profile.save(update_fields=updated_profile_fields + ['updated_at'])
-
-        if updated_user_fields or updated_profile_fields:
-            _log_staff_event(
-                request,
-                user,
-                'STAFF_PROFILE_UPDATED',
-                category='STAFF',
-                object_type='StaffProfile',
-                object_id=profile.id,
-                details={'fields': updated_user_fields + updated_profile_fields},
-            )
-
-        return Response(self._payload(user))
+        return Response(
+            {'detail': 'Profile name, @altsan.com email, and department are allotted by Super Admin and cannot be self-changed.'},
+            status=status.HTTP_403_FORBIDDEN,
+        )

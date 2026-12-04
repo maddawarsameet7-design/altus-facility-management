@@ -16,13 +16,13 @@ import api from './api/client';
 import LoginPage from './pages/LoginPage';
 
 const NAV_ITEMS = [
-  { id: 'ops', label: 'Ops Control Room', icon: Activity },
-  { id: 'workers', label: 'Workers Pipeline', icon: Users },
-  { id: 'clients', label: 'Clients & Contracts', icon: Building2 },
-  { id: 'audit', label: 'Audit Log', icon: FileText },
-  { id: 'staff', label: 'Staff & Break-Glass', icon: Shield },
-  { id: 'health', label: 'System Health', icon: Lock },
-  { id: 'profile', label: 'My Profile', icon: UserCircle },
+  { id: 'ops', label: 'Ops Control Room', icon: Activity, cap: 'roster.view' },
+  { id: 'workers', label: 'Workers Pipeline', icon: Users, cap: 'workers.view_masked' },
+  { id: 'clients', label: 'Clients & Contracts', icon: Building2, cap: 'contracts.view' },
+  { id: 'audit', label: 'Audit Log', icon: FileText, cap: 'audit.view_all' },
+  { id: 'staff', label: 'Staff & Break-Glass', icon: Shield, cap: 'staff.manage' },
+  { id: 'health', label: 'System Health', icon: Lock, cap: 'system.view' },
+  { id: 'profile', label: 'My Profile', icon: UserCircle, cap: null },
 ];
 
 function getInitials(user) {
@@ -51,8 +51,6 @@ export default function App() {
   const [sessions, setSessions] = useState([]);
   const [health, setHealth] = useState(null);
   const [profileData, setProfileData] = useState(null);
-  const [profileForm, setProfileForm] = useState({ full_name: '', email: '', department: '' });
-  const [profileSaved, setProfileSaved] = useState('');
   const [revealModal, setRevealModal] = useState(null);
   const [revealReason, setRevealReason] = useState('');
   const [revealedResult, setRevealedResult] = useState(null);
@@ -71,8 +69,27 @@ export default function App() {
     return () => window.removeEventListener('console-session-expired', onExpire);
   }, []);
 
+  const visibleNavItems = NAV_ITEMS.filter((item) => {
+    if (!item.cap) return true;
+    const caps = user?.capabilities;
+    if (!Array.isArray(caps)) return true;
+    return caps.includes(item.cap);
+  });
+
   useEffect(() => {
     if (!user) return;
+    api.get('/staff/me/').then(({ data }) => {
+      sessionStorage.setItem('altsan_console_user', JSON.stringify(data));
+      setUser(data);
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    if (!visibleNavItems.some((n) => n.id === tab) && visibleNavItems.length > 0) {
+      setTab(visibleNavItems[0].id);
+      return;
+    }
     loadTab(tab);
   }, [user, tab]);
 
@@ -107,11 +124,6 @@ export default function App() {
           api.get('/staff/auth/sessions/'),
         ]);
         setProfileData(meRes.data);
-        setProfileForm({
-          full_name: meRes.data.full_name || '',
-          email: meRes.data.email || '',
-          department: meRes.data.department || '',
-        });
         setSessions(sessRes.data.results || []);
       }
     } catch (err) {
@@ -191,22 +203,6 @@ export default function App() {
     }
   }
 
-  async function handleSaveProfile(e) {
-    e.preventDefault();
-    setError('');
-    setProfileSaved('');
-    try {
-      const { data } = await api.patch('/staff/me/', profileForm);
-      setProfileData(data);
-      const updatedUser = { ...user, full_name: data.full_name, email: data.email, department: data.department };
-      sessionStorage.setItem('altsan_console_user', JSON.stringify(updatedUser));
-      setUser(updatedUser);
-      setProfileSaved('Profile updated.');
-    } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to update profile.');
-    }
-  }
-
   if (!user) {
     return <LoginPage onAuthenticated={handleAuthenticated} />;
   }
@@ -262,7 +258,7 @@ export default function App() {
         </button>
 
         <nav className="console-nav" aria-label="Console Navigation">
-          {NAV_ITEMS.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             return (
               <button
@@ -600,45 +596,28 @@ export default function App() {
             </div>
 
             <div className="card">
-              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Personal Details</h2>
-              {profileSaved && (
-                <div className="badge badge-success" style={{ marginBottom: 12 }}>
-                  <CheckCircle2 size={12} /> {profileSaved}
-                </div>
-              )}
-              <form onSubmit={handleSaveProfile} style={{ display: 'grid', gap: 12, maxWidth: 460 }}>
-                <label>
-                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Display Name</div>
-                  <input
-                    className="input"
-                    type="text"
-                    value={profileForm.full_name}
-                    onChange={(e) => setProfileForm({ ...profileForm, full_name: e.target.value })}
-                  />
-                </label>
-                <label>
-                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Work Email</div>
-                  <input
-                    className="input"
-                    type="email"
-                    value={profileForm.email}
-                    onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
-                    required
-                  />
-                </label>
-                <label>
-                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Department</div>
-                  <input
-                    className="input"
-                    type="text"
-                    value={profileForm.department}
-                    onChange={(e) => setProfileForm({ ...profileForm, department: e.target.value })}
-                  />
-                </label>
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Allotted Staff Identity</h2>
+              <p style={{ fontSize: 'var(--text-caption)', color: 'var(--text-muted)', marginTop: 0 }}>
+                Your name, @altsan.com email, and role are allotted by Super Admin and cannot be self-modified.
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
                 <div>
-                  <button type="submit" className="btn btn-primary">Save Profile</button>
+                  <div className="kpi-label">Display Name</div>
+                  <div style={{ fontWeight: 500, marginTop: 4 }}>{profileData.full_name || profileData.username}</div>
                 </div>
-              </form>
+                <div>
+                  <div className="kpi-label">Allotted Email</div>
+                  <div style={{ fontWeight: 500, marginTop: 4 }}>{profileData.email}</div>
+                </div>
+                <div>
+                  <div className="kpi-label">Department</div>
+                  <div style={{ fontWeight: 500, marginTop: 4 }}>{profileData.department || '—'}</div>
+                </div>
+                <div>
+                  <div className="kpi-label">Active Sessions</div>
+                  <div style={{ fontWeight: 500, marginTop: 4 }}>{profileData.active_sessions_count}</div>
+                </div>
+              </div>
             </div>
 
             <div className="card">
@@ -658,10 +637,12 @@ export default function App() {
               <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Create Named Staff Account</h2>
               <form onSubmit={handleCreateStaff} style={{ display: 'grid', gap: 10 }}>
                 <label>
-                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Work Email</div>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Work Email (@altsan.com required)</div>
                   <input
                     className="input"
                     type="email"
+                    placeholder="name@altsan.com"
+                    pattern=".+@altsan\.com$"
                     value={newStaff.email}
                     onChange={(e) => setNewStaff({ ...newStaff, email: e.target.value })}
                     required

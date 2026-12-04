@@ -304,6 +304,37 @@ class TestCapabilityMatrixAndGovernance:
         assert has_capability(ops, 'system.view') is True
         assert Notification.objects.filter(recipient=sa, notification_type='BREAK_GLASS').exists()
 
+    @override_settings(STAFF_CONSOLE_ENABLED=True)
+    def test_staff_email_domain_and_readonly_profile(self):
+        sa, _ = _create_staff('sa_domain', 'SUPER_ADMIN')
+        c_sa, _ = _auth_client_for_staff(sa)
+
+        bad_email = c_sa.post('/api/staff/users/', {
+            'email': 'outsider@gmail.com',
+            'full_name': 'Outsider User',
+            'staff_role': 'OPS_MANAGER',
+            'password': 'StrongPassword!1234',
+        }, format='json')
+        assert bad_email.status_code == 400
+
+        good_email = c_sa.post('/api/staff/users/', {
+            'email': 'riya.ops@altsan.com',
+            'full_name': 'Riya Sharma',
+            'staff_role': 'OPS_MANAGER',
+            'password': 'StrongPassword!1234',
+        }, format='json')
+        assert good_email.status_code == 201
+
+        # Employees cannot self-change allotted profile name/email
+        ops = User.objects.get(email='riya.ops@altsan.com')
+        c_ops, _ = _auth_client_for_staff(ops)
+        me_get = c_ops.get('/api/staff/me/')
+        assert me_get.status_code == 200
+        assert 'staff.manage' not in me_get.data['capabilities']
+
+        me_patch = c_ops.patch('/api/staff/me/', {'full_name': 'Hacked Name'}, format='json')
+        assert me_patch.status_code == 403
+
     def test_audit_log_append_only_orm_and_db_trigger(self):
         entry = AuditLog.objects.create(
             action='IMMUTABILITY_TEST',
