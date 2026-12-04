@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ShieldCheck, KeyRound, AlertTriangle } from 'lucide-react';
+import QRCode from 'qrcode';
 import api from '../api/client';
 
 export default function LoginPage({ onAuthenticated }) {
@@ -8,6 +9,7 @@ export default function LoginPage({ onAuthenticated }) {
   const [password, setPassword] = useState('');
   const [challengeToken, setChallengeToken] = useState('');
   const [enrollData, setEnrollData] = useState(null);
+  const [qrDataUrl, setQrDataUrl] = useState('');
   const [code, setCode] = useState('');
   const [recoveryCodes, setRecoveryCodes] = useState([]);
   const [pendingAuth, setPendingAuth] = useState(null);
@@ -26,6 +28,10 @@ export default function LoginPage({ onAuthenticated }) {
           challenge_token: data.challenge_token,
         });
         setEnrollData(enrollRes.data);
+        if (enrollRes.data.otpauth_uri) {
+          const qr = await QRCode.toDataURL(enrollRes.data.otpauth_uri, { width: 180, margin: 1 });
+          setQrDataUrl(qr);
+        }
         setStep('enroll');
       } else {
         setStep('verify');
@@ -130,8 +136,13 @@ export default function LoginPage({ onAuthenticated }) {
         {step === 'enroll' && enrollData && (
           <form onSubmit={handleEnrollConfirm} style={{ display: 'grid', gap: 12 }}>
             <div style={{ fontSize: 'var(--text-table)' }}>
-              Enroll your authenticator app using this TOTP setup key:
+              Scan this QR code in Google Authenticator (or enter the setup key below):
             </div>
+            {qrDataUrl && (
+              <div style={{ display: 'flex', justifyContent: 'center', padding: 8, background: '#FFFFFF', borderRadius: 8, border: '1px solid var(--border-hairline)' }}>
+                <img src={qrDataUrl} alt="TOTP Authenticator QR Code" width={180} height={180} />
+              </div>
+            )}
             <div
               style={{
                 padding: 10,
