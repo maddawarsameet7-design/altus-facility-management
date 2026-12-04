@@ -61,7 +61,7 @@ class Command(BaseCommand):
                 category='SYSTEM',
                 object_type='User',
                 object_id=str(user.id),
-                details={'staff_role': 'SUPER_ADMIN'},
+                changes={'staff_role': 'SUPER_ADMIN'},
             )
 
         self.stdout.write(
@@ -69,3 +69,4 @@ class Command(BaseCommand):
                 f"Created SUPER_ADMIN staff account for {email} (MFA enrollment required on first login)."
             )
         )
+

@@ -77,8 +77,9 @@ class Command(BaseCommand):
                     category='SECURITY',
                     object_type='User',
                     object_id=str(user.id),
-                    details={'username': user.username},
+                    changes={'username': user.username},
                 )
                 disabled.append(user.username)
 
         self.stdout.write(self.style.SUCCESS(f"Retired shared accounts: {disabled}"))
+

@@ -37,7 +37,7 @@ class StaffWorkerMaskedSerializer(serializers.ModelSerializer):
     """
     user_id = serializers.UUIDField(source='user.id', read_only=True)
     username = serializers.CharField(source='user.username', read_only=True)
-    full_name = serializers.CharField(source='user.full_name', read_only=True)
+    full_name = serializers.CharField(source='user.get_full_name', read_only=True)
     phone_masked = serializers.SerializerMethodField()
     bank_account_masked = serializers.SerializerMethodField()
     bank_ifsc_masked = serializers.SerializerMethodField()
@@ -86,3 +86,4 @@ class StaffWorkerMaskedSerializer(serializers.ModelSerializer):
 
     def get_has_profile_photo(self, obj):
         return bool(obj.profile_photo)
+

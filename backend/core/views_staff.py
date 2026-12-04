@@ -38,7 +38,7 @@ User = get_user_model()
 
 
 def _log_staff_event(request, actor, action, category='AUTH', object_type='', object_id='', field_name='', reason='', details=None):
-    ua = (request.META.get('HTTP_USER_AGENT') or '')[:500]
+    ua = (request.META.get('HTTP_USER_AGENT') or '')[:255]
     AuditLog.objects.create(
         actor=actor,
         action=action,
@@ -49,7 +49,7 @@ def _log_staff_event(request, actor, action, category='AUTH', object_type='', ob
         reason=reason,
         ip_address=get_client_ip(request),
         user_agent=ua,
-        details=details or {},
+        changes=details or {},
     )
 
 
@@ -59,7 +59,7 @@ def _serialize_staff_user(user):
         'id': str(user.id),
         'username': user.username,
         'email': user.email,
-        'full_name': user.full_name,
+        'full_name': user.get_full_name() or user.username,
         'role': user.role,
         'staff_role': profile.staff_role if profile else None,
         'effective_staff_role': get_effective_staff_role(user),
@@ -182,9 +182,9 @@ class StaffMFAEnrollView(APIView):
             return Response({'detail': 'Invalid TOTP verification code.'}, status=status.HTTP_401_UNAUTHORIZED)
 
         plain_codes, hashed_codes = generate_recovery_codes()
-        profile.recovery_codes_hashed = hashed_codes
+        profile.recovery_codes_hashes = hashed_codes
         profile.mfa_enrolled = True
-        profile.save(update_fields=['recovery_codes_hashed', 'mfa_enrolled', 'updated_at'])
+        profile.save(update_fields=['recovery_codes_hashes', 'mfa_enrolled', 'updated_at'])
 
         _log_staff_event(
             request, user, 'STAFF_MFA_ENROLLED',
@@ -279,10 +279,10 @@ class StaffSessionListView(APIView):
                 'ip_address': s.ip_address,
                 'user_agent': s.user_agent,
                 'created_at': s.created_at,
-                'last_seen_at': s.last_seen_at,
+                'last_seen_at': s.last_activity_at,
                 'expires_at': s.expires_at,
             }
-            for s in qs.order_by('-last_seen_at')[:100]
+            for s in qs.order_by('-last_activity_at')[:100]
         ]
         return Response({'results': rows})
 
@@ -592,7 +592,7 @@ class StaffUserListCreateView(APIView):
                     'profile_id': str(p.id),
                     'username': p.user.username,
                     'email': p.user.email,
-                    'full_name': p.user.full_name,
+                    'full_name': p.user.get_full_name() or p.user.username,
                     'staff_role': p.staff_role,
                     'department': p.department,
                     'status': p.status,
@@ -625,12 +625,15 @@ class StaffUserListCreateView(APIView):
         if User.objects.filter(Q(username=username) | Q(email__iexact=email)).exists():
             return Response({'detail': 'User with this username or email already exists.'}, status=status.HTTP_400_BAD_REQUEST)
 
+        first_name = full_name.split(' ', 1)[0] if full_name else ''
+        last_name = full_name.split(' ', 1)[1] if ' ' in full_name else ''
         user = User.objects.create_user(
             username=username,
             email=email,
             password=password,
             role='STAFF',
-            full_name=full_name,
+            first_name=first_name,
+            last_name=last_name,
             is_staff=(staff_role in ('SUPER_ADMIN', 'TECH_ADMIN')),
             is_active=True,
         )
@@ -729,7 +732,7 @@ class StaffAuditLogListView(APIView):
                 'field_name': a.field_name,
                 'reason': a.reason,
                 'ip_address': a.ip_address,
-                'details': a.details,
+                'details': a.changes,
             }
             for a in qs[:200]
         ]
@@ -899,7 +902,7 @@ class StaffOpsControlRoomView(APIView):
 
     def get(self, request):
         today = timezone.localdate()
-        roster_qs = DailyRoster.objects.select_related('society', 'site', 'post', 'shift', 'worker__user').filter(date=today)
+        roster_qs = DailyRoster.objects.select_related('society', 'post__site', 'post', 'shift', 'worker__user').filter(date=today)
         unfilled_critical = roster_qs.filter(
             post__criticality='CRITICAL',
             status__in=['UNFILLED', 'ABSENT', 'SCHEDULED'],
@@ -913,7 +916,7 @@ class StaffOpsControlRoomView(APIView):
             status__in=['OPEN', 'IN_PROGRESS']
         ).order_by('-created_at')[:50]
 
-        open_alerts = Alert.objects.select_related('society').filter(is_resolved=False).order_by('-created_at')[:50]
+        open_alerts = Alert.objects.select_related('society').exclude(status='RESOLVED').order_by('-created_at')[:50]
 
         return Response({
             'date': today.isoformat(),
@@ -928,7 +931,7 @@ class StaffOpsControlRoomView(APIView):
                 {
                     'id': str(r.id),
                     'society_name': r.society.name,
-                    'site_name': r.site.name if r.site else '',
+                    'site_name': r.post.site.name if r.post and r.post.site else '',
                     'post_name': r.post.name,
                     'shift_name': r.shift.name,
                     'status': r.status,
