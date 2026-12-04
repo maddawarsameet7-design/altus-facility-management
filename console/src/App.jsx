@@ -114,6 +114,12 @@ export default function App() {
     role: 'CLIENT_ADMIN',
     password: '',
   });
+  const [expiringOnly, setExpiringOnly] = useState(false);
+  const [loginCodeModal, setLoginCodeModal] = useState(null);
+  const [loginCodeReason, setLoginCodeReason] = useState('');
+  const [issuedCodeResult, setIssuedCodeResult] = useState(null);
+  const [exportAuditModal, setExportAuditModal] = useState(false);
+  const [exportAuditReason, setExportAuditReason] = useState('');
 
   useEffect(() => {
     const onExpire = () => setUser(null);
@@ -152,7 +158,8 @@ export default function App() {
         const { data } = await api.get('/staff/ops/control-room/');
         setOpsData(data);
       } else if (activeTab === 'workers') {
-        const { data } = await api.get('/staff/workers/');
+        const url = expiringOnly ? '/staff/workers/?expiring_days=30' : '/staff/workers/';
+        const { data } = await api.get(url);
         setWorkers(data.results || []);
       } else if (activeTab === 'clients') {
         const { data } = await api.get('/staff/clients/');
@@ -376,6 +383,81 @@ export default function App() {
     }
   }
 
+  async function handleApproveWorkerDevice(workerId) {
+    setError('');
+    try {
+      await api.post(`/staff/workers/${workerId}/device-approval/`, { approved: true });
+      loadTab('workers');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Device approval failed.');
+    }
+  }
+
+  async function handleRevokeWorkerSessions(workerId) {
+    setError('');
+    try {
+      await api.post(`/staff/workers/${workerId}/revoke-sessions/`, {});
+      loadTab('workers');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to revoke worker sessions.');
+    }
+  }
+
+  async function handleIssueWorkerCode(e) {
+    e.preventDefault();
+    if (!loginCodeModal) return;
+    setError('');
+    try {
+      const { data } = await api.post(`/staff/workers/${loginCodeModal.id}/issue-login-code/`, {
+        reason: loginCodeReason,
+      });
+      setIssuedCodeResult(data);
+      setLoginCodeReason('');
+    } catch (err) {
+      setError(err.response?.data?.detail || err.response?.data?.error || 'Failed to issue login code.');
+    }
+  }
+
+  async function handleMarkAccessReviewed(userId) {
+    setError('');
+    try {
+      await api.post('/staff/access-review/', { user_id: userId });
+      loadTab('staff');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to mark access reviewed.');
+    }
+  }
+
+  async function handleRevokeStaffSessions(userId) {
+    setError('');
+    try {
+      await api.post('/staff/auth/sessions/revoke-all/', { user_id: userId });
+      loadTab('staff');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to revoke sessions.');
+    }
+  }
+
+  async function handleExportAuditLogs(e) {
+    e.preventDefault();
+    setError('');
+    try {
+      const { data } = await api.post('/staff/audit-logs/export/', { reason: exportAuditReason });
+      const blob = new Blob([JSON.stringify(data.results || [], null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `altsan-audit-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setExportAuditModal(false);
+      setExportAuditReason('');
+      loadTab('audit');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Audit export failed.');
+    }
+  }
+
   if (!user) {
     return <LoginPage onAuthenticated={handleAuthenticated} />;
   }
@@ -529,6 +611,21 @@ export default function App() {
 
         {tab === 'workers' && (
           <div className="card table-wrap">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h2 style={{ margin: 0, fontSize: 'var(--text-h2)' }}>Workers Pipeline</h2>
+              <button
+                type="button"
+                className={`btn ${expiringOnly ? 'btn-primary' : ''}`}
+                onClick={() => {
+                  const next = !expiringOnly;
+                  setExpiringOnly(next);
+                  const url = next ? '/staff/workers/?expiring_days=30' : '/staff/workers/';
+                  api.get(url).then(({ data }) => setWorkers(data.results || [])).catch(() => {});
+                }}
+              >
+                {expiringOnly ? 'Showing Expiring IDs (30d)' : 'Filter Expiring IDs (30d)'}
+              </button>
+            </div>
             <table>
               <thead>
                 <tr>
@@ -553,7 +650,7 @@ export default function App() {
                     </td>
                     <td>{w.phone_masked || '—'}</td>
                     <td>{w.bank_account_masked || '—'}</td>
-                    <td style={{ display: 'flex', gap: 6 }}>
+                    <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       <button
                         type="button"
                         className="btn"
@@ -564,21 +661,35 @@ export default function App() {
                       >
                         <Eye size={14} /> Reveal Phone
                       </button>
-                      {w.verification_status !== 'VERIFIED' && (
+                      {(user.capabilities || []).includes('workers.verify') && (
                         <>
-                          <button
-                            type="button"
-                            className="btn btn-primary"
-                            onClick={() => handleVerifyWorker(w.id, 'VERIFIED')}
-                          >
-                            Verify
-                          </button>
+                          {w.verification_status !== 'VERIFIED' && (
+                            <>
+                              <button type="button" className="btn btn-primary" onClick={() => handleVerifyWorker(w.id, 'VERIFIED')}>
+                                Verify
+                              </button>
+                              <button type="button" className="btn" onClick={() => handleVerifyWorker(w.id, 'REJECTED')}>
+                                Reject
+                              </button>
+                            </>
+                          )}
+                          {!w.new_device_approved && (
+                            <button type="button" className="btn" onClick={() => handleApproveWorkerDevice(w.id)}>
+                              Approve Device
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="btn"
-                            onClick={() => handleVerifyWorker(w.id, 'REJECTED')}
+                            onClick={() => {
+                              setIssuedCodeResult(null);
+                              setLoginCodeModal({ id: w.id, name: w.full_name || w.username });
+                            }}
                           >
-                            Reject
+                            Login Code
+                          </button>
+                          <button type="button" className="btn" onClick={() => handleRevokeWorkerSessions(w.id)}>
+                            Revoke Sessions
                           </button>
                         </>
                       )}
@@ -723,6 +834,14 @@ export default function App() {
 
         {tab === 'audit' && (
           <div className="card table-wrap">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h2 style={{ margin: 0, fontSize: 'var(--text-h2)' }}>Immutable Audit Log</h2>
+              {(user.capabilities || []).includes('audit.export') && (
+                <button type="button" className="btn btn-primary" onClick={() => setExportAuditModal(true)}>
+                  Export Audit Log
+                </button>
+              )}
+            </div>
             <table>
               <thead>
                 <tr>
@@ -769,6 +888,7 @@ export default function App() {
                     <th>Role</th>
                     <th>Status</th>
                     <th>MFA</th>
+                    <th>Last Review</th>
                     <th>Action</th>
                   </tr>
                 </thead>
@@ -784,7 +904,18 @@ export default function App() {
                         </span>
                       </td>
                       <td>{s.mfa_enrolled ? 'Enrolled' : 'Pending'}</td>
-                      <td>
+                      <td>{s.last_access_review_at ? new Date(s.last_access_review_at).toLocaleDateString() : 'Never'}</td>
+                      <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {s.status === 'ACTIVE' && (
+                          <>
+                            <button type="button" className="btn" onClick={() => handleMarkAccessReviewed(s.id)}>
+                              Mark Reviewed
+                            </button>
+                            <button type="button" className="btn" onClick={() => handleRevokeStaffSessions(s.id)}>
+                              Revoke Sessions
+                            </button>
+                          </>
+                        )}
                         {s.status === 'ACTIVE' && s.id !== user.id && (
                           <button type="button" className="btn" onClick={() => handleDisableStaff(s.id)}>
                             Disable
@@ -1424,6 +1555,67 @@ export default function App() {
                 <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 6 }}>
                   <button type="button" className="btn" onClick={() => setBreakGlassModal(false)}>Cancel</button>
                   <button type="submit" className="btn btn-primary">Grant Temporary Access</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {loginCodeModal && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Issue Worker Fallback Login Code">
+            <div className="card modal-panel">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>
+                Issue Fallback Login Code — {loginCodeModal.name}
+              </h2>
+              {issuedCodeResult ? (
+                <div style={{ display: 'grid', gap: 12 }}>
+                  <div className="badge badge-warning">One-Time Code (expires in {issuedCodeResult.expires_in_minutes}m)</div>
+                  <div style={{ padding: 12, background: 'var(--bg-raised)', borderRadius: 6, fontFamily: 'monospace', fontSize: 22, textAlign: 'center', letterSpacing: '0.15em' }}>
+                    {issuedCodeResult.login_code}
+                  </div>
+                  <button type="button" className="btn btn-primary" onClick={() => setLoginCodeModal(null)}>Close</button>
+                </div>
+              ) : (
+                <form onSubmit={handleIssueWorkerCode} style={{ display: 'grid', gap: 10 }}>
+                  <label>
+                    <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Reason (audited)</div>
+                    <textarea
+                      className="input"
+                      rows={3}
+                      value={loginCodeReason}
+                      onChange={(e) => setLoginCodeReason(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                    <button type="button" className="btn" onClick={() => setLoginCodeModal(null)}>Cancel</button>
+                    <button type="submit" className="btn btn-primary">Issue 10-Min Code</button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        )}
+
+        {exportAuditModal && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Export Audit Log">
+            <div className="card modal-panel">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Export Audit Log</h2>
+              <form onSubmit={handleExportAuditLogs} style={{ display: 'grid', gap: 10 }}>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Reason for export (min 5 chars, audited)</div>
+                  <textarea
+                    className="input"
+                    rows={3}
+                    minLength={5}
+                    value={exportAuditReason}
+                    onChange={(e) => setExportAuditReason(e.target.value)}
+                    required
+                  />
+                </label>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                  <button type="button" className="btn" onClick={() => setExportAuditModal(false)}>Cancel</button>
+                  <button type="submit" className="btn btn-primary">Download JSON Export</button>
                 </div>
               </form>
             </div>
