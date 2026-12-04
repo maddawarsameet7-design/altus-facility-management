@@ -22,7 +22,8 @@ class User(AbstractUser):
         ('AUDITOR', 'Auditor (Read-Only)'),
         ('WORKER', 'Facility Worker'),
         ('SUPERVISOR', 'Facility Supervisor'),
-        ('DIRECTOR', 'Platform Director')
+        ('DIRECTOR', 'Platform Director'),
+        ('STAFF', 'Altsan Internal Staff'),
     ]
     role = models.CharField(max_length=24, choices=ROLE_CHOICES, default='MEMBER')
 
@@ -75,6 +76,16 @@ class Society(models.Model):
     address = models.TextField()
     gstin = models.CharField(max_length=20, blank=True, null=True)
     billing_email = models.EmailField(blank=True, null=True)
+    CONTRACT_STATUS_CHOICES = [
+        ('TRIAL', 'Trial'),
+        ('ACTIVE', 'Active'),
+        ('RENEWAL_DUE', 'Renewal Due'),
+        ('SUSPENDED', 'Suspended'),
+        ('TERMINATED', 'Terminated'),
+    ]
+    contract_status = models.CharField(max_length=20, choices=CONTRACT_STATUS_CHOICES, default='ACTIVE')
+    rate_card = models.JSONField(default=dict, blank=True)
+    renewal_date = models.DateField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -351,6 +362,16 @@ class WorkerProfile(models.Model):
     bank_account_number = models.CharField(max_length=30, blank=True, null=True)
     bank_ifsc = models.CharField(max_length=20, blank=True, null=True)
     compensation_rate = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+    PIPELINE_STATUS_CHOICES = [
+        ('APPLICANT', 'Applicant'),
+        ('VERIFIED', 'Verified'),
+        ('ACTIVE', 'Active'),
+        ('BENCH', 'Bench'),
+        ('SUSPENDED', 'Suspended'),
+        ('EXITED', 'Exited'),
+    ]
+    pipeline_status = models.CharField(max_length=20, choices=PIPELINE_STATUS_CHOICES, default='APPLICANT')
+    id_document_expiry = models.DateField(null=True, blank=True)
 
     def save(self, *args, **kwargs):
         if self.phone:
@@ -981,25 +1002,142 @@ class Alert(models.Model):
         return f"Alert {self.alert_type} @ {self.roster_entry} [{self.status}]"
 
 
+class AuditLogQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("AuditLog is append-only and cannot be updated.")
+
+    def delete(self):
+        raise ValidationError("AuditLog is append-only and cannot be deleted.")
+
+
+class AuditLogManager(models.Manager):
+    def get_queryset(self):
+        return AuditLogQuerySet(self.model, using=self._db)
+
+
 class AuditLog(models.Model):
     """
-    Immutable audit trail for supervisory overrides and attendance corrections.
+    Append-only immutable audit trail for supervisory overrides, staff console
+    actions, MFA events, PII reveals, payroll/invoice approvals, and exports.
     """
+    CATEGORY_CHOICES = [
+        ('OPERATIONS', 'Operations'),
+        ('SECURITY', 'Security & Auth'),
+        ('STAFF', 'Staff & Roles'),
+        ('DATA_ACCESS', 'PII / Data Reveal'),
+        ('FINANCE', 'Finance & Payroll'),
+        ('SYSTEM', 'System & Config'),
+        ('EXPORT', 'Data Export'),
+    ]
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='audit_logs')
-    actor = models.ForeignKey(User, on_delete=models.CASCADE, related_name='audit_logs')
-    action = models.CharField(max_length=50)
-    target_model = models.CharField(max_length=50)
-    target_id = models.UUIDField()
-    changes = models.JSONField(default=dict)
-    reason = models.TextField()
+    society = models.ForeignKey(Society, on_delete=models.CASCADE, null=True, blank=True, related_name='audit_logs')
+    actor = models.ForeignKey(User, on_delete=models.PROTECT, null=True, blank=True, related_name='audit_logs')
+    action = models.CharField(max_length=80)
+    category = models.CharField(max_length=24, choices=CATEGORY_CHOICES, default='OPERATIONS')
+    target_model = models.CharField(max_length=50, blank=True, default='')
+    target_id = models.UUIDField(null=True, blank=True)
+    object_type = models.CharField(max_length=64, blank=True, default='')
+    object_id = models.CharField(max_length=64, blank=True, default='')
+    field_name = models.CharField(max_length=64, blank=True, default='')
+    changes = models.JSONField(default=dict, blank=True)
+    reason = models.TextField(blank=True, default='')
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=255, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = AuditLogManager()
 
     class Meta:
         ordering = ['-created_at']
 
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("AuditLog is append-only and cannot be modified.")
+        if not self.object_type and self.target_model:
+            self.object_type = self.target_model
+        if not self.object_id and self.target_id:
+            self.object_id = str(self.target_id)
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("AuditLog is append-only and cannot be deleted.")
+
     def __str__(self):
-        return f"{self.actor.username} {self.action} on {self.target_model}:{self.target_id}"
+        actor_name = self.actor.username if self.actor else 'system'
+        return f"{actor_name} {self.action} on {self.target_model or self.object_type}:{self.target_id or self.object_id}"
+
+
+# ─── ALTSAN CONSOLE (INTERNAL STAFF) MODELS ──────────────────────────────────
+
+class StaffProfile(models.Model):
+    """
+    Internal Altsan employee profile linked 1-to-1 to User.
+    Governs staff role, MFA enrollment, status, and quarterly access reviews.
+    """
+    STAFF_ROLE_CHOICES = [
+        ('SUPER_ADMIN', 'Super Admin'),
+        ('TECH_ADMIN', 'Tech Admin'),
+        ('OPS_MANAGER', 'Operations Manager'),
+        ('HR_PAYROLL', 'HR & Payroll'),
+        ('FINANCE', 'Finance'),
+        ('SALES_SUPPORT', 'Sales & Support'),
+        ('AUDITOR', 'Internal Auditor'),
+    ]
+    STATUS_CHOICES = [
+        ('ACTIVE', 'Active'),
+        ('DISABLED', 'Disabled'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='staff_profile')
+    staff_role = models.CharField(max_length=24, choices=STAFF_ROLE_CHOICES)
+    department = models.CharField(max_length=100, blank=True, default='')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ACTIVE')
+    mfa_enrolled = models.BooleanField(default=False)
+    totp_secret = models.CharField(max_length=64, blank=True, default='')
+    recovery_codes_hashes = models.JSONField(default=list, blank=True)
+    last_access_review_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name='created_staff_profiles'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['user__username']
+
+    def __str__(self):
+        return f"{self.user.username} ({self.staff_role}) [{self.status}]"
+
+
+class StaffSession(models.Model):
+    """Tracks active staff console JWT sessions for idle/absolute timeout & revoke-all."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='staff_sessions')
+    jti = models.CharField(max_length=64, unique=True, db_index=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_activity_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class BreakGlassGrant(models.Model):
+    """Time-limited (max 4 hours) elevated role grant by a SUPER_ADMIN with mandatory reason."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    grantee = models.ForeignKey(User, on_delete=models.CASCADE, related_name='break_glass_grants')
+    granted_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='issued_break_glass_grants')
+    granted_role = models.CharField(max_length=24, choices=StaffProfile.STAFF_ROLE_CHOICES)
+    reason = models.TextField()
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
 
 
 # ─── REPLACEMENT WORKFLOW MODELS ─────────────────────────────────────────────

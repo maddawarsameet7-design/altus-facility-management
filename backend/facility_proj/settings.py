@@ -252,6 +252,7 @@ else:
         'https://www.altsan.com',
         'https://app.altsan.com',
         'https://worker.altsan.com',
+        'https://console.altsan.com',
     ]
 
 # Permit all Vercel deployment preview and production origins
@@ -261,7 +262,7 @@ CORS_ALLOWED_ORIGIN_REGEXES = [
 
 # Ensure critical production origins are always permitted
 if not DEBUG:
-    for origin in ['https://altsan.com', 'https://www.altsan.com', 'https://app.altsan.com', 'https://worker.altsan.com']:
+    for origin in ['https://altsan.com', 'https://www.altsan.com', 'https://app.altsan.com', 'https://worker.altsan.com', 'https://console.altsan.com']:
         if origin not in CORS_ALLOWED_ORIGINS:
             CORS_ALLOWED_ORIGINS.append(origin)
 
@@ -328,4 +329,16 @@ SMS_PROVIDER = os.environ.get('SMS_PROVIDER', '')
 TWILIO_ACCOUNT_SID = os.environ.get('TWILIO_ACCOUNT_SID', '')
 TWILIO_AUTH_TOKEN = os.environ.get('TWILIO_AUTH_TOKEN', '')
 TWILIO_PHONE_NUMBER = os.environ.get('TWILIO_PHONE_NUMBER', '')
+
+# ── Altsan Console (Internal Staff Portal) Configuration ─────────────────────
+STAFF_CONSOLE_ENABLED = os.environ.get('STAFF_CONSOLE_ENABLED', 'False').lower() in ('true', '1', 'yes')
+STAFF_MFA_ISSUER = os.environ.get('STAFF_MFA_ISSUER', 'Altsan Console')
+STAFF_IP_ALLOWLIST = [
+    ip.strip() for ip in os.environ.get('STAFF_IP_ALLOWLIST', '').split(',') if ip.strip()
+]
+DJANGO_ADMIN_PATH = os.environ.get('DJANGO_ADMIN_PATH', 'admin/').lstrip('/') or 'admin/'
+if not DJANGO_ADMIN_PATH.endswith('/'):
+    DJANGO_ADMIN_PATH += '/'
+STAFF_IDLE_TIMEOUT_MINUTES = int(os.environ.get('STAFF_IDLE_TIMEOUT_MINUTES', '30'))
+STAFF_ABSOLUTE_TIMEOUT_HOURS = int(os.environ.get('STAFF_ABSOLUTE_TIMEOUT_HOURS', '8'))
 
