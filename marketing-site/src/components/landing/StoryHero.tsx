@@ -7,6 +7,7 @@ import {
   useMotionValue,
 } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, ShieldCheck, Clock, Sparkles } from 'lucide-react';
+import SculptureHero from '../ui/liquid-sculpture-hero';
 
 const DUST_MOTES = [
   { left: '18%', top: '34%', delay: 0, duration: 5.5 },
@@ -135,7 +136,7 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
           ALTSAN
         </motion.div>
 
-        {/* 3D Hummingbird Emerging from Distant Dusk Trees/Mountains */}
+        {/* 3D Liquid-Particle Hummingbird Emerging from Distant Dusk Trees/Mountains */}
         <motion.div
           style={{
             x: birdParallaxX,
@@ -145,48 +146,69 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
             rotateY: birdTiltY,
             transformStyle: 'preserve-3d',
           }}
-          className="pointer-events-none absolute z-10 flex items-center justify-center"
+          className="absolute inset-0 z-10 flex items-center justify-center"
         >
           <motion.div
             initial={{
-              scale: 0.12,
-              x: -220,
-              y: 110,
-              rotate: -18,
+              scale: 0.14,
+              x: -200,
+              y: 95,
+              rotate: -16,
               opacity: 0,
-              filter: 'blur(6px)',
             }}
             animate={{
-              scale: [0.12, 0.56, 1],
-              x: [-220, -45, 0],
-              y: [110, -24, 0],
-              rotate: [-18, -5, 0],
+              scale: [0.14, 0.62, 1],
+              x: [-200, -35, 0],
+              y: [95, -18, 0],
+              rotate: [-16, -4, 0],
               opacity: [0, 0.95, 1],
-              filter: ['blur(6px)', 'blur(1px)', 'blur(0px)'],
             }}
             transition={{
-              duration: 2.1,
+              duration: 2.0,
               ease: [0.16, 1, 0.3, 1],
             }}
             style={{ y: birdParallaxY }}
-            className="relative"
+            className="relative h-full w-full"
           >
             {/* Warm Sunset Rim Halo Behind Hummingbird */}
             <div
               aria-hidden="true"
-              className="absolute inset-0 scale-110 rounded-full bg-radial from-[#FF6B57]/35 via-[#1668E3]/20 to-transparent blur-3xl"
+              className="pointer-events-none absolute inset-0 m-auto h-72 w-72 rounded-full bg-radial from-[#FF6B57]/30 via-[#1668E3]/20 to-transparent blur-3xl"
             />
-            <motion.div
-              animate={{ y: [-7, 7, -7], rotate: [-1.5, 1.5, -1.5] }}
-              transition={{ duration: 4.4, repeat: Infinity, ease: 'easeInOut', delay: 2.1 }}
-              className="relative drop-shadow-[0_32px_56px_rgba(0,0,0,0.55)]"
-            >
-              <img
-                src="/assets/sculpture/hummingbird-3d.png"
-                alt="3D sculptural Altsan hummingbird flying out of the sunset mountain horizon"
-                className="h-56 w-56 object-contain sm:h-72 sm:w-72 lg:h-[370px] lg:w-[370px]"
-              />
-            </motion.div>
+            <SculptureHero
+              src="/assets/sculpture/hummingbird-3d.png"
+              darkSrc="/assets/sculpture/hummingbird-3d.png"
+              mobileSrc="/assets/sculpture/hummingbird-3d.png"
+              mobileDarkSrc="/assets/sculpture/hummingbird-3d.png"
+              imageAlt="Interactive liquid-particle 3D Altsan hummingbird flying out of the sunset mountain horizon"
+              showNav={false}
+              showCredit={false}
+              theme="dark"
+              themeToggle={false}
+              loadFonts={false}
+              background="transparent"
+              darkBackground="transparent"
+              backdropText=""
+              eyebrow=""
+              headline=""
+              body=""
+              hint=""
+              hintTouch=""
+              primaryCta={{ label: '', href: '' }}
+              secondaryCta={{ label: '', href: '' }}
+              height="100%"
+              sculptureScale={0.85}
+              mobileSculptureScale={0.95}
+              sculptureY={-4}
+              particleDensity={1.35}
+              dotSize={1.15}
+              strength={1.3}
+              liquid={1.25}
+              ambient={true}
+              ambientIntensity={0.6}
+              intro={true}
+              style={{ position: 'absolute', inset: 0, background: 'transparent' }}
+            />
           </motion.div>
         </motion.div>
       </div>

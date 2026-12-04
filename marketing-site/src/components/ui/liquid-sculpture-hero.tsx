@@ -1737,10 +1737,11 @@ export default function SculptureHero(props: SculptureHeroProps) {
 
       <div className="sh-spacer" />
 
+      {(eyebrow || headline || body || (primaryCta && primaryCta.label)) ? (
       <div ref={contentRef} className="sh-content">
         <div>
           {eyebrow ? <p className="sh-eyebrow">{eyebrow}</p> : null}
-          <h1 className="sh-h1">{renderHeadline(headline, headlineAccent)}</h1>
+          {headline ? <h1 className="sh-h1">{renderHeadline(headline, headlineAccent)}</h1> : null}
         </div>
         <div className="sh-aside">
           {body ? <p className="sh-body">{body}</p> : null}
@@ -1760,6 +1761,7 @@ export default function SculptureHero(props: SculptureHeroProps) {
           </div>
         </div>
       </div>
+      ) : null}
 
       {showCredit && (
         <a className="sh-credit" href="https://guglielmogiannattasio.it" target="_blank" rel="noopener">
