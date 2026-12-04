@@ -335,6 +335,37 @@ class TestCapabilityMatrixAndGovernance:
         me_patch = c_ops.patch('/api/staff/me/', {'full_name': 'Hacked Name'}, format='json')
         assert me_patch.status_code == 403
 
+    @override_settings(STAFF_CONSOLE_ENABLED=True)
+    def test_client_contract_edit_and_invite_admin(self):
+        sa, _ = _create_staff('sa_client_admin', 'SUPER_ADMIN')
+        c_sa, _ = _auth_client_for_staff(sa)
+
+        soc_res = c_sa.post('/api/staff/clients/', {
+            'name': 'Sahyadri Hospital',
+            'client_type': 'HOSPITAL',
+            'billing_email': 'billing@sahyadri.test',
+            'site_name': 'Main Wing',
+        }, format='json')
+        assert soc_res.status_code == 201
+        soc_id = soc_res.data['id']
+
+        patch_res = c_sa.patch(f'/api/staff/clients/{soc_id}/contract/', {
+            'contract_status': 'RENEWAL_DUE',
+            'renewal_date': '2027-03-31',
+            'rate_card': {'notes': 'Standard 24x7 hospital rate'},
+        }, format='json')
+        assert patch_res.status_code == 200
+        assert patch_res.data['contract_status'] == 'RENEWAL_DUE'
+
+        inv_res = c_sa.post(f'/api/staff/clients/{soc_id}/invite-admin/', {
+            'email': 'head@sahyadri.test',
+            'full_name': 'Dr. Kulkarni',
+            'role': 'CLIENT_ADMIN',
+            'password': 'ClientAdminPass!1',
+        }, format='json')
+        assert inv_res.status_code == 201
+        assert inv_res.data['role'] == 'CLIENT_ADMIN'
+
     def test_audit_log_append_only_orm_and_db_trigger(self):
         entry = AuditLog.objects.create(
             action='IMMUTABILITY_TEST',

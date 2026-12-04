@@ -101,6 +101,19 @@ export default function App() {
     lng: '',
     geofence_radius_meters: 150,
   });
+  const [editContractModal, setEditContractModal] = useState(null);
+  const [contractForm, setContractForm] = useState({
+    contract_status: 'ACTIVE',
+    renewal_date: '',
+    rate_card_notes: '',
+  });
+  const [inviteAdminModal, setInviteAdminModal] = useState(null);
+  const [inviteForm, setInviteForm] = useState({
+    email: '',
+    full_name: '',
+    role: 'CLIENT_ADMIN',
+    password: '',
+  });
 
   useEffect(() => {
     const onExpire = () => setUser(null);
@@ -329,6 +342,37 @@ export default function App() {
       loadTab('clients');
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to add site.');
+    }
+  }
+
+  async function handleSaveContract(e) {
+    e.preventDefault();
+    if (!editContractModal) return;
+    setError('');
+    try {
+      await api.patch(`/staff/clients/${editContractModal.id}/contract/`, {
+        contract_status: contractForm.contract_status,
+        renewal_date: contractForm.renewal_date || null,
+        rate_card: { notes: contractForm.rate_card_notes },
+      });
+      setEditContractModal(null);
+      loadTab('clients');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to update contract.');
+    }
+  }
+
+  async function handleInviteClientAdmin(e) {
+    e.preventDefault();
+    if (!inviteAdminModal) return;
+    setError('');
+    try {
+      await api.post(`/staff/clients/${inviteAdminModal.id}/invite-admin/`, inviteForm);
+      setInviteAdminModal(null);
+      setInviteForm({ email: '', full_name: '', role: 'CLIENT_ADMIN', password: '' });
+      loadTab('clients');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to invite client admin.');
     }
   }
 
@@ -570,6 +614,7 @@ export default function App() {
                   <th>Renewal Date</th>
                   <th>Sites</th>
                   <th>Posts</th>
+                  {(user.capabilities || []).includes('contracts.edit') && <th>Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -581,6 +626,39 @@ export default function App() {
                     <td>{c.renewal_date || '—'}</td>
                     <td>{c.site_count}</td>
                     <td>{c.post_count}</td>
+                    {(user.capabilities || []).includes('contracts.edit') && (
+                      <td style={{ display: 'flex', gap: 6 }}>
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => {
+                            setContractForm({
+                              contract_status: c.contract_status || 'ACTIVE',
+                              renewal_date: c.renewal_date || '',
+                              rate_card_notes: c.rate_card?.notes || '',
+                            });
+                            setEditContractModal(c);
+                          }}
+                        >
+                          Edit Contract
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => {
+                            setInviteForm({
+                              email: '',
+                              full_name: '',
+                              role: c.client_type === 'SOCIETY' ? 'CHAIRMAN' : 'CLIENT_ADMIN',
+                              password: '',
+                            });
+                            setInviteAdminModal(c);
+                          }}
+                        >
+                          Invite Admin
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -1074,6 +1152,115 @@ export default function App() {
                 <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 6 }}>
                   <button type="button" className="btn" onClick={() => setSiteModal(false)}>Cancel</button>
                   <button type="submit" className="btn btn-primary">Create Site</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {editContractModal && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Edit Client Contract">
+            <div className="card modal-panel">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>
+                Edit Contract — {editContractModal.name}
+              </h2>
+              <form onSubmit={handleSaveContract} style={{ display: 'grid', gap: 10 }}>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Contract Status</div>
+                  <select
+                    className="input"
+                    value={contractForm.contract_status}
+                    onChange={(e) => setContractForm({ ...contractForm, contract_status: e.target.value })}
+                  >
+                    <option value="TRIAL">TRIAL</option>
+                    <option value="ACTIVE">ACTIVE</option>
+                    <option value="RENEWAL_DUE">RENEWAL_DUE</option>
+                    <option value="SUSPENDED">SUSPENDED</option>
+                    <option value="TERMINATED">TERMINATED</option>
+                  </select>
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Renewal Date</div>
+                  <input
+                    className="input"
+                    type="date"
+                    value={contractForm.renewal_date}
+                    onChange={(e) => setContractForm({ ...contractForm, renewal_date: e.target.value })}
+                  />
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Rate Card Notes</div>
+                  <textarea
+                    className="input"
+                    rows={3}
+                    value={contractForm.rate_card_notes}
+                    onChange={(e) => setContractForm({ ...contractForm, rate_card_notes: e.target.value })}
+                  />
+                </label>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 6 }}>
+                  <button type="button" className="btn" onClick={() => setEditContractModal(null)}>Cancel</button>
+                  <button type="submit" className="btn btn-primary">Save Contract</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {inviteAdminModal && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Invite Client Admin">
+            <div className="card modal-panel">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>
+                Invite Admin — {inviteAdminModal.name}
+              </h2>
+              <form onSubmit={handleInviteClientAdmin} style={{ display: 'grid', gap: 10 }}>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Admin Email (for app.altsan.com)</div>
+                  <input
+                    className="input"
+                    type="email"
+                    value={inviteForm.email}
+                    onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
+                    required
+                  />
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Full Name</div>
+                  <input
+                    className="input"
+                    type="text"
+                    value={inviteForm.full_name}
+                    onChange={(e) => setInviteForm({ ...inviteForm, full_name: e.target.value })}
+                  />
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Client Role</div>
+                  <select
+                    className="input"
+                    value={inviteForm.role}
+                    onChange={(e) => setInviteForm({ ...inviteForm, role: e.target.value })}
+                  >
+                    <option value="CLIENT_ADMIN">CLIENT_ADMIN (Facility Head / Manager)</option>
+                    <option value="CHAIRMAN">CHAIRMAN (Society)</option>
+                    <option value="SITE_MANAGER">SITE_MANAGER</option>
+                    <option value="DEPARTMENT_HEAD">DEPARTMENT_HEAD</option>
+                    <option value="BILLING_CONTACT">BILLING_CONTACT</option>
+                    <option value="AUDITOR">AUDITOR (Read-Only)</option>
+                  </select>
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Initial Password (min 8 chars)</div>
+                  <input
+                    className="input"
+                    type="password"
+                    minLength={8}
+                    value={inviteForm.password}
+                    onChange={(e) => setInviteForm({ ...inviteForm, password: e.target.value })}
+                    required
+                  />
+                </label>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 6 }}>
+                  <button type="button" className="btn" onClick={() => setInviteAdminModal(null)}>Cancel</button>
+                  <button type="submit" className="btn btn-primary">Create & Link Admin</button>
                 </div>
               </form>
             </div>

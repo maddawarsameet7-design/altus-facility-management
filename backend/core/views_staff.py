@@ -839,7 +839,7 @@ class StaffClientListView(APIView):
             Site.objects.create(
                 society=society,
                 name=site_name,
-                address=(request.data.get('site_address') or '').strip(),
+                area_name=(request.data.get('site_address') or '').strip(),
             )
         _log_staff_event(
             request, request.user, 'STAFF_CLIENT_ONBOARDED',
@@ -888,10 +888,10 @@ class StaffSiteCreateView(APIView):
         site = Site.objects.create(
             society=society,
             name=name,
-            address=(request.data.get('address') or '').strip(),
-            lat=request.data.get('lat') or None,
-            lng=request.data.get('lng') or None,
-            geofence_radius_meters=int(request.data.get('geofence_radius_meters') or 150),
+            area_name=(request.data.get('address') or '').strip(),
+            latitude=request.data.get('lat') or None,
+            longitude=request.data.get('lng') or None,
+            geofence_radius_m=int(request.data.get('geofence_radius_meters') or 150),
         )
         _log_staff_event(
             request, request.user, 'STAFF_SITE_CREATED',
@@ -899,6 +899,81 @@ class StaffSiteCreateView(APIView):
             details={'society_id': str(society.id), 'name': site.name},
         )
         return Response({'id': str(site.id), 'name': site.name, 'society_id': str(society.id)}, status=status.HTTP_201_CREATED)
+
+
+class StaffClientInviteAdminView(APIView):
+    """
+    Creates or assigns a client-facing admin/manager (CHAIRMAN, CLIENT_ADMIN,
+    SITE_MANAGER, DEPARTMENT_HEAD, BILLING_CONTACT, AUDITOR) to a Society.
+    Never allows STAFF or DIRECTOR accounts to be linked.
+    """
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('contracts.edit')]
+
+    ALLOWED_CLIENT_ROLES = {
+        'CHAIRMAN', 'CLIENT_ADMIN', 'SITE_MANAGER',
+        'DEPARTMENT_HEAD', 'BILLING_CONTACT', 'AUDITOR',
+    }
+
+    def post(self, request, pk):
+        from .models import Membership
+        society = get_object_or_404(Society, pk=pk)
+        email = (request.data.get('email') or '').strip()
+        full_name = (request.data.get('full_name') or '').strip()
+        password = request.data.get('password') or ''
+        default_role = 'CHAIRMAN' if society.client_type == 'SOCIETY' else 'CLIENT_ADMIN'
+        role = (request.data.get('role') or default_role).strip()
+
+        if not email or '@' not in email:
+            return Response({'detail': 'A valid email address is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        if role not in self.ALLOWED_CLIENT_ROLES:
+            return Response({'detail': 'Invalid client role.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        target = User.objects.filter(email__iexact=email).first()
+        if target:
+            if target.role in ('STAFF', 'DIRECTOR') or hasattr(target, 'staff_profile'):
+                return Response(
+                    {'detail': 'Internal staff accounts cannot be assigned as client users.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        else:
+            if len(password) < 8:
+                return Response(
+                    {'detail': 'Initial password (min 8 chars) is required for a new client user.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            base_username = email.split('@')[0][:140]
+            username = base_username
+            if User.objects.filter(username=username).exists():
+                username = f"{base_username}_{str(society.id)[:6]}"
+            first_name = full_name.split(' ', 1)[0] if full_name else ''
+            last_name = full_name.split(' ', 1)[1] if ' ' in full_name else ''
+            target = User.objects.create_user(
+                username=username,
+                email=email,
+                password=password,
+                role=role,
+                first_name=first_name,
+                last_name=last_name,
+                is_active=True,
+            )
+
+        Membership.objects.update_or_create(
+            user=target,
+            society=society,
+            defaults={'role': role, 'is_active': True},
+        )
+        _log_staff_event(
+            request, request.user, 'STAFF_CLIENT_ADMIN_INVITED',
+            category='CONTRACT', object_type='Society', object_id=society.id,
+            details={'invited_user_id': str(target.id), 'email': email, 'role': role},
+        )
+        return Response({
+            'user_id': str(target.id),
+            'username': target.username,
+            'email': target.email,
+            'role': role,
+            'society_id': str(society.id),
+        }, status=status.HTTP_201_CREATED)
 
 
 class StaffWorkerListView(APIView):
