@@ -36,7 +36,8 @@ from core.views_attendance import (
 )
 from core.views_society import (
     SocietyViewSet, SiteViewSet, SocietySettingsViewSet, JoinSocietyView,
-    TerminologyView, CostCentreViewSet, InvoiceViewSet, ClientGroupRollupView
+    TerminologyView, CostCentreViewSet, InvoiceViewSet, ClientGroupRollupView,
+    MonthlyReportView
 )
 from core.views_payments import CreateRazorpayOrderView, VerifyRazorpayPaymentView
 from core.views_staffing import (
@@ -46,13 +47,14 @@ from core.views_staffing import (
     MyScheduleView, MarkSlotAbsentView, UnfilledRosterView,
     AttendanceCorrectionView, SelfieDownloadView,
     ReplacementRequestViewSet, MyOffersView, AcceptOfferView,
-    DeclineOfferView, ReplacementMetricsView, NotificationViewSet
+    DeclineOfferView, ReplacementMetricsView, NotificationViewSet,
+    Generate24x7ShiftsView
 )
 from core.views_housekeeping import (
     AreaViewSet, TaskTemplateViewSet, TaskInstanceViewSet,
     HousekeepingBoardView, InspectionViewSet, ComplaintViewSet,
     SupplyItemViewSet, SupplyRequestViewSet, QualityScoreView,
-    PhotoFileDownloadView
+    PhotoFileDownloadView, TaskSignOffView, GenerateRoundTasksView
 )
 
 router = DefaultRouter()
@@ -126,6 +128,7 @@ urlpatterns = [
     path('api/roster/offers/<uuid:pk>/accept/', AcceptOfferView.as_view(), name='roster_offer_accept'),
     path('api/roster/offers/<uuid:pk>/decline/', DeclineOfferView.as_view(), name='roster_offer_decline'),
     path('api/roster/replacements/metrics/', ReplacementMetricsView.as_view(), name='roster_replacements_metrics'),
+    path('api/roster/shifts/generate-24x7/', Generate24x7ShiftsView.as_view(), name='roster_generate_24x7'),
 
     # Worker location update (REST fallback)
     path('api/workers/location/', WorkerLocationUpdateView.as_view(), name='worker_location_update'),
@@ -138,6 +141,9 @@ urlpatterns = [
     path('api/housekeeping/board/', HousekeepingBoardView.as_view(), name='housekeeping_board'),
     path('api/housekeeping/quality-score/', QualityScoreView.as_view(), name='housekeeping_quality_score'),
     path('api/housekeeping/photos/<uuid:pk>/file/', PhotoFileDownloadView.as_view(), name='housekeeping_photo_file'),
+    path('api/housekeeping/tasks/<uuid:pk>/signoff/', TaskSignOffView.as_view(), name='housekeeping_task_signoff'),
+    path('api/housekeeping/templates/<uuid:pk>/generate-rounds/', GenerateRoundTasksView.as_view(), name='housekeeping_generate_rounds'),
+    path('api/reports/monthly/', MonthlyReportView.as_view(), name='monthly_report'),
 
     # Society join (invite code) & Terminology
     path('api/societies/join/', JoinSocietyView.as_view(), name='society_join'),

@@ -44,6 +44,7 @@ from core.housekeeping_utils import (
     calculate_monthly_quality_score, create_or_get_quality_score_snapshot,
     find_rework_shift_and_window
 )
+from core.workflows import generate_round_tasks_for_shift, DEFAULT_SLA_BY_TYPE
 
 
 def _to_json_safe(data):
@@ -934,10 +935,15 @@ class ComplaintViewSet(SocietyScopedMixin, viewsets.ModelViewSet):
         if raw_photo:
             sanitized_photo, _ = process_and_sanitize_image(raw_photo)
 
+        default_sla = DEFAULT_SLA_BY_TYPE.get(getattr(society, 'client_type', 'SOCIETY'), 60)
+        if hasattr(society, 'settings') and society.settings:
+            default_sla = society.settings.on_demand_sla_minutes or default_sla
+
         complaint = serializer.save(
             society=society,
             raised_by=self.request.user,
-            photo=sanitized_photo
+            photo=sanitized_photo,
+            response_target_minutes=serializer.validated_data.get('response_target_minutes') or default_sla,
         )
 
         AuditLog.objects.create(
@@ -1136,4 +1142,55 @@ class PhotoFileDownloadView(APIView):
             return HttpResponse(target_file.read(), content_type="image/jpeg")
         except Exception:
             return HttpResponse(target_file.read(), content_type="image/jpeg")
+
+
+class TaskSignOffView(APIView):
+    """
+    POST /api/housekeeping/tasks/{id}/signoff/
+    Client sign-off per checklist run (who, when, comment) by DEPARTMENT_HEAD of that zone
+    (or CLIENT_ADMIN / CHAIRMAN / DIRECTOR).
+    """
+    permission_classes = [permissions.IsAuthenticated, DenyBillingContact, ReadOnlyForAuditor]
+
+    def post(self, request, pk):
+        task = get_object_or_404(TaskInstance.objects.select_related('society', 'area'), id=pk)
+        user = request.user
+        role = getattr(user, 'role', '')
+        if role not in ('DIRECTOR', 'CHAIRMAN', 'CLIENT_ADMIN', 'DEPARTMENT_HEAD', 'MEMBER'):
+            return Response({'error': 'Client sign-off requires Department Head or Admin role.'}, status=403)
+
+        if role != 'DIRECTOR':
+            mem = Membership.objects.filter(user=user, society=task.society, is_active=True).first()
+            if not mem:
+                raise Http404
+            if role == 'DEPARTMENT_HEAD' and not mem.assigned_areas.filter(id=task.area_id).exists():
+                raise Http404
+
+        task.signed_off_by = user
+        task.signed_off_at = timezone.now()
+        task.signoff_comment = request.data.get('comment', '')
+        task.save(update_fields=['signed_off_by', 'signed_off_at', 'signoff_comment', 'updated_at'])
+        return Response({
+            'id': str(task.id),
+            'signed_off_by': user.username,
+            'signed_off_at': task.signed_off_at.isoformat(),
+            'signoff_comment': task.signoff_comment,
+        })
+
+
+class GenerateRoundTasksView(APIView):
+    """
+    POST /api/housekeeping/templates/{id}/generate-rounds/
+    Generates round-based TaskInstance records every N hours for a template.
+    """
+    permission_classes = [permissions.IsAuthenticated, IsOpsUser]
+
+    def post(self, request, pk):
+        template = get_object_or_404(TaskTemplate.objects.select_related('society', 'shift', 'post', 'area'), id=pk)
+        if request.user.role == 'SUPERVISOR':
+            if not Membership.objects.filter(user=request.user, society=template.society, is_active=True).exists():
+                raise Http404
+        target_date = parse_date(str(request.data.get('date', ''))) or timezone.localdate()
+        created = generate_round_tasks_for_shift(template, target_date)
+        return Response(TaskInstanceSerializer(created, many=True).data, status=status.HTTP_201_CREATED)
 

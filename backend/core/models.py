@@ -183,6 +183,7 @@ class SocietySettings(models.Model):
     overtime_threshold_minutes = models.IntegerField(default=30)
     complaint_escalation_hours = models.IntegerField(default=24)
     replacement_offer_expiry_minutes = models.IntegerField(default=15)
+    on_demand_sla_minutes = models.IntegerField(default=60)
     replacement_escalation_minutes = models.IntegerField(default=60)
     min_rest_gap_hours = models.IntegerField(default=8)
 
@@ -1273,6 +1274,9 @@ class TaskTemplate(models.Model):
     ]
     photo_required = models.CharField(max_length=20, choices=PHOTO_REQ_CHOICES, default='NONE')
     estimated_minutes = models.IntegerField(default=30)
+    interval_hours = models.PositiveIntegerField(null=True, blank=True)
+    window_start = models.TimeField(null=True, blank=True)
+    window_end = models.TimeField(null=True, blank=True)
     sort_order = models.IntegerField(default=0)
     is_active = models.BooleanField(default=True)
     effective_from = models.DateField(default=timezone.localdate)
@@ -1349,16 +1353,20 @@ class TaskInstance(models.Model):
     excuse_reason = models.TextField(blank=True, default='')
     notes = models.TextField(blank=True, default='')
     is_rework = models.BooleanField(default=False)
+    round_number = models.PositiveIntegerField(default=1)
     needs_review = models.BooleanField(default=False)
     reviewed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='reviewed_tasks')
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    signed_off_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='signed_off_tasks')
+    signed_off_at = models.DateTimeField(null=True, blank=True)
+    signoff_comment = models.TextField(blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=['template', 'due_date'],
+                fields=['template', 'due_date', 'round_number'],
                 condition=models.Q(is_rework=False) & models.Q(template__isnull=False),
                 name='unique_task_template_due_date'
             )
@@ -1506,6 +1514,14 @@ class Complaint(models.Model):
     area = models.ForeignKey(Area, on_delete=models.SET_NULL, null=True, blank=True, related_name='complaints')
     raised_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='complaints_raised')
     description = models.TextField()
+    PRIORITY_CHOICES = [
+        ('LOW', 'Low'),
+        ('MEDIUM', 'Medium'),
+        ('HIGH', 'High'),
+        ('CRITICAL', 'Critical'),
+    ]
+    priority = models.CharField(max_length=20, choices=PRIORITY_CHOICES, default='MEDIUM')
+    response_target_minutes = models.IntegerField(default=60)
     photo = models.FileField(upload_to=complaint_photo_upload_path, storage=get_private_storage_wrapper, null=True, blank=True)
     STATUS_CHOICES = [
         ('OPEN', 'Open'),

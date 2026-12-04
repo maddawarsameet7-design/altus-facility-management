@@ -27,6 +27,8 @@ from .permissions import (
 )
 from .mixins import SocietyScopedMixin, get_user_society_ids
 from .terminology import get_terms, TERMINOLOGY
+from .workflows import build_monthly_report, render_monthly_report_pdf
+from django.http import Http404, HttpResponse
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -476,4 +478,48 @@ class ClientGroupRollupView(APIView):
                 ],
             })
         return Response({'groups': data})
+
+
+class MonthlyReportView(APIView):
+    """
+    GET /api/reports/monthly/?society=<id>&month=YYYY-MM&format=json|pdf
+    Client-type-tailored monthly report with attendance annexure and PDF export.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        role = getattr(user, 'role', '')
+        if role == 'WORKER':
+            return Response({'error': 'Workers cannot access monthly client reports.'}, status=403)
+
+        soc_id = request.query_params.get('society') or request.headers.get('X-Society-ID')
+        if role == 'DIRECTOR':
+            society = get_object_or_404(Society, id=soc_id) if soc_id else Society.objects.first()
+        else:
+            soc_ids = [str(s) for s in get_user_society_ids(user)]
+            if soc_id:
+                if str(soc_id) not in soc_ids:
+                    raise Http404
+                society = get_object_or_404(Society, id=soc_id)
+            else:
+                society = Society.objects.filter(id__in=soc_ids).first()
+        if not society:
+            raise Http404
+
+        month_str = request.query_params.get('month', '')
+        try:
+            year, month = [int(x) for x in month_str.split('-')]
+        except Exception:
+            today = timezone.localdate()
+            year, month = today.year, today.month
+
+        report = build_monthly_report(society, year, month)
+        fmt = request.query_params.get('format', 'json').lower()
+        if fmt == 'pdf':
+            pdf_bytes = render_monthly_report_pdf(report)
+            resp = HttpResponse(pdf_bytes, content_type='application/pdf')
+            resp['Content-Disposition'] = f'attachment; filename="altsan-report-{year}-{month:02d}.pdf"'
+            return resp
+        return Response(report)
 

@@ -27,6 +27,7 @@ from .models import (
 from .mixins import SocietyScopedMixin, get_user_society_ids
 from .permissions import IsWorker, IsOpsUser, IsDirectorOnly, DenyBillingContact
 from .staffing_utils import is_within_geofence, rank_replacement_candidates, check_worker_hard_blocks
+from .workflows import handle_critical_post_gap, create_24x7_shift_templates
 from .serializers_staffing import (
     PostSerializer, ShiftSerializer, RosterAssignmentSerializer,
     DailyRosterSerializer, LeaveRecordSerializer, AttendanceEventSerializer,
@@ -659,6 +660,8 @@ class RosterBoardTodayView(APIView):
                 posts_data[p_id] = {
                     "post_id": p_id,
                     "post_name": slot.post.name,
+                    "criticality": slot.post.criticality,
+                    "critical": slot.post.criticality == 'CRITICAL',
                     "shifts": {}
                 }
             s_id = str(slot.shift.id)
@@ -805,7 +808,9 @@ class MarkSlotAbsentView(APIView):
             )
             req_reason = 'UNFILLED'
 
-        if not ReplacementRequest.objects.filter(roster_entry=slot, status__in=['OPEN', 'OFFERING', 'ESCALATED']).exists():
+        if slot.post and slot.post.criticality == 'CRITICAL':
+            handle_critical_post_gap(slot, trigger_reason=req_reason, actor=request.user)
+        elif not ReplacementRequest.objects.filter(roster_entry=slot, status__in=['OPEN', 'OFFERING', 'ESCALATED']).exists():
             ReplacementRequest.objects.create(
                 society=slot.society,
                 roster_entry=slot,
@@ -815,6 +820,23 @@ class MarkSlotAbsentView(APIView):
             )
 
         return Response(DailyRosterSerializer(slot).data, status=status.HTTP_200_OK)
+
+
+class Generate24x7ShiftsView(APIView):
+    """
+    POST /api/roster/shifts/generate-24x7/
+    Creates 3 rotating 24x7 shift templates (Morning, Evening, Night) with weekly-off rotation.
+    """
+    permission_classes = [permissions.IsAuthenticated, IsOpsUser]
+
+    def post(self, request):
+        post_id = request.data.get('post') or request.data.get('post_id')
+        post = get_object_or_404(Post, pk=post_id)
+        if request.user.role == 'SUPERVISOR':
+            if str(post.society_id) not in [str(s) for s in get_user_society_ids(request.user)]:
+                raise Http404
+        shifts = create_24x7_shift_templates(post)
+        return Response(ShiftSerializer(shifts, many=True).data, status=status.HTTP_201_CREATED)
 
 
 class UnfilledRosterView(APIView):
