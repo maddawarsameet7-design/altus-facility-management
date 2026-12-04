@@ -375,3 +375,38 @@ class IsSocietyChairman(permissions.BasePermission):
             role__in=CLIENT_ADMIN_ROLES,
             is_active=True
         ).exists()
+
+
+class IsStaffIPAllowed(permissions.BasePermission):
+    """
+    Optional IP allowlist check for sensitive staff endpoints (FINANCE, TECH_ADMIN).
+    Reads settings.STAFF_IP_ALLOWLIST (list of IPs or CIDRs). When empty, allows all.
+    """
+    message = "Access denied: client IP is not in the configured staff IP allowlist."
+
+    def has_permission(self, request, view):
+        from django.conf import settings
+        import ipaddress
+        from .staff_auth import get_client_ip
+
+        allowlist = getattr(settings, 'STAFF_IP_ALLOWLIST', None) or []
+        if not allowlist:
+            return True
+
+        client_ip_str = get_client_ip(request)
+        if not client_ip_str:
+            return False
+
+        try:
+            client_ip = ipaddress.ip_address(client_ip_str)
+        except ValueError:
+            return False
+
+        for entry in allowlist:
+            try:
+                net = ipaddress.ip_network(str(entry).strip(), strict=False)
+                if client_ip in net:
+                    return True
+            except ValueError:
+                continue
+        return False

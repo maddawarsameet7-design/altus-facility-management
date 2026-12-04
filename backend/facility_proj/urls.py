@@ -56,6 +56,10 @@ from core.views_housekeeping import (
     SupplyItemViewSet, SupplyRequestViewSet, QualityScoreView,
     PhotoFileDownloadView, TaskSignOffView, GenerateRoundTasksView
 )
+from core.views_staff import (
+    StaffLoginView, StaffMFAEnrollView, StaffMFAVerifyView,
+    StaffSessionListView, StaffRevokeAllSessionsView,
+)
 
 router = DefaultRouter()
 router.register(r'clients', ClientProfileViewSet, basename='client')
@@ -149,6 +153,13 @@ urlpatterns = [
     path('api/societies/join/', JoinSocietyView.as_view(), name='society_join'),
     path('api/terminology/', TerminologyView.as_view(), name='terminology'),
     path('api/client-groups/rollup/', ClientGroupRollupView.as_view(), name='client_group_rollup'),
+
+    # Altsan Console (Internal Staff Portal) Auth
+    path('api/staff/auth/login/', StaffLoginView.as_view(), name='staff_login'),
+    path('api/staff/auth/mfa/enroll/', StaffMFAEnrollView.as_view(), name='staff_mfa_enroll'),
+    path('api/staff/auth/mfa/verify/', StaffMFAVerifyView.as_view(), name='staff_mfa_verify'),
+    path('api/staff/auth/sessions/', StaffSessionListView.as_view(), name='staff_sessions'),
+    path('api/staff/auth/sessions/revoke-all/', StaffRevokeAllSessionsView.as_view(), name='staff_sessions_revoke_all'),
     
     # Router-generated API endpoints
     path('api/', include(router.urls)),

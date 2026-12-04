@@ -116,3 +116,17 @@ def validate_production_settings():
                 "AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY must be configured when DEBUG=False."
             )
 
+    if getattr(settings, 'STAFF_CONSOLE_ENABLED', False):
+        issuer = (getattr(settings, 'STAFF_MFA_ISSUER', '') or '').strip()
+        if not issuer:
+            raise ImproperlyConfigured(
+                "SECURITY CRITICAL: Production startup aborted! STAFF_MFA_ISSUER must be configured "
+                "when STAFF_CONSOLE_ENABLED=True."
+            )
+        secret_key = getattr(settings, 'SECRET_KEY', '') or ''
+        if len(secret_key) < 32:
+            raise ImproperlyConfigured(
+                "SECURITY CRITICAL: Production startup aborted! SECRET_KEY must be at least 32 characters "
+                "when STAFF_CONSOLE_ENABLED=True."
+            )
+
