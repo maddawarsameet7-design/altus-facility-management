@@ -35,7 +35,8 @@ from core.views_attendance import (
     WorkerLocationUpdateView, AttendanceViewSet
 )
 from core.views_society import (
-    SocietyViewSet, SiteViewSet, SocietySettingsViewSet, JoinSocietyView
+    SocietyViewSet, SiteViewSet, SocietySettingsViewSet, JoinSocietyView,
+    TerminologyView
 )
 from core.views_payments import CreateRazorpayOrderView, VerifyRazorpayPaymentView
 from core.views_staffing import (
@@ -136,8 +137,9 @@ urlpatterns = [
     path('api/housekeeping/quality-score/', QualityScoreView.as_view(), name='housekeeping_quality_score'),
     path('api/housekeeping/photos/<uuid:pk>/file/', PhotoFileDownloadView.as_view(), name='housekeeping_photo_file'),
 
-    # Society join (invite code)
+    # Society join (invite code) & Terminology
     path('api/societies/join/', JoinSocietyView.as_view(), name='society_join'),
+    path('api/terminology/', TerminologyView.as_view(), name='terminology'),
     
     # Router-generated API endpoints
     path('api/', include(router.urls)),

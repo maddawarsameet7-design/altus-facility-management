@@ -6,15 +6,22 @@ from .models import (
     Attendance, Review, ChatMessage, PaymentTransaction, DeviceToken,
     Society, Site, Membership, SocietySettings, InviteCode,
 )
+from .terminology import get_terms
 
 
 class UserMembershipSerializer(serializers.ModelSerializer):
     society_name = serializers.ReadOnlyField(source='society.name')
     client_type = serializers.ReadOnlyField(source='society.client_type')
+    terms = serializers.SerializerMethodField()
 
     class Meta:
         model = Membership
-        fields = ['id', 'society', 'society_name', 'client_type', 'role', 'flat_or_unit', 'is_active']
+        fields = ['id', 'society', 'society_name', 'client_type', 'terms', 'role', 'flat_or_unit', 'is_active']
+
+    def get_terms(self, obj):
+        request = self.context.get('request')
+        lang = request.query_params.get('lang', 'en') if request else 'en'
+        return get_terms(obj.society.client_type, lang)
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -168,11 +175,12 @@ class DeviceTokenSerializer(serializers.ModelSerializer):
 
 class SocietySerializer(serializers.ModelSerializer):
     member_count = serializers.SerializerMethodField()
+    terms = serializers.SerializerMethodField()
 
     class Meta:
         model = Society
         fields = [
-            'id', 'name', 'client_type', 'address',
+            'id', 'name', 'client_type', 'terms', 'address',
             'gstin', 'billing_email', 'is_active', 'created_at',
             'member_count'
         ]
@@ -180,6 +188,11 @@ class SocietySerializer(serializers.ModelSerializer):
 
     def get_member_count(self, obj):
         return obj.memberships.filter(is_active=True).count()
+
+    def get_terms(self, obj):
+        request = self.context.get('request')
+        lang = request.query_params.get('lang', 'en') if request else 'en'
+        return get_terms(obj.client_type, lang)
 
 
 class SiteSerializer(serializers.ModelSerializer):

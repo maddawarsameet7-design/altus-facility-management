@@ -1,0 +1,119 @@
+/**
+ * Central terminology map keyed by client_type ('SOCIETY', 'HOSPITAL', 'OFFICE')
+ * in English ('en') and Hindi ('hi').
+ */
+
+export const REQUIRED_TERM_KEYS = [
+  'client',
+  'admin',
+  'requester',
+  'unit',
+  'place',
+  'site',
+  'staff',
+  'roster',
+  'inspection',
+  'complaint',
+  'coverage_board',
+  'report',
+];
+
+export const TERMINOLOGY = {
+  SOCIETY: {
+    en: {
+      client: 'Society',
+      admin: 'Chairman',
+      requester: 'Member',
+      unit: 'Flat',
+      place: 'Wing',
+      site: 'Society Gate / Block',
+      staff: 'Housekeeping Staff',
+      roster: 'Shift Roster',
+      inspection: 'Society Inspection',
+      complaint: 'Resident Ticket',
+      coverage_board: 'Shift Coverage Board',
+      report: 'Monthly Society Report',
+    },
+    hi: {
+      client: 'सोसायटी',
+      admin: 'चेयरमैन',
+      requester: 'सदस्य',
+      unit: 'फ्लैट',
+      place: 'विंग',
+      site: 'सोसायटी गेट / ब्लॉक',
+      staff: 'हाउसकीपिंग स्टाफ',
+      roster: 'शिफ्ट रोस्टर',
+      inspection: 'सोसायटी निरीक्षण',
+      complaint: 'निवासी शिकायत',
+      coverage_board: 'शिफ्ट कवरेज बोर्ड',
+      report: 'मासिक सोसायटी रिपोर्ट',
+    },
+  },
+  HOSPITAL: {
+    en: {
+      client: 'Hospital',
+      admin: 'Facility head',
+      requester: 'Ward in-charge',
+      unit: 'Ward',
+      place: 'Department',
+      site: 'Hospital Wing / Block',
+      staff: 'Sanitation & Hygiene Staff',
+      roster: '24x7 Shift Roster',
+      inspection: 'Hygiene Audit',
+      complaint: 'Department Request',
+      coverage_board: 'Hospital Coverage Board',
+      report: 'Monthly Hospital Hygiene Report',
+    },
+    hi: {
+      client: 'अस्पताल',
+      admin: 'फैसिलिटी हेड',
+      requester: 'वार्ड इंचार्ज',
+      unit: 'वार्ड',
+      place: 'विभाग',
+      site: 'अस्पताल विंग / ब्लॉक',
+      staff: 'स्वच्छता एवं सैनिटेशन स्टाफ',
+      roster: '24x7 शिफ्ट रोस्टर',
+      inspection: 'स्वच्छता ऑडिट',
+      complaint: 'विभाग अनुरोध',
+      coverage_board: 'अस्पताल कवरेज बोर्ड',
+      report: 'मासिक अस्पताल स्वच्छता रिपोर्ट',
+    },
+  },
+  OFFICE: {
+    en: {
+      client: 'Company',
+      admin: 'Facility manager',
+      requester: 'Department head',
+      unit: 'Floor',
+      place: 'Zone',
+      site: 'Campus / Tower',
+      staff: 'Facility & Housekeeping Staff',
+      roster: 'Floor Shift Roster',
+      inspection: 'Floor Audit',
+      complaint: 'Zone Request',
+      coverage_board: 'Office Floor Board',
+      report: 'Monthly Facility Report',
+    },
+    hi: {
+      client: 'कंपनी',
+      admin: 'फैसिलिटी मैनेजर',
+      requester: 'विभाग प्रमुख',
+      unit: 'मंजिल',
+      place: 'ज़ोन',
+      site: 'कैंपस / टावर',
+      staff: 'फैसिलिटी एवं हाउसकीपिंग स्टाफ',
+      roster: 'फ्लोर शिफ्ट रोस्टर',
+      inspection: 'फ्लोर ऑडिट',
+      complaint: 'ज़ोन अनुरोध',
+      coverage_board: 'ऑफिस फ्लोर बोर्ड',
+      report: 'मासिक फैसिलिटी रिपोर्ट',
+    },
+  },
+};
+
+export function getTerms(clientType = 'SOCIETY', lang = 'en') {
+  const ct = String(clientType || 'SOCIETY').toUpperCase();
+  const typeMap = TERMINOLOGY[ct] || TERMINOLOGY.SOCIETY;
+  const lng = String(lang || 'en').toLowerCase();
+  return typeMap[lng] || typeMap.en;
+}

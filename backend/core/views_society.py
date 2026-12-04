@@ -19,6 +19,7 @@ from .serializers import (
 )
 from .permissions import IsDirectorOnly, IsOpsUser, IsSocietyChairman
 from .mixins import SocietyScopedMixin, get_user_society_ids
+from .terminology import get_terms, TERMINOLOGY
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -374,4 +375,24 @@ class SocietySettingsViewSet(SocietyScopedMixin, viewsets.ModelViewSet):
 
     def destroy(self, request, *args, **kwargs):
         return Response({"error": "Society settings cannot be deleted."}, status=405)
+
+
+class TerminologyView(APIView):
+    """
+    GET /api/terminology/?client_type=HOSPITAL&lang=en
+    Returns the central terminology map for the requested client_type & language,
+    or all client types when client_type is omitted.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        client_type = request.query_params.get('client_type')
+        lang = request.query_params.get('lang', 'en')
+        if client_type:
+            return Response({
+                'client_type': client_type.upper(),
+                'lang': lang.lower(),
+                'terms': get_terms(client_type, lang),
+            })
+        return Response({'terminology': TERMINOLOGY})
 
