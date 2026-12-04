@@ -140,3 +140,16 @@ def has_capability(user, capability):
     if not eff_role:
         return False
     return capability in ROLE_CAPABILITIES.get(eff_role, set())
+
+
+def require_maker_approver(maker_user, approver_user):
+    """
+    Enforces two-person (maker/approver) separation for sensitive actions
+    such as payroll runs, invoice issuance, and bulk exports.
+    """
+    from rest_framework.exceptions import PermissionDenied
+
+    if maker_user is None or approver_user is None:
+        raise PermissionDenied("Both a maker and an approver are required.")
+    if str(maker_user.id) == str(approver_user.id):
+        raise PermissionDenied("Maker and approver must be two different staff members.")

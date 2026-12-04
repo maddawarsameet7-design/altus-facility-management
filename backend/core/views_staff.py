@@ -1,13 +1,18 @@
+from datetime import timedelta
 from django.contrib.auth import authenticate, get_user_model
 from django.core.signing import BadSignature, SignatureExpired
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from .capabilities import get_effective_staff_role, has_capability
-from .models import AuditLog, StaffProfile, StaffSession
-from .permissions import IsStaffConsoleEnabled, IsStaffUser
+from .capabilities import get_effective_staff_role, has_capability, require_maker_approver
+from .models import (
+    AuditLog, BreakGlassGrant, Invoice, Notification, Society, StaffProfile, StaffSession, WorkerProfile
+)
+from .permissions import IsStaffConsoleEnabled, IsStaffIPAllowed, IsStaffUser, require_capability
 from .staff_auth import (
     generate_recovery_codes,
     generate_totp_secret,
@@ -304,3 +309,259 @@ class StaffRevokeAllSessionsView(APIView):
             details={'revoked_count': revoked_count},
         )
         return Response({'revoked_count': revoked_count})
+
+
+class StaffWorkerRevealView(APIView):
+    """
+    Reveals a single masked PII/bank field for a worker after verifying
+    capability and a mandatory typed reason, rate-limited and logged to AuditLog.
+    """
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'staff_reveal'
+
+    PII_FIELDS = {'phone', 'id_document_url', 'profile_photo_url'}
+    BANK_FIELDS = {'bank_account_number', 'bank_ifsc', 'compensation_rate'}
+
+    def post(self, request, pk):
+        field = (request.data.get('field') or '').strip()
+        reason = (request.data.get('reason') or '').strip()
+
+        if field not in (self.PII_FIELDS | self.BANK_FIELDS):
+            return Response({'detail': 'Invalid field requested.'}, status=status.HTTP_400_BAD_REQUEST)
+        if len(reason) < 5:
+            return Response(
+                {'detail': 'A reason of at least 5 characters is required to reveal sensitive data.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        required_cap = 'workers.reveal_bank' if field in self.BANK_FIELDS else 'workers.reveal_pii'
+        if not has_capability(request.user, required_cap):
+            return Response({'detail': 'Insufficient capability.'}, status=status.HTTP_403_FORBIDDEN)
+
+        worker = get_object_or_404(WorkerProfile, pk=pk)
+
+        if field == 'phone':
+            value = worker.phone or ''
+        elif field == 'bank_account_number':
+            value = worker.bank_account_number or ''
+        elif field == 'bank_ifsc':
+            value = worker.bank_ifsc or ''
+        elif field == 'compensation_rate':
+            value = str(worker.compensation_rate)
+        elif field == 'id_document_url':
+            value = worker.id_document.url if worker.id_document else ''
+        elif field == 'profile_photo_url':
+            value = worker.profile_photo.url if worker.profile_photo else ''
+        else:
+            value = ''
+
+        _log_staff_event(
+            request,
+            request.user,
+            'STAFF_PII_REVEAL',
+            category='DATA_ACCESS',
+            object_type='WorkerProfile',
+            object_id=worker.id,
+            field_name=field,
+            reason=reason,
+        )
+        return Response({
+            'worker_id': str(worker.id),
+            'field': field,
+            'value': value,
+        })
+
+
+class BreakGlassGrantView(APIView):
+    """
+    SUPER_ADMIN-only time-limited (max 4 hours) elevated role grant with mandatory reason.
+    Notifies all active SUPER_ADMIN users in-app and logs to AuditLog.
+    """
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('staff.manage')]
+
+    def get(self, request):
+        grants = BreakGlassGrant.objects.select_related('grantee', 'granted_by').order_by('-created_at')[:50]
+        return Response({
+            'results': [
+                {
+                    'id': str(g.id),
+                    'grantee_id': str(g.grantee_id),
+                    'grantee_username': g.grantee.username,
+                    'granted_by_username': g.granted_by.username,
+                    'granted_role': g.granted_role,
+                    'reason': g.reason,
+                    'expires_at': g.expires_at,
+                    'revoked_at': g.revoked_at,
+                    'created_at': g.created_at,
+                }
+                for g in grants
+            ]
+        })
+
+    def post(self, request):
+        grantee_id = request.data.get('grantee_id')
+        granted_role = (request.data.get('granted_role') or '').strip()
+        reason = (request.data.get('reason') or '').strip()
+        try:
+            duration_hours = float(request.data.get('duration_hours', 4))
+        except (TypeError, ValueError):
+            return Response({'detail': 'Invalid duration_hours.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if duration_hours <= 0 or duration_hours > 4:
+            return Response(
+                {'detail': 'Break-glass duration must be between 0 and 4 hours.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if len(reason) < 10:
+            return Response(
+                {'detail': 'A detailed reason (at least 10 characters) is required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        valid_roles = {c[0] for c in StaffProfile.STAFF_ROLE_CHOICES}
+        if granted_role not in valid_roles:
+            return Response({'detail': 'Invalid granted_role.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        grantee = get_object_or_404(User, pk=grantee_id)
+        if not hasattr(grantee, 'staff_profile') or grantee.staff_profile.status != 'ACTIVE':
+            return Response({'detail': 'Grantee must be an active staff user.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        expires_at = timezone.now() + timedelta(hours=duration_hours)
+        grant = BreakGlassGrant.objects.create(
+            grantee=grantee,
+            granted_by=request.user,
+            granted_role=granted_role,
+            reason=reason,
+            expires_at=expires_at,
+        )
+
+        _log_staff_event(
+            request,
+            request.user,
+            'BREAK_GLASS_GRANTED',
+            category='SECURITY',
+            object_type='BreakGlassGrant',
+            object_id=grant.id,
+            reason=reason,
+            details={
+                'grantee_id': str(grantee.id),
+                'granted_role': granted_role,
+                'expires_at': expires_at.isoformat(),
+            },
+        )
+
+        super_admins = StaffProfile.objects.select_related('user').filter(
+            staff_role='SUPER_ADMIN', status='ACTIVE', user__is_active=True
+        )
+        for sa in super_admins:
+            Notification.objects.create(
+                society=None,
+                recipient=sa.user,
+                notification_type='BREAK_GLASS',
+                title=f"Break-glass {granted_role} granted to {grantee.username}",
+                body=f"Granted by {request.user.username} until {expires_at.isoformat()}. Reason: {reason}",
+                related_model='BreakGlassGrant',
+                related_id=grant.id,
+            )
+
+        return Response({
+            'id': str(grant.id),
+            'grantee_id': str(grantee.id),
+            'granted_role': grant.granted_role,
+            'expires_at': grant.expires_at,
+            'reason': grant.reason,
+        }, status=status.HTTP_201_CREATED)
+
+
+class BreakGlassRevokeView(APIView):
+    """Revokes an active BreakGlassGrant early."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('staff.manage')]
+
+    def post(self, request, pk):
+        grant = get_object_or_404(BreakGlassGrant, pk=pk)
+        if grant.revoked_at is None:
+            grant.revoked_at = timezone.now()
+            grant.save(update_fields=['revoked_at'])
+            _log_staff_event(
+                request,
+                request.user,
+                'BREAK_GLASS_REVOKED',
+                category='SECURITY',
+                object_type='BreakGlassGrant',
+                object_id=grant.id,
+            )
+        return Response({'id': str(grant.id), 'revoked_at': grant.revoked_at})
+
+
+class StaffInvoiceListCreateView(APIView):
+    """
+    Lists invoices (invoices.view) and prepares a DRAFT invoice (invoices.prepare)
+    recording prepared_by=request.user for maker/approver enforcement.
+    """
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, IsStaffIPAllowed]
+
+    def get(self, request):
+        if not has_capability(request.user, 'invoices.view'):
+            return Response({'detail': 'Insufficient capability.'}, status=status.HTTP_403_FORBIDDEN)
+        qs = Invoice.objects.select_related('society', 'prepared_by', 'approved_by').order_by('-created_at')[:100]
+        return Response({
+            'results': [
+                {
+                    'id': str(inv.id),
+                    'invoice_number': inv.invoice_number,
+                    'society_id': str(inv.society_id),
+                    'society_name': inv.society.name,
+                    'period_start': inv.period_start,
+                    'period_end': inv.period_end,
+                    'total_amount': str(inv.total_amount),
+                    'status': inv.status,
+                    'prepared_by': inv.prepared_by.username if inv.prepared_by else None,
+                    'approved_by': inv.approved_by.username if inv.approved_by else None,
+                }
+                for inv in qs
+            ]
+        })
+
+    def post(self, request):
+        if not has_capability(request.user, 'invoices.prepare'):
+            return Response({'detail': 'Insufficient capability.'}, status=status.HTTP_403_FORBIDDEN)
+        society = get_object_or_404(Society, pk=request.data.get('society_id'))
+        inv = Invoice.objects.create(
+            society=society,
+            invoice_number=request.data['invoice_number'],
+            period_start=request.data['period_start'],
+            period_end=request.data['period_end'],
+            po_number=request.data.get('po_number', ''),
+            subtotal=request.data.get('subtotal', 0),
+            gst_amount=request.data.get('gst_amount', 0),
+            total_amount=request.data.get('total_amount', 0),
+            status='DRAFT',
+            prepared_by=request.user,
+        )
+        _log_staff_event(
+            request, request.user, 'STAFF_INVOICE_PREPARED',
+            category='FINANCE', object_type='Invoice', object_id=inv.id,
+        )
+        return Response({'id': str(inv.id), 'status': inv.status}, status=status.HTTP_201_CREATED)
+
+
+class StaffInvoiceApproveView(APIView):
+    """
+    Approves and issues a DRAFT invoice, enforcing two-person maker/approver separation.
+    """
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, IsStaffIPAllowed, require_capability('invoices.approve')]
+
+    def post(self, request, pk):
+        inv = get_object_or_404(Invoice, pk=pk)
+        if inv.status != 'DRAFT':
+            return Response({'detail': 'Only DRAFT invoices can be approved.'}, status=status.HTTP_400_BAD_REQUEST)
+        require_maker_approver(inv.prepared_by, request.user)
+        inv.approved_by = request.user
+        inv.status = 'ISSUED'
+        inv.save(update_fields=['approved_by', 'status'])
+        _log_staff_event(
+            request, request.user, 'STAFF_INVOICE_APPROVED',
+            category='FINANCE', object_type='Invoice', object_id=inv.id,
+        )
+        return Response({'id': str(inv.id), 'status': inv.status, 'approved_by': request.user.username})

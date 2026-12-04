@@ -643,6 +643,12 @@ class Invoice(models.Model):
         ('PAID', 'Paid'),
     ]
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ISSUED')
+    prepared_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='prepared_invoices'
+    )
+    approved_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='approved_invoices'
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -1263,7 +1269,7 @@ class Notification(models.Model):
     In-app notifications for workers and supervisors.
     """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='notifications')
+    society = models.ForeignKey(Society, null=True, blank=True, on_delete=models.CASCADE, related_name='notifications')
     recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name='notifications')
     notification_type = models.CharField(max_length=50)
     title = models.CharField(max_length=255)

@@ -153,7 +153,40 @@ admin.site.register(DailyRoster)
 admin.site.register(LeaveRecord)
 admin.site.register(AttendanceEvent)
 admin.site.register(Alert)
-admin.site.register(AuditLog)
+
+
+@admin.register(AuditLog)
+class AuditLogAdmin(admin.ModelAdmin):
+    list_display = ['created_at', 'category', 'action', 'actor', 'object_type', 'object_id', 'ip_address']
+    list_filter = ['category', 'action', 'object_type']
+    search_fields = ['action', 'object_id', 'reason', 'actor__username']
+    readonly_fields = [f.name for f in AuditLog._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+def _console_admin_has_permission(request):
+    from django.conf import settings
+    from core.capabilities import get_effective_staff_role
+
+    if not request.user.is_active or not request.user.is_staff:
+        return False
+    if not getattr(settings, 'STAFF_CONSOLE_ENABLED', False):
+        return True
+    profile = getattr(request.user, 'staff_profile', None)
+    if not profile or profile.status != 'ACTIVE' or not profile.mfa_enrolled:
+        return False
+    return get_effective_staff_role(request.user) in ('SUPER_ADMIN', 'TECH_ADMIN')
+
+
+admin.site.has_permission = _console_admin_has_permission
 admin.site.register(ReplacementRequest)
 admin.site.register(ReplacementOffer)
 admin.site.register(Notification)

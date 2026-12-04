@@ -221,6 +221,7 @@ REST_FRAMEWORK = {
         'otp_verify': '60/min' if DEBUG else '15/min',
         'complaint_create': '60/min' if DEBUG else '20/min',
         'supply_request_create': '60/min' if DEBUG else '20/min',
+        'staff_reveal': '60/hour' if DEBUG else '20/hour',
     },
     # ── Pagination ─────────────────────────────────────────────
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',

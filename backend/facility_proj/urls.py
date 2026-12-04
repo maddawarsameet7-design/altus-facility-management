@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
@@ -59,6 +60,8 @@ from core.views_housekeeping import (
 from core.views_staff import (
     StaffLoginView, StaffMFAEnrollView, StaffMFAVerifyView,
     StaffSessionListView, StaffRevokeAllSessionsView,
+    StaffWorkerRevealView, BreakGlassGrantView, BreakGlassRevokeView,
+    StaffInvoiceListCreateView, StaffInvoiceApproveView,
 )
 
 router = DefaultRouter()
@@ -92,8 +95,12 @@ router.register(r'housekeeping/complaints', ComplaintViewSet, basename='housekee
 router.register(r'housekeeping/supplies', SupplyItemViewSet, basename='housekeeping-supply-item')
 router.register(r'housekeeping/supply-requests', SupplyRequestViewSet, basename='housekeeping-supply-request')
 
+_admin_path = getattr(settings, 'DJANGO_ADMIN_PATH', 'admin/').lstrip('/')
+if not _admin_path.endswith('/'):
+    _admin_path += '/'
+
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path(_admin_path, admin.site.urls),
     
     # Auth endpoints (must be before the router include)
     path('api/auth/login/', ThrottledTokenObtainPairView.as_view(), name='token_obtain_pair'),
@@ -154,12 +161,17 @@ urlpatterns = [
     path('api/terminology/', TerminologyView.as_view(), name='terminology'),
     path('api/client-groups/rollup/', ClientGroupRollupView.as_view(), name='client_group_rollup'),
 
-    # Altsan Console (Internal Staff Portal) Auth
+    # Altsan Console (Internal Staff Portal) Auth & Governance
     path('api/staff/auth/login/', StaffLoginView.as_view(), name='staff_login'),
     path('api/staff/auth/mfa/enroll/', StaffMFAEnrollView.as_view(), name='staff_mfa_enroll'),
     path('api/staff/auth/mfa/verify/', StaffMFAVerifyView.as_view(), name='staff_mfa_verify'),
     path('api/staff/auth/sessions/', StaffSessionListView.as_view(), name='staff_sessions'),
     path('api/staff/auth/sessions/revoke-all/', StaffRevokeAllSessionsView.as_view(), name='staff_sessions_revoke_all'),
+    path('api/staff/workers/<uuid:pk>/reveal/', StaffWorkerRevealView.as_view(), name='staff_worker_reveal'),
+    path('api/staff/break-glass/', BreakGlassGrantView.as_view(), name='staff_break_glass'),
+    path('api/staff/break-glass/<uuid:pk>/revoke/', BreakGlassRevokeView.as_view(), name='staff_break_glass_revoke'),
+    path('api/staff/invoices/', StaffInvoiceListCreateView.as_view(), name='staff_invoices'),
+    path('api/staff/invoices/<uuid:pk>/approve/', StaffInvoiceApproveView.as_view(), name='staff_invoice_approve'),
     
     # Router-generated API endpoints
     path('api/', include(router.urls)),
