@@ -28,6 +28,10 @@ const WorkerPortal = lazy(() => import('./components/WorkerPortal'));
 const SupervisorConsole = lazy(() => import('./components/SupervisorConsole'));
 const DirectorPortal = lazy(() => import('./components/DirectorPortal'));
 const ChairmanPortal = lazy(() => import('./components/ChairmanPortal'));
+const BillingPortal = lazy(() => import('./components/BillingPortal'));
+const AuditorPortal = lazy(() => import('./components/AuditorPortal'));
+const CoverageFloorBoard = lazy(() => import('./components/CoverageFloorBoard'));
+import { getTerms } from './utils/terminology';
 const JoinSocietyModal = lazy(() => import('./components/JoinSocietyModal'));
 const ReviewModal = lazy(() => import('./components/ReviewModal'));
 const ChatWindow = lazy(() => import('./components/ChatWindow'));
@@ -191,7 +195,10 @@ const MainLayout = () => {
     if (normalizedRole === 'worker') navigate('/worker');
     else if (normalizedRole === 'supervisor') navigate('/supervisor');
     else if (normalizedRole === 'director') navigate('/director');
-    else if (normalizedRole === 'chairman') navigate('/chairman');
+    else if (normalizedRole === 'chairman' || normalizedRole === 'client_admin') navigate('/chairman');
+    else if (normalizedRole === 'billing_contact') navigate('/billing');
+    else if (normalizedRole === 'auditor') navigate('/auditor');
+    else if (normalizedRole === 'site_manager') navigate('/board');
     else navigate('/');
   };
 
@@ -244,26 +251,47 @@ const MainLayout = () => {
   }
 
   const location = useLocation();
+  const terms = getTerms(currentSociety?.client_type || 'SOCIETY', 'en');
 
   const getNavItemsForRole = (role) => {
     switch (role) {
       case 'supervisor':
         return [
           { path: '/supervisor', label: 'Today Board', icon: Home },
+          { path: '/board', label: terms.coverage_board, icon: BarChart3 },
           { path: '/admin/verification', label: 'Staff Verification', icon: UserCircle },
           { path: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
           { path: '/tracking', label: 'Site Tracking', icon: Briefcase }
         ];
       case 'chairman':
+      case 'client_admin':
         return [
-          { path: '/chairman', label: 'Society Overview', icon: Shield },
+          { path: '/chairman', label: `${terms.client} Overview`, icon: Shield },
+          { path: '/board', label: terms.coverage_board, icon: BarChart3 },
+          { path: '/billing', label: 'Billing & Cost Centres', icon: FileText },
+          { path: '/auditor', label: terms.report, icon: FileText },
           { path: '/', label: 'Operations Feed', icon: Home },
-          { path: '/book', label: 'Book Service', icon: PlusCircle },
-          { path: '/tickets', label: 'Digital Tickets', icon: FileText }
+          { path: '/tickets', label: terms.complaint, icon: FileText }
+        ];
+      case 'site_manager':
+        return [
+          { path: '/board', label: terms.coverage_board, icon: BarChart3 },
+          { path: '/', label: 'Operations Feed', icon: Home },
+          { path: '/tickets', label: terms.complaint, icon: FileText }
+        ];
+      case 'billing_contact':
+        return [
+          { path: '/billing', label: 'Invoices & Cost Centres', icon: FileText }
+        ];
+      case 'auditor':
+        return [
+          { path: '/auditor', label: terms.report, icon: FileText },
+          { path: '/board', label: terms.coverage_board, icon: BarChart3 }
         ];
       case 'director':
         return [
           { path: '/director', label: 'Director Portal', icon: Home },
+          { path: '/board', label: terms.coverage_board, icon: BarChart3 },
           { path: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
           { path: '/admin/verification', label: 'Worker Verification', icon: UserCircle }
         ];
@@ -272,12 +300,13 @@ const MainLayout = () => {
           { path: '/worker', label: 'Active Tasks', icon: Briefcase },
           { path: '/tracking', label: 'Site Location', icon: Home }
         ];
+      case 'department_head':
       case 'member':
       default:
         return [
-          { path: '/', label: 'Resident Home', icon: Home },
+          { path: '/', label: `${terms.requester} Home`, icon: Home },
           { path: '/book', label: 'Book Service', icon: PlusCircle },
-          { path: '/tickets', label: 'My Tickets', icon: FileText }
+          { path: '/tickets', label: terms.complaint, icon: FileText }
         ];
     }
   };
@@ -339,6 +368,9 @@ const MainLayout = () => {
         />
         <Route path="/tickets" element={<MemberTickets currentRole={currentRole} requests={globalRequests} />} />
         <Route path="/chairman" element={<ChairmanPortal />} />
+        <Route path="/billing" element={<BillingPortal />} />
+        <Route path="/auditor" element={<AuditorPortal />} />
+        <Route path="/board" element={<CoverageFloorBoard />} />
         <Route path="/worker" element={<WorkerPortal requests={globalRequests} onUpdate={updateRequestStatus} currentUser={currentUser} />} />
         <Route path="/supervisor" element={<SupervisorConsole requests={globalRequests} onUpdate={updateRequestStatus} />} />
         <Route path="/director" element={<DirectorPortal />} />

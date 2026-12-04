@@ -156,11 +156,14 @@ export const societyApi = {
   // Settings
   getSettings: (societyId) => api.get(`society-settings/${societyId}/`),
   updateSettings: (societyId, data) => api.put(`society-settings/${societyId}/`, data),
+  inviteAdmin: (societyId, data) => api.post(`societies/${societyId}/invite-admin/`, data),
 };
 
 export const rosterApi = {
   getDaily: () => api.get('roster/daily/'),
+  getToday: (siteId) => api.get(`roster/today/?site=${siteId}`),
   getShifts: () => api.get('roster/shifts/'),
+  generate24x7: (postId) => api.post('roster/shifts/generate-24x7/', { post: postId }),
   getPosts: () => api.get('roster/posts/'),
   getReplacements: () => api.get('roster/replacements/'),
   createShift: (data) => api.post('roster/shifts/', data),
@@ -175,10 +178,36 @@ export const attendanceApi = {
 export const housekeepingApi = {
   getAreas: () => api.get('housekeeping/areas/'),
   getTasks: () => api.get('housekeeping/tasks/'),
+  signOffTask: (taskId, comment = '') => api.post(`housekeeping/tasks/${taskId}/signoff/`, { comment }),
+  generateRounds: (templateId, dateStr) => api.post(`housekeeping/templates/${templateId}/generate-rounds/`, { date: dateStr }),
   getInspections: () => api.get('housekeeping/inspections/'),
   getComplaints: () => api.get('housekeeping/complaints/'),
   createComplaint: (data) => api.post('housekeeping/complaints/', data),
   getQualityScore: () => api.get('housekeeping/quality-score/'),
+};
+
+export const costCentreApi = {
+  list: () => api.get('cost-centres/'),
+  create: (data) => api.post('cost-centres/', data),
+};
+
+export const invoiceApi = {
+  list: () => api.get('invoices/'),
+};
+
+export const clientGroupApi = {
+  getRollup: () => api.get('client-groups/rollup/'),
+};
+
+export const reportApi = {
+  getMonthly: (societyId, month = '') =>
+    api.get(`reports/monthly/?${societyId ? `society=${societyId}&` : ''}${month ? `month=${month}` : ''}`),
+  pdfUrl: (societyId, month = '') =>
+    `${API_URL}reports/monthly/?format=pdf${societyId ? `&society=${societyId}` : ''}${month ? `&month=${month}` : ''}`,
+};
+
+export const terminologyApi = {
+  get: (clientType, lang = 'en') => api.get(`terminology/?client_type=${clientType}&lang=${lang}`),
 };
 
 export default api;
