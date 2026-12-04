@@ -7,9 +7,64 @@ import AltsanLanding from '../components/landing/AltsanLanding';
 const pageTitle = `Ground Staff Management & Facility Operations in Pune & PCMC | ${siteConfig.name}`;
 const pageDesc =
   'Altsan deploys verified housekeeping and ground staff for housing societies, hospitals, and corporate offices in Pune & PCMC with 99.4% shift fulfillment, <15-min reliever dispatch, geo-fenced check-ins, and zero phantom billing.';
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'How does your under-15-minute reliever dispatch work?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'We maintain standby pools of Aadhaar and police-verified relievers at local Pune and PCMC hubs in Baner, Wakad, Hinjawadi, and Kharadi. If an assigned staff member misses check-in or calls in sick, our hub dispatches a trained replacement directly to your gate—typically within 11 to 15 minutes.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How do you prevent proxy attendance and phantom billing?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Staff clock-in buttons remain locked on their mobile app until they physically enter your 15m to 30m property geofence. Every shift begins with a live selfie inside the boundary, and monthly GST invoices reconcile 1:1 with verified GPS logs.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Does Altsan provide security guards or PSARA-licensed personnel?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Altsan provides dedicated housekeeping, common-area sanitation, and facility upkeep services only. We intentionally exclude private security guards so your cleaning crews remain 100% focused on hygiene and never overlap with PSARA guard duties.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What statutory compliance proof is included each month?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Every monthly billing cycle includes an audit-ready compliance pack containing EPFO ECR challans, ESIC payment receipts, GST tax invoices, and access to each deployed worker’s verified KYC vault.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How quickly can we transition from our current agency?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'After a 20-minute site walk in Pune or PCMC to map your wings, basements, and shift timings, we complete KYC onboarding and deploy your dedicated crew within 5 to 7 days with zero service gap.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How do society committees and facility managers monitor daily quality?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'You get real-time access to the Altsan Web App (app.altsan.com) featuring live attendance headcount, timestamped before-and-after cleaning photos, weekly supervisor inspection scores, and resident ticket resolution tracking.',
+      },
+    },
+  ],
+};
 ---
 
-<Layout title={pageTitle} description={pageDesc} canonicalPath="/" hideChrome={true}>
+<Layout title={pageTitle} description={pageDesc} canonicalPath="/" jsonLd={faqSchema} hideChrome={true}>
   <AltsanLanding
     client:load
     appUrl={siteConfig.appUrl}

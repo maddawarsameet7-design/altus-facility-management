@@ -7,6 +7,7 @@ import { StickyStoryTheater } from './StickyStoryTheater';
 import { ComparisonCurtainHero } from './ComparisonCurtainHero';
 import { HorizontalFilmstripHero } from './HorizontalFilmstripHero';
 import { ImpactAndSectors } from './ImpactAndSectors';
+import { FaqSection } from './FaqSection';
 import { ClosingHeroAndFooter } from './ClosingHeroAndFooter';
 
 export interface AltsanLandingProps {
@@ -34,6 +35,7 @@ export const AltsanLanding: React.FC<AltsanLandingProps> = ({
       <ComparisonCurtainHero />
       <HorizontalFilmstripHero />
       <ImpactAndSectors />
+      <FaqSection />
       <ClosingHeroAndFooter
         appUrl={appUrl}
         email={email}
