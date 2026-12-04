@@ -68,6 +68,7 @@ from core.views_staff import (
     StaffWorkerListView, StaffWorkerVerifyView,
     StaffWorkerDeviceApprovalView, StaffWorkerIssueLoginCodeView, StaffWorkerRevokeSessionsView,
     StaffOpsControlRoomView, StaffSystemHealthView, StaffMeProfileView,
+    StaffExecutiveOverviewView, StaffPayrollListCreateView, StaffPayrollApproveView,
 )
 
 router = DefaultRouter()
@@ -190,6 +191,9 @@ urlpatterns = [
     path('api/staff/workers/<uuid:pk>/issue-login-code/', StaffWorkerIssueLoginCodeView.as_view(), name='staff_worker_issue_login_code'),
     path('api/staff/workers/<uuid:pk>/revoke-sessions/', StaffWorkerRevokeSessionsView.as_view(), name='staff_worker_revoke_sessions'),
     path('api/staff/ops/control-room/', StaffOpsControlRoomView.as_view(), name='staff_ops_control_room'),
+    path('api/staff/executive/overview/', StaffExecutiveOverviewView.as_view(), name='staff_executive_overview'),
+    path('api/staff/payroll/', StaffPayrollListCreateView.as_view(), name='staff_payroll'),
+    path('api/staff/payroll/<uuid:pk>/approve/', StaffPayrollApproveView.as_view(), name='staff_payroll_approve'),
     path('api/staff/system/health/', StaffSystemHealthView.as_view(), name='staff_system_health'),
     path('api/staff/break-glass/', BreakGlassGrantView.as_view(), name='staff_break_glass'),
     path('api/staff/break-glass/<uuid:pk>/revoke/', BreakGlassRevokeView.as_view(), name='staff_break_glass_revoke'),

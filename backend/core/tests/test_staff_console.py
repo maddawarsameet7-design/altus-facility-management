@@ -366,6 +366,34 @@ class TestCapabilityMatrixAndGovernance:
         assert inv_res.status_code == 201
         assert inv_res.data['role'] == 'CLIENT_ADMIN'
 
+    @override_settings(STAFF_CONSOLE_ENABLED=True)
+    def test_executive_overview_and_payroll_maker_approver(self):
+        hr, _ = _create_staff('hr_pay_maker', 'HR_PAYROLL')
+        fin, _ = _create_staff('fin_pay_approver', 'FINANCE')
+        c_hr, _ = _auth_client_for_staff(hr)
+        c_fin, _ = _auth_client_for_staff(fin)
+
+        # HR prepares payroll run
+        prep = c_hr.post('/api/staff/payroll/', {
+            'period_start': '2026-11-01',
+            'period_end': '2026-11-30',
+        }, format='json')
+        assert prep.status_code == 201
+        run_id = prep.data['id']
+
+        # HR cannot approve (lacks payroll.approve + same maker)
+        assert c_hr.post(f'/api/staff/payroll/{run_id}/approve/', {}, format='json').status_code == 403
+
+        # Finance (different user with payroll.approve) approves
+        app = c_fin.post(f'/api/staff/payroll/{run_id}/approve/', {}, format='json')
+        assert app.status_code == 200
+        assert app.data['status'] == 'APPROVED'
+
+        # Executive overview works for FINANCE (contracts.view)
+        ov = c_fin.get('/api/staff/executive/overview/')
+        assert ov.status_code == 200
+        assert 'portfolio' in ov.data and 'revenue' in ov.data and 'operations' in ov.data
+
     def test_audit_log_append_only_orm_and_db_trigger(self):
         entry = AuditLog.objects.create(
             action='IMMUTABILITY_TEST',

@@ -3,7 +3,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.core.signing import BadSignature, SignatureExpired
 from django.db import connection
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import permissions, status
@@ -14,7 +14,7 @@ from rest_framework.views import APIView
 from .capabilities import ROLE_CAPABILITIES, get_effective_staff_role, has_capability, require_maker_approver
 from .models import (
     Alert, AuditLog, BreakGlassGrant, Complaint, DailyRoster, Invoice,
-    Notification, ReplacementRequest, Society, StaffProfile, StaffSession, WorkerProfile
+    Notification, PayrollRun, ReplacementRequest, Society, StaffProfile, StaffSession, WorkerProfile
 )
 from .permissions import IsStaffConsoleEnabled, IsStaffIPAllowed, IsStaffUser, require_capability
 from .staff_serializers import StaffWorkerMaskedSerializer
@@ -1143,6 +1143,163 @@ class StaffSystemHealthView(APIView):
             'idle_timeout_minutes': getattr(settings, 'STAFF_IDLE_TIMEOUT_MINUTES', 30),
             'absolute_timeout_hours': getattr(settings, 'STAFF_ABSOLUTE_TIMEOUT_HOURS', 8),
         })
+
+
+class StaffExecutiveOverviewView(APIView):
+    """Cross-client portfolio, revenue, SLA, and renewal overview for Console."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('contracts.view')]
+
+    def get(self, request):
+        from .models import Post, Site
+        today = timezone.localdate()
+        renewal_cutoff = today + timedelta(days=60)
+
+        active_clients = Society.objects.filter(is_active=True)
+        clients_by_type = {
+            'SOCIETY': active_clients.filter(client_type='SOCIETY').count(),
+            'HOSPITAL': active_clients.filter(client_type='HOSPITAL').count(),
+            'OFFICE': active_clients.filter(client_type='OFFICE').count(),
+        }
+        renewals_due = active_clients.filter(
+            Q(contract_status='RENEWAL_DUE') | Q(renewal_date__isnull=False, renewal_date__lte=renewal_cutoff)
+        ).order_by('renewal_date')[:25]
+
+        inv_agg = Invoice.objects.aggregate(
+            draft_total=Sum('total_amount', filter=Q(status='DRAFT')),
+            issued_total=Sum('total_amount', filter=Q(status='ISSUED')),
+            paid_total=Sum('total_amount', filter=Q(status='PAID')),
+        )
+
+        total_complaints = Complaint.objects.count()
+        resolved_complaints = Complaint.objects.filter(status__in=['RESOLVED', 'CLOSED']).count()
+        sla_pct = round((resolved_complaints / total_complaints) * 100, 1) if total_complaints else 100.0
+
+        return Response({
+            'portfolio': {
+                'total_active_clients': active_clients.count(),
+                'clients_by_type': clients_by_type,
+                'total_sites': Site.objects.filter(is_active=True).count(),
+                'total_posts': Post.objects.count(),
+            },
+            'revenue': {
+                'draft_total': str(inv_agg['draft_total'] or 0),
+                'issued_total': str(inv_agg['issued_total'] or 0),
+                'paid_total': str(inv_agg['paid_total'] or 0),
+                'invoice_count': Invoice.objects.count(),
+            },
+            'operations': {
+                'total_workers': WorkerProfile.objects.count(),
+                'verified_workers': WorkerProfile.objects.filter(verification_status='VERIFIED').count(),
+                'open_complaints': Complaint.objects.filter(status__in=['OPEN', 'IN_PROGRESS']).count(),
+                'sla_compliance_pct': sla_pct,
+            },
+            'renewals_due_60d': [
+                {
+                    'id': str(s.id),
+                    'name': s.name,
+                    'client_type': s.client_type,
+                    'contract_status': s.contract_status,
+                    'renewal_date': s.renewal_date,
+                }
+                for s in renewals_due
+            ],
+        })
+
+
+class StaffPayrollListCreateView(APIView):
+    """Lists payroll runs (payroll.view) and prepares a DRAFT run from verified attendance (payroll.prepare)."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser]
+
+    def get(self, request):
+        if not has_capability(request.user, 'payroll.view'):
+            return Response({'detail': 'Insufficient capability.'}, status=status.HTTP_403_FORBIDDEN)
+        runs = PayrollRun.objects.select_related('prepared_by', 'approved_by').order_by('-created_at')[:50]
+        return Response({
+            'results': [
+                {
+                    'id': str(r.id),
+                    'period_start': r.period_start,
+                    'period_end': r.period_end,
+                    'status': r.status,
+                    'worker_count': r.worker_count,
+                    'total_gross_amount': str(r.total_gross_amount),
+                    'prepared_by': r.prepared_by.username if r.prepared_by else None,
+                    'approved_by': r.approved_by.username if r.approved_by else None,
+                    'created_at': r.created_at,
+                }
+                for r in runs
+            ]
+        })
+
+    def post(self, request):
+        if not has_capability(request.user, 'payroll.prepare'):
+            return Response({'detail': 'Insufficient capability.'}, status=status.HTTP_403_FORBIDDEN)
+        period_start = request.data.get('period_start')
+        period_end = request.data.get('period_end')
+        if not period_start or not period_end:
+            return Response({'detail': 'period_start and period_end are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        roster_rows = DailyRoster.objects.select_related('worker__user').filter(
+            date__gte=period_start,
+            date__lte=period_end,
+            worker__isnull=False,
+            status__in=['CLOCKED_IN', 'CLOCKED_OUT'],
+        )
+        per_worker = {}
+        for row in roster_rows:
+            w = row.worker
+            wid = str(w.id)
+            if wid not in per_worker:
+                per_worker[wid] = {
+                    'worker_id': wid,
+                    'worker_name': w.user.get_full_name() or w.user.username,
+                    'shifts_worked': 0,
+                    'rate': float(w.compensation_rate or 0),
+                }
+            per_worker[wid]['shifts_worked'] += 1
+
+        line_items = []
+        total_gross = 0.0
+        for item in per_worker.values():
+            gross = round(item['shifts_worked'] * item['rate'], 2)
+            item['gross_amount'] = gross
+            total_gross += gross
+            line_items.append(item)
+
+        run = PayrollRun.objects.create(
+            period_start=period_start,
+            period_end=period_end,
+            status='DRAFT',
+            worker_count=len(line_items),
+            total_gross_amount=round(total_gross, 2),
+            line_items=line_items,
+            prepared_by=request.user,
+        )
+        _log_staff_event(
+            request, request.user, 'STAFF_PAYROLL_PREPARED',
+            category='FINANCE', object_type='PayrollRun', object_id=run.id,
+            details={'worker_count': run.worker_count, 'total_gross_amount': str(run.total_gross_amount)},
+        )
+        return Response({'id': str(run.id), 'status': run.status, 'worker_count': run.worker_count}, status=status.HTTP_201_CREATED)
+
+
+class StaffPayrollApproveView(APIView):
+    """Approves a DRAFT PayrollRun, enforcing two-person maker/approver separation."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, IsStaffIPAllowed, require_capability('payroll.approve')]
+
+    def post(self, request, pk):
+        run = get_object_or_404(PayrollRun, pk=pk)
+        if run.status != 'DRAFT':
+            return Response({'detail': 'Only DRAFT payroll runs can be approved.'}, status=status.HTTP_400_BAD_REQUEST)
+        require_maker_approver(run.prepared_by, request.user)
+        run.approved_by = request.user
+        run.status = 'APPROVED'
+        run.save(update_fields=['approved_by', 'status'])
+        _log_staff_event(
+            request, request.user, 'STAFF_PAYROLL_APPROVED',
+            category='FINANCE', object_type='PayrollRun', object_id=run.id,
+        )
+        return Response({'id': str(run.id), 'status': run.status, 'approved_by': request.user.username})
 
 
 class StaffMeProfileView(APIView):

@@ -10,17 +10,21 @@ import {
   LogOut,
   Receipt,
   Shield,
+  TrendingUp,
   UserCircle,
   Users,
+  Wallet,
 } from 'lucide-react';
 import api from './api/client';
 import LoginPage from './pages/LoginPage';
 
 const NAV_ITEMS = [
+  { id: 'exec', label: 'Executive Overview', icon: TrendingUp, cap: 'contracts.view' },
   { id: 'ops', label: 'Ops Control Room', icon: Activity, cap: 'roster.view' },
   { id: 'workers', label: 'Workers Pipeline', icon: Users, cap: 'workers.view_masked' },
   { id: 'clients', label: 'Clients & Contracts', icon: Building2, cap: 'contracts.view' },
   { id: 'invoices', label: 'Invoices & Approvals', icon: Receipt, cap: 'invoices.view' },
+  { id: 'payroll', label: 'Payroll Runs', icon: Wallet, cap: 'payroll.view' },
   { id: 'audit', label: 'Audit Log', icon: FileText, cap: 'audit.view_all' },
   { id: 'staff', label: 'Staff & Break-Glass', icon: Shield, cap: 'staff.manage' },
   { id: 'health', label: 'System Health', icon: Lock, cap: 'system.view' },
@@ -49,6 +53,10 @@ export default function App() {
   const [workers, setWorkers] = useState([]);
   const [clients, setClients] = useState([]);
   const [invoices, setInvoices] = useState([]);
+  const [execData, setExecData] = useState(null);
+  const [payrollRuns, setPayrollRuns] = useState([]);
+  const [payrollModal, setPayrollModal] = useState(false);
+  const [newPayroll, setNewPayroll] = useState({ period_start: '', period_end: '' });
   const [auditLogs, setAuditLogs] = useState([]);
   const [staffUsers, setStaffUsers] = useState([]);
   const [sessions, setSessions] = useState([]);
@@ -154,7 +162,10 @@ export default function App() {
   async function loadTab(activeTab) {
     setError('');
     try {
-      if (activeTab === 'ops') {
+      if (activeTab === 'exec') {
+        const { data } = await api.get('/staff/executive/overview/');
+        setExecData(data);
+      } else if (activeTab === 'ops') {
         const { data } = await api.get('/staff/ops/control-room/');
         setOpsData(data);
       } else if (activeTab === 'workers') {
@@ -171,6 +182,9 @@ export default function App() {
         ]);
         setInvoices(invRes.data.results || []);
         setClients(cliRes.data.results || []);
+      } else if (activeTab === 'payroll') {
+        const { data } = await api.get('/staff/payroll/');
+        setPayrollRuns(data.results || []);
       } else if (activeTab === 'audit') {
         const { data } = await api.get('/staff/audit-logs/');
         setAuditLogs(data.results || []);
@@ -458,6 +472,29 @@ export default function App() {
     }
   }
 
+  async function handlePreparePayroll(e) {
+    e.preventDefault();
+    setError('');
+    try {
+      await api.post('/staff/payroll/', newPayroll);
+      setPayrollModal(false);
+      setNewPayroll({ period_start: '', period_end: '' });
+      loadTab('payroll');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to prepare payroll run.');
+    }
+  }
+
+  async function handleApprovePayroll(runId) {
+    setError('');
+    try {
+      await api.post(`/staff/payroll/${runId}/approve/`, {});
+      loadTab('payroll');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Payroll approval failed.');
+    }
+  }
+
   if (!user) {
     return <LoginPage onAuthenticated={handleAuthenticated} />;
   }
@@ -552,6 +589,63 @@ export default function App() {
             <AlertTriangle size={16} style={{ verticalAlign: 'middle', marginRight: 6 }} />
             {error}
           </div>
+        )}
+
+        {tab === 'exec' && execData && (
+          <>
+            <div className="console-grid-4">
+              <div className="card">
+                <div className="kpi-label">Active Clients</div>
+                <div className="kpi-value">{execData.portfolio.total_active_clients}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                  Society {execData.portfolio.clients_by_type.SOCIETY} · Hospital {execData.portfolio.clients_by_type.HOSPITAL} · Office {execData.portfolio.clients_by_type.OFFICE}
+                </div>
+              </div>
+              <div className="card">
+                <div className="kpi-label">Paid Revenue</div>
+                <div className="kpi-value">₹{execData.revenue.paid_total}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                  Issued ₹{execData.revenue.issued_total} · Draft ₹{execData.revenue.draft_total}
+                </div>
+              </div>
+              <div className="card">
+                <div className="kpi-label">Verified Workforce</div>
+                <div className="kpi-value">{execData.operations.verified_workers} / {execData.operations.total_workers}</div>
+              </div>
+              <div className="card">
+                <div className="kpi-label">SLA Compliance</div>
+                <div className="kpi-value">{execData.operations.sla_compliance_pct}%</div>
+              </div>
+            </div>
+
+            <div className="card table-wrap">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Contracts Due for Renewal (Next 60 Days)</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Client</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Renewal Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {execData.renewals_due_60d.length === 0 ? (
+                    <tr><td colSpan={4}>No renewals due in the next 60 days.</td></tr>
+                  ) : (
+                    execData.renewals_due_60d.map((r) => (
+                      <tr key={r.id}>
+                        <td>{r.name}</td>
+                        <td><span className="badge">{r.client_type}</span></td>
+                        <td><span className="badge badge-warning">{r.contract_status}</span></td>
+                        <td>{r.renewal_date || '—'}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         {tab === 'ops' && opsData && (
@@ -821,6 +915,59 @@ export default function App() {
                         {inv.status === 'DRAFT' && (user.capabilities || []).includes('invoices.approve') && (
                           <button type="button" className="btn btn-primary" onClick={() => handleApproveInvoice(inv.id)}>
                             Approve & Issue
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {tab === 'payroll' && (
+          <div className="card table-wrap">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h2 style={{ margin: 0, fontSize: 'var(--text-h2)' }}>Payroll Runs (Maker / Approver)</h2>
+              {(user.capabilities || []).includes('payroll.prepare') && (
+                <button type="button" className="btn btn-primary" onClick={() => setPayrollModal(true)}>
+                  + Prepare Payroll Run
+                </button>
+              )}
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th>Workers</th>
+                  <th>Total Gross</th>
+                  <th>Status</th>
+                  <th>Prepared By</th>
+                  <th>Approved By</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {payrollRuns.length === 0 ? (
+                  <tr><td colSpan={7}>No payroll runs yet.</td></tr>
+                ) : (
+                  payrollRuns.map((pr) => (
+                    <tr key={pr.id}>
+                      <td>{pr.period_start} → {pr.period_end}</td>
+                      <td>{pr.worker_count}</td>
+                      <td>₹{pr.total_gross_amount}</td>
+                      <td>
+                        <span className={`badge ${pr.status === 'APPROVED' || pr.status === 'PAID' ? 'badge-success' : 'badge-warning'}`}>
+                          {pr.status}
+                        </span>
+                      </td>
+                      <td>{pr.prepared_by || '—'}</td>
+                      <td>{pr.approved_by || '—'}</td>
+                      <td>
+                        {pr.status === 'DRAFT' && (user.capabilities || []).includes('payroll.approve') && (
+                          <button type="button" className="btn btn-primary" onClick={() => handleApprovePayroll(pr.id)}>
+                            Approve Run
                           </button>
                         )}
                       </td>
@@ -1616,6 +1763,40 @@ export default function App() {
                 <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                   <button type="button" className="btn" onClick={() => setExportAuditModal(false)}>Cancel</button>
                   <button type="submit" className="btn btn-primary">Download JSON Export</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {payrollModal && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Prepare Payroll Run">
+            <div className="card modal-panel">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Prepare Payroll Run</h2>
+              <form onSubmit={handlePreparePayroll} style={{ display: 'grid', gap: 10 }}>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Period Start</div>
+                  <input
+                    className="input"
+                    type="date"
+                    value={newPayroll.period_start}
+                    onChange={(e) => setNewPayroll({ ...newPayroll, period_start: e.target.value })}
+                    required
+                  />
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Period End</div>
+                  <input
+                    className="input"
+                    type="date"
+                    value={newPayroll.period_end}
+                    onChange={(e) => setNewPayroll({ ...newPayroll, period_end: e.target.value })}
+                    required
+                  />
+                </label>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 6 }}>
+                  <button type="button" className="btn" onClick={() => setPayrollModal(false)}>Cancel</button>
+                  <button type="submit" className="btn btn-primary">Generate Draft Run</button>
                 </div>
               </form>
             </div>

@@ -1146,6 +1146,38 @@ class BreakGlassGrant(models.Model):
         ordering = ['-created_at']
 
 
+class PayrollRun(models.Model):
+    """
+    Monthly/periodic worker payroll run computed from verified roster attendance.
+    Enforces two-person maker/approver separation (prepared_by != approved_by).
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    period_start = models.DateField()
+    period_end = models.DateField()
+    STATUS_CHOICES = [
+        ('DRAFT', 'Draft'),
+        ('APPROVED', 'Approved'),
+        ('PAID', 'Paid'),
+    ]
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='DRAFT')
+    worker_count = models.IntegerField(default=0)
+    total_gross_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    line_items = models.JSONField(default=list, blank=True)
+    prepared_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='prepared_payroll_runs'
+    )
+    approved_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='approved_payroll_runs'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-period_end', '-created_at']
+
+    def __str__(self):
+        return f"Payroll {self.period_start}..{self.period_end} [{self.status}]"
+
+
 # ─── REPLACEMENT WORKFLOW MODELS ─────────────────────────────────────────────
 
 class ReplacementRequest(models.Model):
