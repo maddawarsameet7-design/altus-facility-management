@@ -784,10 +784,12 @@ class StaffAuditLogExportView(APIView):
 
 
 class StaffClientListView(APIView):
-    """Lists client organisations (Society) and contract metadata."""
-    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('contracts.view')]
+    """Lists client organisations (Society) and onboards new clients (contracts.edit)."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser]
 
     def get(self, request):
+        if not has_capability(request.user, 'contracts.view'):
+            return Response({'detail': 'Insufficient capability.'}, status=status.HTTP_403_FORBIDDEN)
         societies = Society.objects.annotate(
             site_count=Count('sites', distinct=True),
             post_count=Count('posts', distinct=True),
@@ -809,6 +811,42 @@ class StaffClientListView(APIView):
                 for s in societies
             ]
         })
+
+    def post(self, request):
+        if not has_capability(request.user, 'contracts.edit'):
+            return Response({'detail': 'Insufficient capability.'}, status=status.HTTP_403_FORBIDDEN)
+        name = (request.data.get('name') or '').strip()
+        client_type = (request.data.get('client_type') or 'SOCIETY').strip()
+        billing_email = (request.data.get('billing_email') or '').strip()
+        contract_status = (request.data.get('contract_status') or 'ACTIVE').strip()
+        renewal_date = request.data.get('renewal_date') or None
+
+        valid_types = {c[0] for c in Society.CLIENT_TYPE_CHOICES}
+        if not name or client_type not in valid_types:
+            return Response({'detail': 'Valid client name and client_type are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        society = Society.objects.create(
+            name=name,
+            client_type=client_type,
+            billing_email=billing_email,
+            contract_status=contract_status,
+            renewal_date=renewal_date,
+            is_active=True,
+        )
+        site_name = (request.data.get('site_name') or '').strip()
+        if site_name:
+            from .models import Site
+            Site.objects.create(
+                society=society,
+                name=site_name,
+                address=(request.data.get('site_address') or '').strip(),
+            )
+        _log_staff_event(
+            request, request.user, 'STAFF_CLIENT_ONBOARDED',
+            category='CONTRACT', object_type='Society', object_id=society.id,
+            details={'name': name, 'client_type': client_type},
+        )
+        return Response({'id': str(society.id), 'name': society.name, 'client_type': society.client_type}, status=status.HTTP_201_CREATED)
 
 
 class StaffClientContractUpdateView(APIView):

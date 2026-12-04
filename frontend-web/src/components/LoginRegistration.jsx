@@ -308,7 +308,6 @@ const LoginRegistration = ({ onLoginSuccess }) => {
               >
                 <option value="SUPERVISOR">Supervisor (Today Board)</option>
                 <option value="CHAIRMAN">Chairman (Overview)</option>
-                <option value="DIRECTOR">Director (Portfolio)</option>
                 <option value="MEMBER">Resident Console</option>
                 <option value="WORKER">Field Worker</option>
               </select>

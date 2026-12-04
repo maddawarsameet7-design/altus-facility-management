@@ -26,7 +26,6 @@ const AdminAnalytics = lazy(() => import('./components/AdminAnalytics'));
 import LoginRegistration from './components/LoginRegistration';
 const WorkerPortal = lazy(() => import('./components/WorkerPortal'));
 const SupervisorConsole = lazy(() => import('./components/SupervisorConsole'));
-const DirectorPortal = lazy(() => import('./components/DirectorPortal'));
 const ChairmanPortal = lazy(() => import('./components/ChairmanPortal'));
 const BillingPortal = lazy(() => import('./components/BillingPortal'));
 const AuditorPortal = lazy(() => import('./components/AuditorPortal'));
@@ -194,7 +193,6 @@ const MainLayout = () => {
     
     if (normalizedRole === 'worker') navigate('/worker');
     else if (normalizedRole === 'supervisor') navigate('/supervisor');
-    else if (normalizedRole === 'director') navigate('/director');
     else if (normalizedRole === 'chairman' || normalizedRole === 'client_admin') navigate('/chairman');
     else if (normalizedRole === 'billing_contact') navigate('/billing');
     else if (normalizedRole === 'auditor') navigate('/auditor');
@@ -288,13 +286,6 @@ const MainLayout = () => {
           { path: '/auditor', label: terms.report, icon: FileText },
           { path: '/board', label: terms.coverage_board, icon: BarChart3 }
         ];
-      case 'director':
-        return [
-          { path: '/director', label: 'Director Portal', icon: Home },
-          { path: '/board', label: terms.coverage_board, icon: BarChart3 },
-          { path: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
-          { path: '/admin/verification', label: 'Worker Verification', icon: UserCircle }
-        ];
       case 'worker':
         return [
           { path: '/worker', label: 'Active Tasks', icon: Briefcase },
@@ -335,7 +326,6 @@ const MainLayout = () => {
         localStorage.setItem('altsan_role', normalized);
         if (normalized === 'supervisor') navigate('/supervisor');
         else if (normalized === 'chairman') navigate('/chairman');
-        else if (normalized === 'director') navigate('/director');
         else if (normalized === 'worker') navigate('/worker');
         else navigate('/');
       }}
@@ -373,7 +363,15 @@ const MainLayout = () => {
         <Route path="/board" element={<CoverageFloorBoard />} />
         <Route path="/worker" element={<WorkerPortal requests={globalRequests} onUpdate={updateRequestStatus} currentUser={currentUser} />} />
         <Route path="/supervisor" element={<SupervisorConsole requests={globalRequests} onUpdate={updateRequestStatus} />} />
-        <Route path="/director" element={<DirectorPortal />} />
+        <Route path="/director" element={
+          <div style={{ padding: 48, textAlign: 'center' }}>
+            <h2>Internal Portal Moved</h2>
+            <p style={{ color: 'var(--text-muted)' }}>
+              Internal staff and Directors now sign in at{' '}
+              <a href="https://console.altsan.com" style={{ color: 'var(--text-link)' }}>https://console.altsan.com</a>.
+            </p>
+          </div>
+        } />
         <Route path="/admin/verification" element={<WorkerVerification />} />
         <Route path="/admin/analytics" element={<AdminAnalytics />} />
         <Route path="/tracking" element={<TrackingMap />} />

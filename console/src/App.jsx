@@ -84,6 +84,14 @@ export default function App() {
     duration_hours: 2,
     reason: '',
   });
+  const [clientModal, setClientModal] = useState(false);
+  const [newClient, setNewClient] = useState({
+    name: '',
+    client_type: 'OFFICE',
+    billing_email: '',
+    site_name: '',
+    site_address: '',
+  });
 
   useEffect(() => {
     const onExpire = () => setUser(null);
@@ -286,6 +294,19 @@ export default function App() {
       loadTab('staff');
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to revoke break-glass grant.');
+    }
+  }
+
+  async function handleOnboardClient(e) {
+    e.preventDefault();
+    setError('');
+    try {
+      await api.post('/staff/clients/', newClient);
+      setClientModal(false);
+      setNewClient({ name: '', client_type: 'OFFICE', billing_email: '', site_name: '', site_address: '' });
+      loadTab('clients');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to onboard client.');
     }
   }
 
@@ -496,6 +517,14 @@ export default function App() {
 
         {tab === 'clients' && (
           <div className="card table-wrap">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h2 style={{ margin: 0, fontSize: 'var(--text-h2)' }}>Clients & Contracts</h2>
+              {(user.capabilities || []).includes('contracts.edit') && (
+                <button type="button" className="btn btn-primary" onClick={() => setClientModal(true)}>
+                  + Onboard Client
+                </button>
+              )}
+            </div>
             <table>
               <thead>
                 <tr>
@@ -877,6 +906,60 @@ export default function App() {
                   <button type="submit" className="btn btn-primary">
                     Create Staff User
                   </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {clientModal && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Onboard New Client">
+            <div className="card modal-panel">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Onboard New Client</h2>
+              <form onSubmit={handleOnboardClient} style={{ display: 'grid', gap: 10 }}>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Client / Organisation Name</div>
+                  <input
+                    className="input"
+                    type="text"
+                    value={newClient.name}
+                    onChange={(e) => setNewClient({ ...newClient, name: e.target.value })}
+                    required
+                  />
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Client Type</div>
+                  <select
+                    className="input"
+                    value={newClient.client_type}
+                    onChange={(e) => setNewClient({ ...newClient, client_type: e.target.value })}
+                  >
+                    <option value="SOCIETY">Housing Society</option>
+                    <option value="HOSPITAL">Hospital</option>
+                    <option value="OFFICE">Corporate Office</option>
+                  </select>
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Billing Email</div>
+                  <input
+                    className="input"
+                    type="email"
+                    value={newClient.billing_email}
+                    onChange={(e) => setNewClient({ ...newClient, billing_email: e.target.value })}
+                  />
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Initial Site Name</div>
+                  <input
+                    className="input"
+                    type="text"
+                    value={newClient.site_name}
+                    onChange={(e) => setNewClient({ ...newClient, site_name: e.target.value })}
+                  />
+                </label>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 6 }}>
+                  <button type="button" className="btn" onClick={() => setClientModal(false)}>Cancel</button>
+                  <button type="submit" className="btn btn-primary">Create Client</button>
                 </div>
               </form>
             </div>
