@@ -8,6 +8,7 @@ import {
   FileText,
   Lock,
   LogOut,
+  Receipt,
   Shield,
   UserCircle,
   Users,
@@ -19,6 +20,7 @@ const NAV_ITEMS = [
   { id: 'ops', label: 'Ops Control Room', icon: Activity, cap: 'roster.view' },
   { id: 'workers', label: 'Workers Pipeline', icon: Users, cap: 'workers.view_masked' },
   { id: 'clients', label: 'Clients & Contracts', icon: Building2, cap: 'contracts.view' },
+  { id: 'invoices', label: 'Invoices & Approvals', icon: Receipt, cap: 'invoices.view' },
   { id: 'audit', label: 'Audit Log', icon: FileText, cap: 'audit.view_all' },
   { id: 'staff', label: 'Staff & Break-Glass', icon: Shield, cap: 'staff.manage' },
   { id: 'health', label: 'System Health', icon: Lock, cap: 'system.view' },
@@ -46,9 +48,11 @@ export default function App() {
   const [opsData, setOpsData] = useState(null);
   const [workers, setWorkers] = useState([]);
   const [clients, setClients] = useState([]);
+  const [invoices, setInvoices] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [staffUsers, setStaffUsers] = useState([]);
   const [sessions, setSessions] = useState([]);
+  const [breakGlassGrants, setBreakGlassGrants] = useState([]);
   const [health, setHealth] = useState(null);
   const [profileData, setProfileData] = useState(null);
   const [revealModal, setRevealModal] = useState(null);
@@ -61,6 +65,24 @@ export default function App() {
     staff_role: 'OPS_MANAGER',
     department: 'Operations',
     password: '',
+  });
+  const [invoiceModal, setInvoiceModal] = useState(false);
+  const [newInvoice, setNewInvoice] = useState({
+    society_id: '',
+    invoice_number: '',
+    period_start: '',
+    period_end: '',
+    po_number: '',
+    subtotal: '',
+    gst_amount: '',
+    total_amount: '',
+  });
+  const [breakGlassModal, setBreakGlassModal] = useState(false);
+  const [newBreakGlass, setNewBreakGlass] = useState({
+    grantee_id: '',
+    granted_role: 'TECH_ADMIN',
+    duration_hours: 2,
+    reason: '',
   });
 
   useEffect(() => {
@@ -105,16 +127,25 @@ export default function App() {
       } else if (activeTab === 'clients') {
         const { data } = await api.get('/staff/clients/');
         setClients(data.results || []);
+      } else if (activeTab === 'invoices') {
+        const [invRes, cliRes] = await Promise.all([
+          api.get('/staff/invoices/'),
+          api.get('/staff/clients/'),
+        ]);
+        setInvoices(invRes.data.results || []);
+        setClients(cliRes.data.results || []);
       } else if (activeTab === 'audit') {
         const { data } = await api.get('/staff/audit-logs/');
         setAuditLogs(data.results || []);
       } else if (activeTab === 'staff') {
-        const [uRes, sRes] = await Promise.all([
+        const [uRes, sRes, bgRes] = await Promise.all([
           api.get('/staff/users/'),
           api.get('/staff/auth/sessions/'),
+          api.get('/staff/break-glass/'),
         ]);
         setStaffUsers(uRes.data.results || []);
         setSessions(sRes.data.results || []);
+        setBreakGlassGrants(bgRes.data.results || []);
       } else if (activeTab === 'health') {
         const { data } = await api.get('/staff/system/health/');
         setHealth(data);
@@ -200,6 +231,61 @@ export default function App() {
       loadTab('staff');
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to disable staff user.');
+    }
+  }
+
+  async function handlePrepareInvoice(e) {
+    e.preventDefault();
+    setError('');
+    try {
+      await api.post('/staff/invoices/', newInvoice);
+      setInvoiceModal(false);
+      setNewInvoice({
+        society_id: '',
+        invoice_number: '',
+        period_start: '',
+        period_end: '',
+        po_number: '',
+        subtotal: '',
+        gst_amount: '',
+        total_amount: '',
+      });
+      loadTab('invoices');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to prepare invoice.');
+    }
+  }
+
+  async function handleApproveInvoice(invoiceId) {
+    setError('');
+    try {
+      await api.post(`/staff/invoices/${invoiceId}/approve/`, {});
+      loadTab('invoices');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Invoice approval failed.');
+    }
+  }
+
+  async function handleGrantBreakGlass(e) {
+    e.preventDefault();
+    setError('');
+    try {
+      await api.post('/staff/break-glass/', newBreakGlass);
+      setBreakGlassModal(false);
+      setNewBreakGlass({ grantee_id: '', granted_role: 'TECH_ADMIN', duration_hours: 2, reason: '' });
+      loadTab('staff');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to grant break-glass access.');
+    }
+  }
+
+  async function handleRevokeBreakGlass(grantId) {
+    setError('');
+    try {
+      await api.post(`/staff/break-glass/${grantId}/revoke/`, {});
+      loadTab('staff');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to revoke break-glass grant.');
     }
   }
 
@@ -437,6 +523,61 @@ export default function App() {
           </div>
         )}
 
+        {tab === 'invoices' && (
+          <div className="card table-wrap">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h2 style={{ margin: 0, fontSize: 'var(--text-h2)' }}>Invoices (Maker / Approver)</h2>
+              {(user.capabilities || []).includes('invoices.prepare') && (
+                <button type="button" className="btn btn-primary" onClick={() => setInvoiceModal(true)}>
+                  + Prepare Draft Invoice
+                </button>
+              )}
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Invoice #</th>
+                  <th>Client</th>
+                  <th>Period</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Prepared By</th>
+                  <th>Approved By</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {invoices.length === 0 ? (
+                  <tr><td colSpan={8}>No invoices found.</td></tr>
+                ) : (
+                  invoices.map((inv) => (
+                    <tr key={inv.id}>
+                      <td>{inv.invoice_number}</td>
+                      <td>{inv.society_name}</td>
+                      <td>{inv.period_start} → {inv.period_end}</td>
+                      <td>₹{inv.total_amount}</td>
+                      <td>
+                        <span className={`badge ${inv.status === 'ISSUED' || inv.status === 'PAID' ? 'badge-success' : 'badge-warning'}`}>
+                          {inv.status}
+                        </span>
+                      </td>
+                      <td>{inv.prepared_by || '—'}</td>
+                      <td>{inv.approved_by || '—'}</td>
+                      <td>
+                        {inv.status === 'DRAFT' && (user.capabilities || []).includes('invoices.approve') && (
+                          <button type="button" className="btn btn-primary" onClick={() => handleApproveInvoice(inv.id)}>
+                            Approve & Issue
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
         {tab === 'audit' && (
           <div className="card table-wrap">
             <table>
@@ -509,6 +650,51 @@ export default function App() {
                       </td>
                     </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="card table-wrap">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <h2 style={{ margin: 0, fontSize: 'var(--text-h2)' }}>Break-Glass Grants (Max 4h)</h2>
+                <button type="button" className="btn" onClick={() => setBreakGlassModal(true)}>
+                  + Grant Break-Glass
+                </button>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Grantee</th>
+                    <th>Elevated Role</th>
+                    <th>Granted By</th>
+                    <th>Expires</th>
+                    <th>Reason</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {breakGlassGrants.length === 0 ? (
+                    <tr><td colSpan={6}>No break-glass grants recorded.</td></tr>
+                  ) : (
+                    breakGlassGrants.map((g) => (
+                      <tr key={g.id}>
+                        <td>{g.grantee_username}</td>
+                        <td><span className="badge badge-warning">{g.granted_role}</span></td>
+                        <td>{g.granted_by_username}</td>
+                        <td>{new Date(g.expires_at).toLocaleString()}</td>
+                        <td>{g.reason}</td>
+                        <td>
+                          {!g.revoked_at ? (
+                            <button type="button" className="btn" onClick={() => handleRevokeBreakGlass(g.id)}>
+                              Revoke
+                            </button>
+                          ) : (
+                            <span className="badge">Revoked</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -691,6 +877,169 @@ export default function App() {
                   <button type="submit" className="btn btn-primary">
                     Create Staff User
                   </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {invoiceModal && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Prepare Draft Invoice">
+            <div className="card modal-panel">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Prepare Draft Invoice</h2>
+              <form onSubmit={handlePrepareInvoice} style={{ display: 'grid', gap: 10 }}>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Client</div>
+                  <select
+                    className="input"
+                    value={newInvoice.society_id}
+                    onChange={(e) => setNewInvoice({ ...newInvoice, society_id: e.target.value })}
+                    required
+                  >
+                    <option value="">Select client...</option>
+                    {clients.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Invoice Number</div>
+                  <input
+                    className="input"
+                    type="text"
+                    value={newInvoice.invoice_number}
+                    onChange={(e) => setNewInvoice({ ...newInvoice, invoice_number: e.target.value })}
+                    required
+                  />
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <label>
+                    <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Period Start</div>
+                    <input
+                      className="input"
+                      type="date"
+                      value={newInvoice.period_start}
+                      onChange={(e) => setNewInvoice({ ...newInvoice, period_start: e.target.value })}
+                      required
+                    />
+                  </label>
+                  <label>
+                    <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Period End</div>
+                    <input
+                      className="input"
+                      type="date"
+                      value={newInvoice.period_end}
+                      onChange={(e) => setNewInvoice({ ...newInvoice, period_end: e.target.value })}
+                      required
+                    />
+                  </label>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+                  <label>
+                    <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Subtotal</div>
+                    <input
+                      className="input"
+                      type="number"
+                      step="0.01"
+                      value={newInvoice.subtotal}
+                      onChange={(e) => setNewInvoice({ ...newInvoice, subtotal: e.target.value })}
+                      required
+                    />
+                  </label>
+                  <label>
+                    <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>GST</div>
+                    <input
+                      className="input"
+                      type="number"
+                      step="0.01"
+                      value={newInvoice.gst_amount}
+                      onChange={(e) => setNewInvoice({ ...newInvoice, gst_amount: e.target.value })}
+                      required
+                    />
+                  </label>
+                  <label>
+                    <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Total</div>
+                    <input
+                      className="input"
+                      type="number"
+                      step="0.01"
+                      value={newInvoice.total_amount}
+                      onChange={(e) => setNewInvoice({ ...newInvoice, total_amount: e.target.value })}
+                      required
+                    />
+                  </label>
+                </div>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 6 }}>
+                  <button type="button" className="btn" onClick={() => setInvoiceModal(false)}>Cancel</button>
+                  <button type="submit" className="btn btn-primary">Save Draft</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {breakGlassModal && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Grant Break-Glass Access">
+            <div className="card modal-panel">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Grant Break-Glass Access</h2>
+              <form onSubmit={handleGrantBreakGlass} style={{ display: 'grid', gap: 10 }}>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Staff Member</div>
+                  <select
+                    className="input"
+                    value={newBreakGlass.grantee_id}
+                    onChange={(e) => setNewBreakGlass({ ...newBreakGlass, grantee_id: e.target.value })}
+                    required
+                  >
+                    <option value="">Select staff user...</option>
+                    {staffUsers.filter((s) => s.status === 'ACTIVE').map((s) => (
+                      <option key={s.id} value={s.id}>{s.username} ({s.staff_role})</option>
+                    ))}
+                  </select>
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <label>
+                    <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Elevated Role</div>
+                    <select
+                      className="input"
+                      value={newBreakGlass.granted_role}
+                      onChange={(e) => setNewBreakGlass({ ...newBreakGlass, granted_role: e.target.value })}
+                    >
+                      <option value="TECH_ADMIN">TECH_ADMIN</option>
+                      <option value="OPS_MANAGER">OPS_MANAGER</option>
+                      <option value="FINANCE">FINANCE</option>
+                      <option value="HR_PAYROLL">HR_PAYROLL</option>
+                      <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                    </select>
+                  </label>
+                  <label>
+                    <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Duration (1–4 hours)</div>
+                    <input
+                      className="input"
+                      type="number"
+                      min="1"
+                      max="4"
+                      step="0.5"
+                      value={newBreakGlass.duration_hours}
+                      onChange={(e) => setNewBreakGlass({ ...newBreakGlass, duration_hours: e.target.value })}
+                      required
+                    />
+                  </label>
+                </div>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Reason (min 10 chars, audited)</div>
+                  <textarea
+                    className="input"
+                    rows={3}
+                    minLength={10}
+                    value={newBreakGlass.reason}
+                    onChange={(e) => setNewBreakGlass({ ...newBreakGlass, reason: e.target.value })}
+                    required
+                  />
+                </label>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 6 }}>
+                  <button type="button" className="btn" onClick={() => setBreakGlassModal(false)}>Cancel</button>
+                  <button type="submit" className="btn btn-primary">Grant Temporary Access</button>
                 </div>
               </form>
             </div>
