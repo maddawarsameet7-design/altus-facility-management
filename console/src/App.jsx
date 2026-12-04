@@ -92,6 +92,15 @@ export default function App() {
     site_name: '',
     site_address: '',
   });
+  const [siteModal, setSiteModal] = useState(false);
+  const [newSite, setNewSite] = useState({
+    society_id: '',
+    name: '',
+    address: '',
+    lat: '',
+    lng: '',
+    geofence_radius_meters: 150,
+  });
 
   useEffect(() => {
     const onExpire = () => setUser(null);
@@ -310,6 +319,19 @@ export default function App() {
     }
   }
 
+  async function handleCreateSite(e) {
+    e.preventDefault();
+    setError('');
+    try {
+      await api.post('/staff/sites/', newSite);
+      setSiteModal(false);
+      setNewSite({ society_id: '', name: '', address: '', lat: '', lng: '', geofence_radius_meters: 150 });
+      loadTab('clients');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to add site.');
+    }
+  }
+
   if (!user) {
     return <LoginPage onAuthenticated={handleAuthenticated} />;
   }
@@ -499,13 +521,22 @@ export default function App() {
                         <Eye size={14} /> Reveal Phone
                       </button>
                       {w.verification_status !== 'VERIFIED' && (
-                        <button
-                          type="button"
-                          className="btn btn-primary"
-                          onClick={() => handleVerifyWorker(w.id, 'VERIFIED')}
-                        >
-                          Verify
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={() => handleVerifyWorker(w.id, 'VERIFIED')}
+                          >
+                            Verify
+                          </button>
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => handleVerifyWorker(w.id, 'REJECTED')}
+                          >
+                            Reject
+                          </button>
+                        </>
                       )}
                     </td>
                   </tr>
@@ -520,9 +551,14 @@ export default function App() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h2 style={{ margin: 0, fontSize: 'var(--text-h2)' }}>Clients & Contracts</h2>
               {(user.capabilities || []).includes('contracts.edit') && (
-                <button type="button" className="btn btn-primary" onClick={() => setClientModal(true)}>
-                  + Onboard Client
-                </button>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button type="button" className="btn" onClick={() => setSiteModal(true)}>
+                    + Add Site
+                  </button>
+                  <button type="button" className="btn btn-primary" onClick={() => setClientModal(true)}>
+                    + Onboard Client
+                  </button>
+                </div>
               )}
             </div>
             <table>
@@ -960,6 +996,84 @@ export default function App() {
                 <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 6 }}>
                   <button type="button" className="btn" onClick={() => setClientModal(false)}>Cancel</button>
                   <button type="submit" className="btn btn-primary">Create Client</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {siteModal && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Add Geofenced Site">
+            <div className="card modal-panel">
+              <h2 style={{ marginTop: 0, fontSize: 'var(--text-h2)' }}>Add Geofenced Site</h2>
+              <form onSubmit={handleCreateSite} style={{ display: 'grid', gap: 10 }}>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Client</div>
+                  <select
+                    className="input"
+                    value={newSite.society_id}
+                    onChange={(e) => setNewSite({ ...newSite, society_id: e.target.value })}
+                    required
+                  >
+                    <option value="">Select client...</option>
+                    {clients.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Site Name</div>
+                  <input
+                    className="input"
+                    type="text"
+                    value={newSite.name}
+                    onChange={(e) => setNewSite({ ...newSite, name: e.target.value })}
+                    required
+                  />
+                </label>
+                <label>
+                  <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Address</div>
+                  <input
+                    className="input"
+                    type="text"
+                    value={newSite.address}
+                    onChange={(e) => setNewSite({ ...newSite, address: e.target.value })}
+                  />
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+                  <label>
+                    <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Latitude</div>
+                    <input
+                      className="input"
+                      type="number"
+                      step="any"
+                      value={newSite.lat}
+                      onChange={(e) => setNewSite({ ...newSite, lat: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Longitude</div>
+                    <input
+                      className="input"
+                      type="number"
+                      step="any"
+                      value={newSite.lng}
+                      onChange={(e) => setNewSite({ ...newSite, lng: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Radius (m)</div>
+                    <input
+                      className="input"
+                      type="number"
+                      value={newSite.geofence_radius_meters}
+                      onChange={(e) => setNewSite({ ...newSite, geofence_radius_meters: e.target.value })}
+                    />
+                  </label>
+                </div>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 6 }}>
+                  <button type="button" className="btn" onClick={() => setSiteModal(false)}>Cancel</button>
+                  <button type="submit" className="btn btn-primary">Create Site</button>
                 </div>
               </form>
             </div>

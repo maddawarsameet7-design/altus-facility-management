@@ -875,6 +875,32 @@ class StaffClientContractUpdateView(APIView):
         })
 
 
+class StaffSiteCreateView(APIView):
+    """Creates a geofenced Site under a client Society (contracts.edit)."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('contracts.edit')]
+
+    def post(self, request):
+        from .models import Site
+        society = get_object_or_404(Society, pk=request.data.get('society_id'))
+        name = (request.data.get('name') or '').strip()
+        if not name:
+            return Response({'detail': 'Site name is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        site = Site.objects.create(
+            society=society,
+            name=name,
+            address=(request.data.get('address') or '').strip(),
+            lat=request.data.get('lat') or None,
+            lng=request.data.get('lng') or None,
+            geofence_radius_meters=int(request.data.get('geofence_radius_meters') or 150),
+        )
+        _log_staff_event(
+            request, request.user, 'STAFF_SITE_CREATED',
+            category='CONTRACT', object_type='Site', object_id=site.id,
+            details={'society_id': str(society.id), 'name': site.name},
+        )
+        return Response({'id': str(site.id), 'name': site.name, 'society_id': str(society.id)}, status=status.HTTP_201_CREATED)
+
+
 class StaffWorkerListView(APIView):
     """Lists workers with PII/bank fields masked by default."""
     permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('workers.view_masked')]

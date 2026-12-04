@@ -144,7 +144,6 @@ export const AppShell = ({
                 >
                   <option value="supervisor">Supervisor</option>
                   <option value="chairman">Chairman</option>
-                  <option value="director">Director</option>
                   <option value="member">Resident</option>
                   <option value="worker">Worker</option>
                 </select>
