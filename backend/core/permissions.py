@@ -11,7 +11,9 @@ Roles (defined on User.role):
 Permission classes are composable via DRF's standard `|` and `&` operators.
 """
 
+from django.conf import settings
 from rest_framework import permissions
+from .capabilities import has_capability
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -145,24 +147,69 @@ class IsClientUser(permissions.BasePermission):
 
 class IsOpsUser(permissions.BasePermission):
     """
-    Supervisors and Directors — the 'operations side' of the platform.
+    Supervisors, Directors, and internal Staff with roster/ops capability.
     Used for: worker assignment, status overrides, verification.
     """
     message = "Access restricted to Supervisors and Directors."
 
     def has_permission(self, request, view):
-        return _role(request) in ('SUPERVISOR', 'DIRECTOR')
+        if _role(request) in ('SUPERVISOR', 'DIRECTOR'):
+            return True
+        if _role(request) == 'STAFF':
+            return has_capability(request.user, 'roster.edit') or has_capability(request.user, 'workers.edit')
+        return False
 
 
 class IsDirectorOnly(permissions.BasePermission):
     """
-    Directors only — for sensitive actions like pricing changes, platform analytics,
-    and permanent user management.
+    Directors and SUPER_ADMIN Staff — for sensitive actions like pricing changes,
+    platform analytics, and permanent user management.
     """
     message = "Access restricted to Directors."
 
     def has_permission(self, request, view):
-        return _role(request) == 'DIRECTOR'
+        if _role(request) == 'DIRECTOR':
+            return True
+        if _role(request) == 'STAFF':
+            return has_capability(request.user, 'staff.manage')
+        return False
+
+
+class IsStaffConsoleEnabled(permissions.BasePermission):
+    """Gates all /api/staff/ endpoints behind STAFF_CONSOLE_ENABLED feature flag."""
+    message = "Staff Console is disabled."
+
+    def has_permission(self, request, view):
+        return bool(getattr(settings, 'STAFF_CONSOLE_ENABLED', False))
+
+
+class IsStaffUser(permissions.BasePermission):
+    """Allows only authenticated internal STAFF/DIRECTOR users with an active StaffProfile."""
+    message = "Access restricted to Altsan internal staff."
+
+    def has_permission(self, request, view):
+        if not (request.user and request.user.is_authenticated):
+            return False
+        return _role(request) in ('STAFF', 'DIRECTOR') and has_capability(request.user, 'roster.view') or (
+            _role(request) in ('STAFF', 'DIRECTOR') and getattr(request.user, 'staff_profile', None) is not None
+            and request.user.staff_profile.status == 'ACTIVE'
+        )
+
+
+def require_capability(capability):
+    """Factory returning a DRF BasePermission class checking `has_capability(user, capability)`."""
+    class _CapabilityGuard(permissions.BasePermission):
+        message = f"Missing required staff capability: {capability}"
+
+        def has_permission(self, request, view):
+            if not getattr(settings, 'STAFF_CONSOLE_ENABLED', False):
+                return False
+            if _role(request) not in ('STAFF', 'DIRECTOR'):
+                return False
+            return has_capability(request.user, capability)
+
+    _CapabilityGuard.__name__ = f"Require_{capability.replace('.', '_')}"
+    return _CapabilityGuard
 
 
 class IsAuthenticatedAndNotWorker(permissions.BasePermission):

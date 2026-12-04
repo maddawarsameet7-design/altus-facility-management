@@ -1,0 +1,142 @@
+"""
+Capability-based authorization for Altsan Console (internal staff).
+Single source of truth for ROLE_CAPABILITIES and has_capability(user, capability).
+"""
+
+from django.utils import timezone
+
+STAFF_ROLE_RANK = {
+    'AUDITOR': 10,
+    'SALES_SUPPORT': 20,
+    'FINANCE': 30,
+    'HR_PAYROLL': 40,
+    'OPS_MANAGER': 50,
+    'TECH_ADMIN': 60,
+    'SUPER_ADMIN': 100,
+}
+
+ROLE_CAPABILITIES = {
+    'SUPER_ADMIN': {
+        'workers.view_masked',
+        'workers.reveal_pii',
+        'workers.view_bank',
+        'workers.reveal_bank',
+        'workers.edit',
+        'contracts.view',
+        'contracts.edit',
+        'roster.view',
+        'roster.edit',
+        'system.view',
+        'system.edit',
+        'staff.view',
+        'staff.manage',
+        'audit.view_all',
+        'audit.view_system',
+        'audit.export',
+        'payroll.prepare',
+        'payroll.approve',
+        'invoices.prepare',
+        'invoices.approve',
+        'break_glass.grant',
+    },
+    'TECH_ADMIN': {
+        'roster.view',
+        'system.view',
+        'system.edit',
+        'staff.view',
+        'staff.manage_limited',
+        'audit.view_system',
+    },
+    'OPS_MANAGER': {
+        'workers.view_masked',
+        'workers.edit',
+        'contracts.view',
+        'roster.view',
+        'roster.edit',
+    },
+    'HR_PAYROLL': {
+        'workers.view_masked',
+        'workers.reveal_pii',
+        'workers.view_bank',
+        'workers.reveal_bank',
+        'workers.edit',
+        'roster.view',
+        'payroll.prepare',
+    },
+    'FINANCE': {
+        'workers.view_bank',
+        'workers.reveal_bank',
+        'contracts.view',
+        'contracts.edit',
+        'roster.view',
+        'payroll.approve',
+        'invoices.prepare',
+        'invoices.approve',
+    },
+    'SALES_SUPPORT': {
+        'workers.view_masked',
+        'contracts.view',
+        'contracts.edit',
+        'roster.view',
+    },
+    'AUDITOR': {
+        'workers.view_masked',
+        'workers.reveal_pii',
+        'workers.view_bank',
+        'contracts.view',
+        'roster.view',
+        'system.view',
+        'staff.view',
+        'audit.view_all',
+        'audit.view_system',
+        'audit.export',
+    },
+}
+
+
+def get_effective_staff_role(user):
+    """
+    Resolve a user's effective internal staff_role (including active BreakGlassGrant).
+    Returns None for client/worker/supervisor users or disabled staff.
+    """
+    if not user or not getattr(user, 'is_authenticated', False) or not getattr(user, 'is_active', False):
+        return None
+
+    user_role = getattr(user, 'role', '')
+    if user_role not in ('STAFF', 'DIRECTOR'):
+        return None
+
+    profile = getattr(user, 'staff_profile', None)
+    if profile is not None:
+        if profile.status != 'ACTIVE':
+            return None
+        base_role = profile.staff_role
+    elif user_role == 'DIRECTOR':
+        base_role = 'SUPER_ADMIN'
+    else:
+        return None
+
+    # Check non-expired, non-revoked BreakGlassGrant
+    now = timezone.now()
+    active_grant = (
+        user.break_glass_grants
+        .filter(revoked_at__isnull=True, expires_at__gt=now)
+        .order_by('-created_at')
+        .first()
+    )
+    if active_grant:
+        if STAFF_ROLE_RANK.get(active_grant.granted_role, 0) > STAFF_ROLE_RANK.get(base_role, 0):
+            return active_grant.granted_role
+
+    return base_role
+
+
+def has_capability(user, capability):
+    """
+    Central capability check for Altsan Console and delegated permission classes.
+    Client roles never pass this check.
+    """
+    eff_role = get_effective_staff_role(user)
+    if not eff_role:
+        return False
+    return capability in ROLE_CAPABILITIES.get(eff_role, set())
