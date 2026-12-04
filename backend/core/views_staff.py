@@ -1,6 +1,9 @@
 from datetime import timedelta
+from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.core.signing import BadSignature, SignatureExpired
+from django.db import connection
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import permissions, status
@@ -10,9 +13,14 @@ from rest_framework.views import APIView
 
 from .capabilities import get_effective_staff_role, has_capability, require_maker_approver
 from .models import (
-    AuditLog, BreakGlassGrant, Invoice, Notification, Society, StaffProfile, StaffSession, WorkerProfile
+    Alert, AuditLog, BreakGlassGrant, Complaint, DailyRoster, Invoice,
+    Notification, ReplacementRequest, Society, StaffProfile, StaffSession, WorkerProfile
 )
 from .permissions import IsStaffConsoleEnabled, IsStaffIPAllowed, IsStaffUser, require_capability
+from .staff_serializers import StaffWorkerMaskedSerializer
+from .views_otp import (
+    ApproveWorkerDeviceView, IssueFallbackLoginCodeView, RevokeWorkerSessionsView
+)
 from .staff_auth import (
     generate_recovery_codes,
     generate_totp_secret,
@@ -565,3 +573,424 @@ class StaffInvoiceApproveView(APIView):
             category='FINANCE', object_type='Invoice', object_id=inv.id,
         )
         return Response({'id': str(inv.id), 'status': inv.status, 'approved_by': request.user.username})
+
+
+# ── PHASE 1 CONSOLE MODULES ──────────────────────────────────────────────────
+
+class StaffUserListCreateView(APIView):
+    """Lists staff users and creates new named staff accounts (MFA enrollment required on first login)."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser]
+
+    def get(self, request):
+        if not (has_capability(request.user, 'staff.manage') or has_capability(request.user, 'audit.view_all')):
+            return Response({'detail': 'Insufficient capability.'}, status=status.HTTP_403_FORBIDDEN)
+        profiles = StaffProfile.objects.select_related('user', 'created_by').order_by('-created_at')
+        return Response({
+            'results': [
+                {
+                    'id': str(p.user_id),
+                    'profile_id': str(p.id),
+                    'username': p.user.username,
+                    'email': p.user.email,
+                    'full_name': p.user.full_name,
+                    'staff_role': p.staff_role,
+                    'department': p.department,
+                    'status': p.status,
+                    'mfa_enrolled': p.mfa_enrolled,
+                    'last_access_review_at': p.last_access_review_at,
+                    'created_at': p.created_at,
+                }
+                for p in profiles
+            ]
+        })
+
+    def post(self, request):
+        if not has_capability(request.user, 'staff.manage'):
+            return Response({'detail': 'Insufficient capability.'}, status=status.HTTP_403_FORBIDDEN)
+
+        email = (request.data.get('email') or '').strip()
+        username = (request.data.get('username') or (email.split('@')[0] if '@' in email else '')).strip()
+        password = request.data.get('password') or ''
+        staff_role = (request.data.get('staff_role') or '').strip()
+        department = (request.data.get('department') or '').strip()
+        full_name = (request.data.get('full_name') or '').strip()
+
+        valid_roles = {c[0] for c in StaffProfile.STAFF_ROLE_CHOICES}
+        if not email or not username or len(password) < 12 or staff_role not in valid_roles:
+            return Response(
+                {'detail': 'Valid email, username, password (>=12 chars), and staff_role are required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if User.objects.filter(Q(username=username) | Q(email__iexact=email)).exists():
+            return Response({'detail': 'User with this username or email already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=password,
+            role='STAFF',
+            full_name=full_name,
+            is_staff=(staff_role in ('SUPER_ADMIN', 'TECH_ADMIN')),
+            is_active=True,
+        )
+        profile = StaffProfile.objects.create(
+            user=user,
+            staff_role=staff_role,
+            department=department,
+            status='ACTIVE',
+            mfa_enrolled=False,
+            created_by=request.user,
+        )
+        _log_staff_event(
+            request, request.user, 'STAFF_USER_CREATED',
+            category='SECURITY', object_type='StaffProfile', object_id=profile.id,
+            details={'staff_role': staff_role, 'username': username},
+        )
+        return Response({'id': str(user.id), 'username': user.username, 'staff_role': staff_role}, status=status.HTTP_201_CREATED)
+
+
+class StaffUserDisableView(APIView):
+    """Disables a staff account and immediately revokes all active sessions & break-glass grants."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('staff.manage')]
+
+    def post(self, request, pk):
+        target = get_object_or_404(User, pk=pk)
+        profile = getattr(target, 'staff_profile', None)
+        if not profile:
+            return Response({'detail': 'Staff profile not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if str(target.id) == str(request.user.id):
+            return Response({'detail': 'You cannot disable your own account.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        now = timezone.now()
+        target.is_active = False
+        target.save(update_fields=['is_active'])
+        profile.status = 'DISABLED'
+        profile.save(update_fields=['status', 'updated_at'])
+        StaffSession.objects.filter(user=target, revoked_at__isnull=True).update(revoked_at=now)
+        BreakGlassGrant.objects.filter(grantee=target, revoked_at__isnull=True).update(revoked_at=now)
+
+        _log_staff_event(
+            request, request.user, 'STAFF_USER_DISABLED',
+            category='SECURITY', object_type='User', object_id=target.id,
+        )
+        return Response({'id': str(target.id), 'status': 'DISABLED'})
+
+
+class StaffAccessReviewView(APIView):
+    """Records a periodic access review for a staff profile."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('staff.manage')]
+
+    def post(self, request):
+        user_id = request.data.get('user_id')
+        target = get_object_or_404(User, pk=user_id)
+        profile = getattr(target, 'staff_profile', None)
+        if not profile:
+            return Response({'detail': 'Staff profile not found.'}, status=status.HTTP_404_NOT_FOUND)
+        profile.last_access_review_at = timezone.now()
+        profile.save(update_fields=['last_access_review_at', 'updated_at'])
+        _log_staff_event(
+            request, request.user, 'STAFF_ACCESS_REVIEWED',
+            category='SECURITY', object_type='StaffProfile', object_id=profile.id,
+        )
+        return Response({'user_id': str(target.id), 'last_access_review_at': profile.last_access_review_at})
+
+
+class StaffAuditLogListView(APIView):
+    """Read-only viewer for the append-only AuditLog."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser]
+
+    def get(self, request):
+        can_all = has_capability(request.user, 'audit.view_all')
+        can_sys = has_capability(request.user, 'audit.view_system')
+        if not (can_all or can_sys):
+            return Response({'detail': 'Insufficient capability.'}, status=status.HTTP_403_FORBIDDEN)
+
+        qs = AuditLog.objects.select_related('actor', 'society').order_by('-created_at')
+        if not can_all:
+            qs = qs.filter(category__in=['AUTH', 'SECURITY', 'SYSTEM'])
+
+        category = request.query_params.get('category')
+        action = request.query_params.get('action')
+        if category:
+            qs = qs.filter(category=category)
+        if action:
+            qs = qs.filter(action__icontains=action)
+
+        rows = [
+            {
+                'id': str(a.id),
+                'created_at': a.created_at,
+                'category': a.category,
+                'action': a.action,
+                'actor_username': a.actor.username if a.actor else None,
+                'object_type': a.object_type,
+                'object_id': a.object_id,
+                'field_name': a.field_name,
+                'reason': a.reason,
+                'ip_address': a.ip_address,
+                'details': a.details,
+            }
+            for a in qs[:200]
+        ]
+        return Response({'results': rows})
+
+
+class StaffAuditLogExportView(APIView):
+    """Reasoned audit log export (requires audit.export and audit.view_all)."""
+    permission_classes = [
+        IsStaffConsoleEnabled, IsStaffUser,
+        require_capability('audit.export'), require_capability('audit.view_all'),
+    ]
+
+    def post(self, request):
+        reason = (request.data.get('reason') or '').strip()
+        if len(reason) < 5:
+            return Response({'detail': 'Export reason (>=5 chars) is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        qs = AuditLog.objects.select_related('actor').order_by('-created_at')[:500]
+        _log_staff_event(
+            request, request.user, 'AUDIT_LOG_EXPORTED',
+            category='DATA_ACCESS', reason=reason, details={'exported_count': len(qs)},
+        )
+        return Response({
+            'exported_count': len(qs),
+            'reason': reason,
+            'results': [
+                {
+                    'id': str(a.id),
+                    'created_at': a.created_at.isoformat(),
+                    'category': a.category,
+                    'action': a.action,
+                    'actor': a.actor.username if a.actor else None,
+                    'object_type': a.object_type,
+                    'object_id': a.object_id,
+                    'reason': a.reason,
+                    'ip_address': a.ip_address,
+                }
+                for a in qs
+            ],
+        })
+
+
+class StaffClientListView(APIView):
+    """Lists client organisations (Society) and contract metadata."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('contracts.view')]
+
+    def get(self, request):
+        societies = Society.objects.annotate(
+            site_count=Count('sites', distinct=True),
+            post_count=Count('posts', distinct=True),
+        ).order_by('name')
+        return Response({
+            'results': [
+                {
+                    'id': str(s.id),
+                    'name': s.name,
+                    'client_type': s.client_type,
+                    'is_active': s.is_active,
+                    'contract_status': s.contract_status,
+                    'rate_card': s.rate_card,
+                    'renewal_date': s.renewal_date,
+                    'billing_email': s.billing_email,
+                    'site_count': s.site_count,
+                    'post_count': s.post_count,
+                }
+                for s in societies
+            ]
+        })
+
+
+class StaffClientContractUpdateView(APIView):
+    """Updates contract_status, rate_card, and renewal_date for a client."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('contracts.edit')]
+
+    def patch(self, request, pk):
+        society = get_object_or_404(Society, pk=pk)
+        updated = []
+        for field in ('contract_status', 'rate_card', 'renewal_date'):
+            if field in request.data:
+                setattr(society, field, request.data[field])
+                updated.append(field)
+        if updated:
+            society.save(update_fields=updated)
+            _log_staff_event(
+                request, request.user, 'STAFF_CONTRACT_UPDATED',
+                category='CONTRACT', object_type='Society', object_id=society.id,
+                details={'updated_fields': updated},
+            )
+        return Response({
+            'id': str(society.id),
+            'contract_status': society.contract_status,
+            'rate_card': society.rate_card,
+            'renewal_date': society.renewal_date,
+        })
+
+
+class StaffWorkerListView(APIView):
+    """Lists workers with PII/bank fields masked by default."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('workers.view_masked')]
+
+    def get(self, request):
+        qs = WorkerProfile.objects.select_related('user').order_by('-user__date_joined')
+        pipeline = request.query_params.get('pipeline_status')
+        verification = request.query_params.get('verification_status')
+        expiring_days = request.query_params.get('expiring_days')
+
+        if pipeline:
+            qs = qs.filter(pipeline_status=pipeline)
+        if verification:
+            qs = qs.filter(verification_status=verification)
+        if expiring_days:
+            try:
+                cutoff = timezone.localdate() + timedelta(days=int(expiring_days))
+                qs = qs.filter(id_document_expiry__isnull=False, id_document_expiry__lte=cutoff)
+            except ValueError:
+                pass
+
+        serializer = StaffWorkerMaskedSerializer(qs[:200], many=True)
+        return Response({'results': serializer.data})
+
+
+class StaffWorkerVerifyView(APIView):
+    """Verifies or updates pipeline status for a worker."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('workers.verify')]
+
+    def post(self, request, pk):
+        worker = get_object_or_404(WorkerProfile, pk=pk)
+        verification_status = request.data.get('verification_status')
+        pipeline_status = request.data.get('pipeline_status')
+        updated = []
+        if verification_status in {c[0] for c in WorkerProfile.STATUS_CHOICES}:
+            worker.verification_status = verification_status
+            updated.append('verification_status')
+        if pipeline_status in {c[0] for c in WorkerProfile.PIPELINE_STATUS_CHOICES}:
+            worker.pipeline_status = pipeline_status
+            updated.append('pipeline_status')
+        if updated:
+            worker.save(update_fields=updated)
+            _log_staff_event(
+                request, request.user, 'STAFF_WORKER_VERIFIED',
+                category='HR', object_type='WorkerProfile', object_id=worker.id,
+                details={'updated': updated, 'verification_status': worker.verification_status, 'pipeline_status': worker.pipeline_status},
+            )
+        return Response({
+            'id': str(worker.id),
+            'verification_status': worker.verification_status,
+            'pipeline_status': worker.pipeline_status,
+        })
+
+
+class StaffWorkerDeviceApprovalView(ApproveWorkerDeviceView):
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('workers.verify')]
+
+
+class StaffWorkerIssueLoginCodeView(IssueFallbackLoginCodeView):
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('workers.verify')]
+
+
+class StaffWorkerRevokeSessionsView(RevokeWorkerSessionsView):
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('workers.verify')]
+
+
+class StaffOpsControlRoomView(APIView):
+    """Cross-client live operations control room for today."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('roster.view')]
+
+    def get(self, request):
+        today = timezone.localdate()
+        roster_qs = DailyRoster.objects.select_related('society', 'site', 'post', 'shift', 'worker__user').filter(date=today)
+        unfilled_critical = roster_qs.filter(
+            post__criticality='CRITICAL',
+            status__in=['UNFILLED', 'ABSENT', 'SCHEDULED'],
+        ).filter(Q(worker__isnull=True) | Q(status__in=['UNFILLED', 'ABSENT']))
+
+        replacements = ReplacementRequest.objects.select_related(
+            'society', 'roster_entry__post', 'roster_entry__shift'
+        ).filter(status__in=['OPEN', 'OFFERING', 'ESCALATED']).order_by('-opened_at')[:50]
+
+        open_complaints = Complaint.objects.select_related('society').filter(
+            status__in=['OPEN', 'IN_PROGRESS']
+        ).order_by('-created_at')[:50]
+
+        open_alerts = Alert.objects.select_related('society').filter(is_resolved=False).order_by('-created_at')[:50]
+
+        return Response({
+            'date': today.isoformat(),
+            'summary': {
+                'total_slots_today': roster_qs.count(),
+                'critical_unfilled_count': unfilled_critical.count(),
+                'open_replacements_count': replacements.count(),
+                'open_complaints_count': open_complaints.count(),
+                'open_alerts_count': open_alerts.count(),
+            },
+            'critical_unfilled': [
+                {
+                    'id': str(r.id),
+                    'society_name': r.society.name,
+                    'site_name': r.site.name if r.site else '',
+                    'post_name': r.post.name,
+                    'shift_name': r.shift.name,
+                    'status': r.status,
+                }
+                for r in unfilled_critical[:50]
+            ],
+            'replacements': [
+                {
+                    'id': str(rr.id),
+                    'society_name': rr.society.name,
+                    'post_name': rr.roster_entry.post.name,
+                    'criticality': rr.roster_entry.post.criticality,
+                    'status': rr.status,
+                    'reason': rr.reason,
+                    'opened_at': rr.opened_at,
+                }
+                for rr in replacements
+            ],
+            'incidents': [
+                {
+                    'id': str(c.id),
+                    'society_name': c.society.name,
+                    'title': c.title,
+                    'priority': c.priority,
+                    'status': c.status,
+                    'created_at': c.created_at,
+                }
+                for c in open_complaints
+            ],
+        })
+
+
+class StaffSystemHealthView(APIView):
+    """Read-only system health & security telemetry for TECH_ADMIN / SUPER_ADMIN."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, IsStaffIPAllowed, require_capability('system.view')]
+
+    def get(self, request):
+        now = timezone.now()
+        last_24h = now - timedelta(hours=24)
+        db_ok = False
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1")
+                db_ok = True
+        except Exception:
+            db_ok = False
+
+        active_staff_sessions = StaffSession.objects.filter(revoked_at__isnull=True, expires_at__gt=now).count()
+        failed_logins_24h = AuditLog.objects.filter(
+            action__in=['STAFF_LOGIN_FAILED', 'STAFF_MFA_VERIFY_FAILED'],
+            created_at__gte=last_24h,
+        ).count()
+        active_break_glass = BreakGlassGrant.objects.filter(revoked_at__isnull=True, expires_at__gt=now).count()
+
+        return Response({
+            'staff_console_enabled': getattr(settings, 'STAFF_CONSOLE_ENABLED', False),
+            'db_ok': db_ok,
+            'private_storage_configured': bool(getattr(settings, 'PRIVATE_STORAGE_BUCKET', '')),
+            'ip_allowlist_configured': bool(getattr(settings, 'STAFF_IP_ALLOWLIST', [])),
+            'active_staff_sessions': active_staff_sessions,
+            'failed_staff_logins_24h': failed_logins_24h,
+            'active_break_glass_grants': active_break_glass,
+            'idle_timeout_minutes': getattr(settings, 'STAFF_IDLE_TIMEOUT_MINUTES', 30),
+            'absolute_timeout_hours': getattr(settings, 'STAFF_ABSOLUTE_TIMEOUT_HOURS', 8),
+        })
