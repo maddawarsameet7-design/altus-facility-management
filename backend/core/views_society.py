@@ -27,7 +27,7 @@ from .permissions import (
 )
 from .mixins import SocietyScopedMixin, get_user_society_ids
 from .terminology import get_terms, TERMINOLOGY
-from .workflows import build_monthly_report, render_monthly_report_pdf
+from .workflows import build_monthly_report, render_monthly_report_pdf, DEFAULT_SLA_BY_TYPE
 from django.http import Http404, HttpResponse
 
 
@@ -77,8 +77,15 @@ class SocietyViewSet(SocietyScopedMixin, viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         society = serializer.save()
-        # Auto-create default settings
-        SocietySettings.objects.get_or_create(society=society)
+        # Load type defaults (SLA target, selfie policy, empty hospital checklist starter)
+        sla = DEFAULT_SLA_BY_TYPE.get(society.client_type, 60)
+        SocietySettings.objects.get_or_create(
+            society=society,
+            defaults={
+                'on_demand_sla_minutes': sla,
+                'selfie_required': society.client_type in ('HOSPITAL', 'OFFICE'),
+            },
+        )
 
     def update(self, request, *args, **kwargs):
         society = self.get_object()
@@ -113,6 +120,62 @@ class SocietyViewSet(SocietyScopedMixin, viewsets.ModelViewSet):
             raise Http404
         return obj
 
+    # ── POST /api/societies/{id}/invite-admin/ ────────────────────────────────
+    @action(detail=True, methods=['post'], url_path='invite-admin')
+    def invite_admin(self, request, pk=None):
+        """
+        Invite Hospital/Office admins or department contacts by email or phone with a role.
+        Allowed: Director or CLIENT_ADMIN/CHAIRMAN of this client.
+        """
+        society = self.get_object()
+        if request.user.role != 'DIRECTOR' and not _user_is_chairman_of(request.user, society):
+            return Response({"error": "Only Directors or Client Admins can invite users."}, status=403)
+
+        email = (request.data.get('email') or '').strip().lower()
+        phone = (request.data.get('phone') or '').strip()
+        role = (request.data.get('role') or 'CLIENT_ADMIN').strip().upper()
+        if not email and not phone:
+            return Response({"error": "email or phone is required."}, status=400)
+
+        allowed_roles = ('CLIENT_ADMIN', 'SITE_MANAGER', 'DEPARTMENT_HEAD', 'BILLING_CONTACT', 'AUDITOR', 'CHAIRMAN', 'MEMBER')
+        if role not in allowed_roles:
+            return Response({"error": f"Invalid role. Allowed: {', '.join(allowed_roles)}"}, status=400)
+
+        invited_user = None
+        if email:
+            invited_user = User.objects.filter(email__iexact=email).first()
+        if not invited_user:
+            username = email or f"user_{phone[-6:]}_{uuid.uuid4().hex[:4]}"
+            invited_user = User.objects.create_user(
+                username=username,
+                email=email or '',
+                password=uuid.uuid4().hex,
+                role=role,
+            )
+
+        mem, _ = Membership.objects.get_or_create(
+            user=invited_user,
+            society=society,
+            defaults={'role': role, 'is_active': True},
+        )
+        if mem.role != role or not mem.is_active:
+            mem.role = role
+            mem.is_active = True
+            mem.save(update_fields=['role', 'is_active'])
+
+        area_ids = request.data.get('assigned_areas') or []
+        if area_ids:
+            mem.assigned_areas.set(area_ids)
+
+        return Response({
+            'membership_id': str(mem.id),
+            'user_id': str(invited_user.id),
+            'username': invited_user.username,
+            'role': mem.role,
+            'society': society.name,
+            'client_type': society.client_type,
+        }, status=201)
+
     # ── POST /api/societies/{id}/invite/ ──────────────────────────────────────
     @action(detail=True, methods=['post'])
     def invite(self, request, pk=None):
@@ -122,6 +185,11 @@ class SocietyViewSet(SocietyScopedMixin, viewsets.ModelViewSet):
         Body: { "role": "MEMBER", "max_uses": 5, "expires_at": "2026-12-31T00:00:00Z" }
         """
         society = self.get_object()
+        if society.client_type != 'SOCIETY':
+            return Response(
+                {"error": "Invite codes are for Housing Societies only. Use /invite-admin/ for hospitals and offices."},
+                status=400,
+            )
         user = request.user
 
         if user.role != 'DIRECTOR' and not _user_is_chairman_of(user, society):
@@ -271,6 +339,11 @@ class JoinSocietyView(APIView):
 
         user = request.user
         society = invite.society
+        if society.client_type != 'SOCIETY':
+            return Response(
+                {"error": "Join codes are restricted to Housing Societies. Use invite-admin for hospitals and offices."},
+                status=400,
+            )
 
         # Prevent re-joining
         if Membership.objects.filter(user=user, society=society).exists():
