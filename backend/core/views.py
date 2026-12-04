@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404
 from .models import (
     User, ClientProfile, WorkerProfile, Property, 
     ServiceCategory, ServiceRequest, Assignment, 
-    Review, ChatMessage, PaymentTransaction
+    Review, ChatMessage, PaymentTransaction, Membership
 )
 from .serializers import (
     UserSerializer, ClientProfileSerializer, WorkerProfileSerializer, 
