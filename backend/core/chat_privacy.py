@@ -74,9 +74,10 @@ def resolve_record_cards(text: str, user):
                 cards.append({
                     'type': 'ticket',
                     'id': str(c.id),
-                    'label': c.title,
+                    'label': (c.description or '')[:80],
                     'society': c.society.name,
                     'status': c.status,
                     'priority': c.priority,
                 })
     return cards
+

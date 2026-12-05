@@ -505,7 +505,9 @@ class StaffSupportViewAsView(APIView):
     """
     permission_classes = [IsStaffUser, require_capability('support.view_as')]
 
-    def post(self, request):
+    def post(self, request, pk=None):
+        if pk is not None:
+            return Response({'detail': 'Support view-as is strictly read-only.'}, status=status.HTTP_403_FORBIDDEN)
         ticket_ref = (request.data.get('ticket_ref') or '').strip()
         society_id = request.data.get('society_id')
         if len(ticket_ref) < 3 or not society_id:
@@ -542,7 +544,7 @@ class StaffSupportViewAsView(APIView):
             'read_only': True,
             'ticket_ref': sess.ticket_ref,
             'society': {'id': str(soc.id), 'name': soc.name, 'client_type': soc.client_type},
-            'recent_complaints': list(Complaint.objects.filter(society=soc).values('id', 'title', 'status', 'priority')[:10]),
+            'recent_complaints': list(Complaint.objects.filter(society=soc).values('id', 'description', 'status', 'priority')[:10]),
         })
 
     def put(self, request, pk=None):
@@ -553,3 +555,4 @@ class StaffSupportViewAsView(APIView):
 
     def delete(self, request, pk=None):
         return Response({'detail': 'Support view-as is strictly read-only.'}, status=status.HTTP_403_FORBIDDEN)
+

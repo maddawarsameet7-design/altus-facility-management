@@ -179,7 +179,7 @@ class Command(BaseCommand):
             emit(
                 task_type='COMPLAINT_NEARING_DEADLINE',
                 dedupe_key=f"complaint_sla:{c.id}",
-                title=f"Complaint nearing SLA: {c.title} ({c.society.name})",
+                title=f"Complaint nearing SLA: {(c.description or '')[:60]} ({c.society.name})",
                 priority='HIGH',
                 owner_role='OPS_MANAGER',
                 sla_minutes=120,
@@ -433,3 +433,4 @@ class Command(BaseCommand):
                 f"generate_staff_tasks: created={created_count}, auto_closed={auto_closed}, escalated={escalated}"
             )
         )
+
