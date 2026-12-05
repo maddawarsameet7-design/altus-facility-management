@@ -7,6 +7,7 @@ import {
   CheckSquare,
   Eye,
   FileText,
+  GitPullRequest,
   Lock,
   LogOut,
   MessageSquare,
@@ -23,6 +24,7 @@ import LoginPage from './pages/LoginPage';
 import TaskInboxPanel from './components/TaskInboxPanel';
 import AdminSuitePanel from './components/AdminSuitePanel';
 import StaffChatPanel from './components/StaffChatPanel';
+import ChangeRequestsPanel from './components/ChangeRequestsPanel';
 
 const NAV_ITEMS = [
   { id: 'exec', label: 'Executive Overview', icon: TrendingUp, cap: 'contracts.view' },
@@ -34,6 +36,7 @@ const NAV_ITEMS = [
   { id: 'invoices', label: 'Invoices & Approvals', icon: Receipt, cap: 'invoices.view' },
   { id: 'payroll', label: 'Payroll Runs', icon: Wallet, cap: 'payroll.view' },
   { id: 'admin_suite', label: 'Governance & Risk', icon: Sliders, cap: 'staff.manage' },
+  { id: 'change_requests', label: 'Change Requests', icon: GitPullRequest, cap: 'change_requests.view' },
   { id: 'audit', label: 'Audit Log', icon: FileText, cap: 'audit.view_all' },
   { id: 'staff', label: 'Staff & Break-Glass', icon: Shield, cap: 'staff.manage' },
   { id: 'health', label: 'System Health', icon: Lock, cap: 'system.view' },
@@ -628,6 +631,7 @@ export default function App() {
         {tab === 'tasks' && <TaskInboxPanel user={user} />}
         {tab === 'chat' && <StaffChatPanel />}
         {tab === 'admin_suite' && <AdminSuitePanel />}
+        {tab === 'change_requests' && <ChangeRequestsPanel user={user} />}
 
         {tab === 'exec' && execData && (
           <>
