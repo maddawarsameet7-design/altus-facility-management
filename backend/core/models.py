@@ -1313,6 +1313,151 @@ class RoutineRun(models.Model):
         unique_together = [('template', 'run_date')]
 
 
+# ─── PART B: SUPER ADMIN ADDITIONS MODELS ────────────────────────────────────
+
+class ApprovalRequest(models.Model):
+    """Unified maker-approver request for role changes, break-glass, deletions, and discounts."""
+    TYPE_CHOICES = [
+        ('ROLE_CHANGE', 'Role Change'),
+        ('BREAK_GLASS', 'Break-Glass'),
+        ('DELETION', 'Deletion'),
+        ('DISCOUNT', 'Discount'),
+    ]
+    STATUS_CHOICES = [
+        ('PENDING', 'Pending'),
+        ('APPROVED', 'Approved'),
+        ('REJECTED', 'Rejected'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    approval_type = models.CharField(max_length=24, choices=TYPE_CHOICES)
+    target_model = models.CharField(max_length=64, blank=True, default='')
+    target_id = models.CharField(max_length=64, blank=True, default='')
+    payload = models.JSONField(default=dict, blank=True)
+    reason = models.TextField()
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='PENDING')
+    requested_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='requested_approvals')
+    reviewed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='reviewed_approvals')
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class Incident(models.Model):
+    """Incident command record with timeline, auto-channel link, and post-incident review."""
+    SEVERITY_CHOICES = [('SEV1', 'Sev 1 - Critical'), ('SEV2', 'Sev 2 - High'), ('SEV3', 'Sev 3 - Medium')]
+    STATUS_CHOICES = [('OPEN', 'Open'), ('MITIGATED', 'Mitigated'), ('RESOLVED', 'Resolved')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(max_length=255)
+    severity = models.CharField(max_length=8, choices=SEVERITY_CHOICES, default='SEV2')
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='OPEN')
+    timeline = models.JSONField(default=list, blank=True)
+    post_incident_review = models.JSONField(default=dict, blank=True)
+    chat_channel_id = models.UUIDField(null=True, blank=True)
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='created_incidents')
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class PrivacyDataRequest(models.Model):
+    """DSAR / privacy data request with statutory deadline."""
+    TYPE_CHOICES = [('ACCESS', 'Data Access'), ('ERASURE', 'Erasure'), ('RECTIFICATION', 'Rectification')]
+    STATUS_CHOICES = [('OPEN', 'Open'), ('IN_PROGRESS', 'In Progress'), ('COMPLETED', 'Completed')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    requester_ref = models.CharField(max_length=120)
+    request_type = models.CharField(max_length=20, choices=TYPE_CHOICES, default='ACCESS')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='OPEN')
+    due_date = models.DateField()
+    notes = models.TextField(blank=True, default='')
+    handled_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='handled_privacy_requests')
+    created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+
+class BreachRecord(models.Model):
+    """Basic security/privacy breach log."""
+    STATUS_CHOICES = [('OPEN', 'Open'), ('CONTAINED', 'Contained'), ('CLOSED', 'Closed')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(max_length=255)
+    severity = models.CharField(max_length=16, default='HIGH')
+    summary = models.TextField()
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='OPEN')
+    reported_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='reported_breaches')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class OrganisationSettings(models.Model):
+    """Global operational SLA, working hours, holiday calendar, and escalation settings."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    complaint_sla_hours = models.PositiveIntegerField(default=24)
+    working_hours = models.JSONField(default=dict, blank=True)
+    holiday_calendar = models.JSONField(default=list, blank=True)
+    escalation_chain = models.JSONField(default=list, blank=True)
+    notification_rules = models.JSONField(default=dict, blank=True)
+    updated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='updated_org_settings')
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class SOPDocument(models.Model):
+    """Versioned SOP document requiring staff acknowledgement."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(max_length=255)
+    version = models.CharField(max_length=32, default='1.0')
+    content = models.TextField()
+    owner_role = models.CharField(max_length=24, choices=StaffProfile.STAFF_ROLE_CHOICES, default='OPS_MANAGER')
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='created_sops')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class SOPAcknowledgement(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    sop = models.ForeignKey(SOPDocument, on_delete=models.CASCADE, related_name='acknowledgements')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='sop_acknowledgements')
+    acknowledged_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [('sop', 'user')]
+
+
+class Announcement(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(max_length=255)
+    body = models.TextField()
+    target_roles = models.JSONField(default=list, blank=True)
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='staff_announcements')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class OutOfOfficeDelegation(models.Model):
+    """Delegates approvals and tasks to a deputy for a bounded date range."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    delegator = models.ForeignKey(User, on_delete=models.CASCADE, related_name='outgoing_delegations')
+    deputy = models.ForeignKey(User, on_delete=models.CASCADE, related_name='incoming_delegations')
+    start_date = models.DateField()
+    end_date = models.DateField()
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class SupportViewAsSession(models.Model):
+    """Read-only, ticket-referenced, 30-minute support view-as session."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    staff_user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='support_view_as_sessions')
+    target_society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='support_view_as_sessions')
+    ticket_ref = models.CharField(max_length=64)
+    expires_at = models.DateTimeField()
+    ended_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 # ─── REPLACEMENT WORKFLOW MODELS ─────────────────────────────────────────────
 
 class ReplacementRequest(models.Model):

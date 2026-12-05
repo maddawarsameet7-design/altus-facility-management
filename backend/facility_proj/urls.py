@@ -74,6 +74,12 @@ from core.views_staff_tasks import (
     StaffTaskListCreateView, StaffTaskActionView,
     StaffTaskMetricsView, StaffRoutineListCompleteView,
 )
+from core.views_staff_admin import (
+    StaffApprovalsInboxView, StaffApprovalDecideView, StaffRiskCentreView,
+    StaffBusinessDashboardView, StaffIncidentCommandView, StaffIncidentReviewView,
+    StaffPrivacyCentreView, StaffOrgSettingsView, StaffSOPLibraryView,
+    StaffDelegationView, StaffSupportViewAsView,
+)
 
 router = DefaultRouter()
 router.register(r'clients', ClientProfileViewSet, basename='client')
@@ -203,6 +209,18 @@ urlpatterns = [
     path('api/staff/tasks/<uuid:pk>/action/', StaffTaskActionView.as_view(), name='staff_task_action'),
     path('api/staff/tasks/metrics/', StaffTaskMetricsView.as_view(), name='staff_task_metrics'),
     path('api/staff/tasks/routines/', StaffRoutineListCompleteView.as_view(), name='staff_task_routines'),
+    path('api/staff/admin/approvals/', StaffApprovalsInboxView.as_view(), name='staff_admin_approvals'),
+    path('api/staff/admin/approvals/<uuid:pk>/decide/', StaffApprovalDecideView.as_view(), name='staff_admin_approval_decide'),
+    path('api/staff/admin/risk-centre/', StaffRiskCentreView.as_view(), name='staff_admin_risk_centre'),
+    path('api/staff/admin/business/', StaffBusinessDashboardView.as_view(), name='staff_admin_business'),
+    path('api/staff/incidents/', StaffIncidentCommandView.as_view(), name='staff_incidents'),
+    path('api/staff/incidents/<uuid:pk>/review/', StaffIncidentReviewView.as_view(), name='staff_incident_review'),
+    path('api/staff/admin/privacy/', StaffPrivacyCentreView.as_view(), name='staff_admin_privacy'),
+    path('api/staff/admin/org-settings/', StaffOrgSettingsView.as_view(), name='staff_admin_org_settings'),
+    path('api/staff/admin/sops/', StaffSOPLibraryView.as_view(), name='staff_admin_sops'),
+    path('api/staff/admin/delegations/', StaffDelegationView.as_view(), name='staff_admin_delegations'),
+    path('api/staff/admin/view-as/', StaffSupportViewAsView.as_view(), name='staff_admin_view_as'),
+    path('api/staff/admin/view-as/<uuid:pk>/', StaffSupportViewAsView.as_view(), name='staff_admin_view_as_detail'),
     path('api/staff/system/health/', StaffSystemHealthView.as_view(), name='staff_system_health'),
     path('api/staff/break-glass/', BreakGlassGrantView.as_view(), name='staff_break_glass'),
     path('api/staff/break-glass/<uuid:pk>/revoke/', BreakGlassRevokeView.as_view(), name='staff_break_glass_revoke'),
