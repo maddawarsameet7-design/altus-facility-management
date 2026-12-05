@@ -1322,6 +1322,7 @@ class ApprovalRequest(models.Model):
         ('BREAK_GLASS', 'Break-Glass'),
         ('DELETION', 'Deletion'),
         ('DISCOUNT', 'Discount'),
+        ('CHANGE_REQUEST', 'Change Request'),
     ]
     STATUS_CHOICES = [
         ('PENDING', 'Pending'),
@@ -1592,6 +1593,109 @@ class BackupCheck(models.Model):
 
     class Meta:
         ordering = ['-checked_at']
+
+
+# ─── CONSOLE CHANGE REQUESTS & SIGNED CONFIG BUNDLES ─────────────────────────
+
+class ConfigBundle(models.Model):
+    """Immutable, HMAC-signed versioned app configuration bundle."""
+    ROLLOUT_CHOICES = [
+        ('CLIENT_TYPE', 'One Client Type'),
+        ('SINGLE_CLIENT', 'Single Client'),
+        ('ALL', 'All Clients'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    version = models.PositiveIntegerField(unique=True)
+    payload = models.JSONField(default=dict)
+    payload_hash = models.CharField(max_length=64)
+    signature = models.CharField(max_length=128)
+    rollout_stage = models.CharField(max_length=20, choices=ROLLOUT_CHOICES, default='ALL')
+    rollout_target = models.JSONField(default=dict, blank=True)
+    is_active = models.BooleanField(default=False, db_index=True)
+    published_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='published_config_bundles')
+    published_at = models.DateTimeField(default=timezone.now)
+    rolled_back_from = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='rollback_targets')
+
+    class Meta:
+        ordering = ['-version']
+
+
+class ChangeRequest(models.Model):
+    """Governed configuration change request with validation, preview, and maker-approver controls."""
+    STATUS_CHOICES = [
+        ('DRAFT', 'Draft'),
+        ('VALIDATING', 'Validating'),
+        ('READY', 'Ready'),
+        ('SUBMITTED', 'Submitted'),
+        ('APPROVED', 'Approved'),
+        ('REJECTED', 'Rejected'),
+        ('SCHEDULED', 'Scheduled'),
+        ('PUBLISHED', 'Published'),
+        ('ROLLED_BACK', 'Rolled Back'),
+    ]
+    RISK_CHOICES = [
+        ('LOW', 'Low'),
+        ('MEDIUM', 'Medium'),
+        ('HIGH', 'High'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(max_length=200)
+    reason = models.TextField()
+    author = models.ForeignKey(User, on_delete=models.PROTECT, related_name='authored_change_requests')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='DRAFT', db_index=True)
+    risk_tier = models.CharField(max_length=16, choices=RISK_CHOICES, default='LOW')
+    items = models.JSONField(default=list)
+    validation_results = models.JSONField(default=dict, blank=True)
+    comments = models.JSONField(default=list, blank=True)
+    approvers = models.JSONField(default=list, blank=True)
+    rejected_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='rejected_change_requests')
+    rejection_reason = models.TextField(blank=True, default='')
+    is_emergency = models.BooleanField(default=False)
+    break_glass_grant = models.ForeignKey(BreakGlassGrant, null=True, blank=True, on_delete=models.SET_NULL, related_name='emergency_change_requests')
+    scheduled_for = models.DateTimeField(null=True, blank=True)
+    rollout_stage = models.CharField(max_length=20, choices=ConfigBundle.ROLLOUT_CHOICES, default='ALL')
+    rollout_target = models.JSONField(default=dict, blank=True)
+    bundle = models.ForeignKey(ConfigBundle, null=True, blank=True, on_delete=models.SET_NULL, related_name='change_requests')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class ConfigLoadErrorEvent(models.Model):
+    """Client app telemetry for invalid/failed config bundle loads (no PII or secrets)."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    bundle_version = models.PositiveIntegerField(null=True, blank=True)
+    client_app = models.CharField(max_length=32, default='frontend-web')
+    error_code = models.CharField(max_length=64, db_index=True)
+    detail_hash = models.CharField(max_length=64, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class CodeReleaseRecord(models.Model):
+    """Governance record linking a GitHub PR, CI result, and SUPER_ADMIN approval (zero deploy tokens)."""
+    CI_CHOICES = [('PENDING', 'Pending'), ('PASSED', 'Passed'), ('FAILED', 'Failed')]
+    STATUS_CHOICES = [('OPEN', 'Open'), ('APPROVED', 'Approved'), ('MERGED', 'Merged'), ('REJECTED', 'Rejected')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    pr_number = models.PositiveIntegerField()
+    pr_url = models.URLField(max_length=300)
+    commit_sha = models.CharField(max_length=40)
+    ci_status = models.CharField(max_length=16, choices=CI_CHOICES, default='PENDING')
+    ci_url = models.URLField(max_length=300, blank=True, default='')
+    summary = models.TextField()
+    author = models.ForeignKey(User, on_delete=models.PROTECT, related_name='authored_release_records')
+    approved_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='approved_release_records')
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='OPEN', db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
 
 
 # ─── REPLACEMENT WORKFLOW MODELS ─────────────────────────────────────────────
