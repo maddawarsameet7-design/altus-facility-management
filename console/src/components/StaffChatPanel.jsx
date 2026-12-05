@@ -87,7 +87,7 @@ export default function StaffChatPanel() {
   return (
     <div>
       {error && <div role="alert" className="card" style={{ color: 'var(--status-danger)' }}>{error}</div>}
-      <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 16, minHeight: 480 }}>
+      <div className="chat-layout">
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 0 }}>
           <form onSubmit={handleCreateChannel} style={{ display: 'flex', gap: 6 }}>
             <input className="input" placeholder="New channel..." value={newChannelName} onChange={(e) => setNewChannelName(e.target.value)} />

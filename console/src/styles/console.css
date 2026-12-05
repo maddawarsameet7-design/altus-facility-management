@@ -96,6 +96,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   padding: var(--space-6);
   max-width: 1320px;
   width: 100%;
+  min-width: 0;
 }
 
 .console-header {
@@ -228,8 +229,15 @@ th {
   border: 1px solid var(--btn-secondary-border);
   border-radius: var(--radius-md);
   font-size: var(--text-table);
-  background: rgba(255, 255, 255, 0.88);
+  background: var(--bg-surface);
   color: var(--text-primary);
+}
+
+.chat-layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 16px;
+  min-height: 480px;
 }
 
 .auth-wrap {
@@ -293,5 +301,8 @@ th {
   .console-sidebar {
     border-right: none;
     border-bottom: 1px solid var(--glass-border);
+  }
+  .chat-layout {
+    grid-template-columns: 1fr;
   }
 }
