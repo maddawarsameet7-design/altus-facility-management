@@ -43,9 +43,9 @@ def _log_cr_event(request, action, target_type, target_id, details=None, reason=
         actor=actor,
         action=action,
         category='SYSTEM',
-        target_type=target_type,
-        target_id=str(target_id),
-        details=details or {},
+        object_type=target_type,
+        object_id=str(target_id),
+        changes=details or {},
         reason=reason,
         ip_address=get_client_ip(request) if request else None,
         user_agent=(request.META.get('HTTP_USER_AGENT', '')[:255] if request else ''),
@@ -310,10 +310,12 @@ class StaffChangeRequestActionView(APIView):
             super_admins = User.objects.filter(staff_profile__staff_role='SUPER_ADMIN', staff_profile__status='ACTIVE', is_active=True)
             for sa in super_admins:
                 Notification.objects.create(
-                    user=sa,
+                    society=None,
+                    recipient=sa,
+                    notification_type='CHANGE_REQUEST',
                     title='Change Request Awaiting Approval',
                     body=f'{cr.title} ({cr.risk_tier} risk) submitted by {cr.author.email}.',
-                    notification_type='SYSTEM',
+                    related_model='ChangeRequest',
                 )
             _log_cr_event(request, 'CHANGE_REQUEST_SUBMITTED', 'ChangeRequest', cr.id, details={'risk_tier': cr.risk_tier})
             return Response(_serialize_cr(cr))
@@ -590,3 +592,4 @@ class ConfigLoadErrorReportView(APIView):
                 )
                 auto_rolled_back = restored is not None
         return Response({'recorded': True, 'recent_count': recent_count, 'auto_rolled_back': auto_rolled_back}, status=status.HTTP_201_CREATED)
+

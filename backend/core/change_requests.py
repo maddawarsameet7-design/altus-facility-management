@@ -123,6 +123,9 @@ def is_denylisted_key(key):
     lowered = (key or '').strip().lower()
     if not lowered:
         return True
+    if lowered == 'flags.non_security' or lowered.startswith('flags.non_security.'):
+        sub = lowered[len('flags.non_security'):]
+        return any(kw in sub for kw in DENYLIST_KEYWORDS)
     parts = re.split(r'[._\-/]+', lowered)
     if any(p in DENYLIST_KEYWORDS for p in parts):
         return True
@@ -444,3 +447,4 @@ def verify_config_bundle(bundle_dict):
         bundle_dict.get('rollout_target') or {},
     )
     return hmac.compare_digest(expected_hash, str(payload_hash)) and hmac.compare_digest(expected_sig, str(signature))
+
