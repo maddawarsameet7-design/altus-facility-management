@@ -80,6 +80,10 @@ from core.views_staff_admin import (
     StaffPrivacyCentreView, StaffOrgSettingsView, StaffSOPLibraryView,
     StaffDelegationView, StaffSupportViewAsView,
 )
+from core.views_staff_chat import (
+    StaffChatChannelListCreateView, StaffChatMessageListCreateView,
+    StaffChatMessageDetailView, StaffChatAttachmentView, StaffDMAdminAccessView,
+)
 
 router = DefaultRouter()
 router.register(r'clients', ClientProfileViewSet, basename='client')
@@ -221,6 +225,11 @@ urlpatterns = [
     path('api/staff/admin/delegations/', StaffDelegationView.as_view(), name='staff_admin_delegations'),
     path('api/staff/admin/view-as/', StaffSupportViewAsView.as_view(), name='staff_admin_view_as'),
     path('api/staff/admin/view-as/<uuid:pk>/', StaffSupportViewAsView.as_view(), name='staff_admin_view_as_detail'),
+    path('api/staff/chat/channels/', StaffChatChannelListCreateView.as_view(), name='staff_chat_channels'),
+    path('api/staff/chat/channels/<uuid:channel_id>/messages/', StaffChatMessageListCreateView.as_view(), name='staff_chat_messages'),
+    path('api/staff/chat/messages/<uuid:pk>/', StaffChatMessageDetailView.as_view(), name='staff_chat_message_detail'),
+    path('api/staff/chat/attachments/<uuid:message_id>/', StaffChatAttachmentView.as_view(), name='staff_chat_attachment'),
+    path('api/staff/chat/dm-access/', StaffDMAdminAccessView.as_view(), name='staff_chat_dm_access'),
     path('api/staff/system/health/', StaffSystemHealthView.as_view(), name='staff_system_health'),
     path('api/staff/break-glass/', BreakGlassGrantView.as_view(), name='staff_break_glass'),
     path('api/staff/break-glass/<uuid:pk>/revoke/', BreakGlassRevokeView.as_view(), name='staff_break_glass_revoke'),

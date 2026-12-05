@@ -1458,6 +1458,115 @@ class SupportViewAsSession(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
+# ─── PART C: INTERNAL STAFF CHAT MODELS ──────────────────────────────────────
+
+class ChatChannel(models.Model):
+    TYPE_CHOICES = [
+        ('DM', 'Direct Message'),
+        ('GROUP', 'Group'),
+        ('CLIENT', 'Client'),
+        ('INCIDENT', 'Incident'),
+        ('DEPARTMENT', 'Department'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    channel_type = models.CharField(max_length=16, choices=TYPE_CHOICES, default='GROUP')
+    name = models.CharField(max_length=160)
+    department = models.CharField(max_length=100, blank=True, default='')
+    society = models.ForeignKey(Society, null=True, blank=True, on_delete=models.SET_NULL, related_name='staff_chat_channels')
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='created_staff_channels')
+    is_restricted = models.BooleanField(default=False)
+    legal_hold = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name']
+
+
+class ChannelMember(models.Model):
+    ROLE_CHOICES = [('MEMBER', 'Member'), ('ADMIN', 'Channel Admin')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    channel = models.ForeignKey(ChatChannel, on_delete=models.CASCADE, related_name='members')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='staff_channel_memberships')
+    role = models.CharField(max_length=16, choices=ROLE_CHOICES, default='MEMBER')
+    muted = models.BooleanField(default=False)
+    last_read_at = models.DateTimeField(null=True, blank=True)
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [('channel', 'user')]
+
+
+class StaffChatMessage(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    channel = models.ForeignKey(ChatChannel, on_delete=models.CASCADE, related_name='messages')
+    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name='sent_staff_messages')
+    body = models.TextField(blank=True, default='')
+    reply_to = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='replies')
+    client_uuid = models.UUIDField(null=True, blank=True)
+    is_pinned = models.BooleanField(default=False)
+    edit_history = models.JSONField(default=list, blank=True)
+    redacted_patterns = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    edited_at = models.DateTimeField(null=True, blank=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['sender', 'client_uuid'],
+                condition=models.Q(client_uuid__isnull=False),
+                name='unique_staff_msg_sender_client_uuid',
+            )
+        ]
+
+
+class MessageAttachment(models.Model):
+    SCAN_CHOICES = [('PENDING', 'Pending Scan'), ('CLEAN', 'Clean'), ('BLOCKED', 'Blocked')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    message = models.ForeignKey(StaffChatMessage, on_delete=models.CASCADE, related_name='attachments')
+    file = models.FileField(upload_to='staff_chat_attachments/', storage=get_private_storage_wrapper)
+    content_type = models.CharField(max_length=100)
+    size_bytes = models.PositiveIntegerField(default=0)
+    is_id_document = models.BooleanField(default=False)
+    scan_status = models.CharField(max_length=16, choices=SCAN_CHOICES, default='PENDING')
+    uploaded_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='uploaded_chat_attachments')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class MessageReceipt(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    message = models.ForeignKey(StaffChatMessage, on_delete=models.CASCADE, related_name='receipts')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='staff_message_receipts')
+    delivered_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = [('message', 'user')]
+
+
+class DeletedChatAudit(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    original_message_id = models.UUIDField()
+    channel = models.ForeignKey(ChatChannel, on_delete=models.CASCADE, related_name='deleted_audits')
+    sender = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name='deleted_chat_messages')
+    deleted_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name='executed_chat_deletions')
+    body_snapshot = models.TextField()
+    deleted_at = models.DateTimeField(auto_now_add=True)
+
+
+class DMReadAccessGrant(models.Model):
+    """Requires reason + 2 distinct SUPER_ADMIN approvals to read a DM channel (time-limited, audited)."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    channel = models.ForeignKey(ChatChannel, on_delete=models.CASCADE, related_name='dm_access_grants')
+    requested_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='requested_dm_grants')
+    reason = models.TextField()
+    approved_by_1 = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='dm_grants_approved_1')
+    approved_by_2 = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='dm_grants_approved_2')
+    expires_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 # ─── REPLACEMENT WORKFLOW MODELS ─────────────────────────────────────────────
 
 class ReplacementRequest(models.Model):
