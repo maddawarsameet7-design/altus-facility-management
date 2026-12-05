@@ -1205,6 +1205,114 @@ class PayrollRun(models.Model):
         return f"Payroll {self.period_start}..{self.period_end} [{self.status}]"
 
 
+# ─── PART A: STAFF TASK ENGINE MODELS ────────────────────────────────────────
+
+class TaskRule(models.Model):
+    """Configurable rule driving automated StaffTask generation and escalation."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    trigger = models.CharField(max_length=64, unique=True)
+    title_template = models.CharField(max_length=255)
+    conditions = models.JSONField(default=dict, blank=True)
+    owner_role = models.CharField(max_length=24, choices=StaffProfile.STAFF_ROLE_CHOICES)
+    priority = models.CharField(max_length=16, default='HIGH')
+    sla_minutes = models.PositiveIntegerField(default=60)
+    escalation_chain = models.JSONField(default=list, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['trigger']
+
+
+class StaffTask(models.Model):
+    """Operational, compliance, or manual task assigned to a staff role pool or user."""
+    PRIORITY_CHOICES = [
+        ('CRITICAL', 'Critical'),
+        ('HIGH', 'High'),
+        ('MEDIUM', 'Medium'),
+        ('LOW', 'Low'),
+    ]
+    STATUS_CHOICES = [
+        ('OPEN', 'Open'),
+        ('IN_PROGRESS', 'In Progress'),
+        ('BLOCKED', 'Blocked'),
+        ('DONE', 'Done'),
+        ('DISMISSED', 'Dismissed'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    task_type = models.CharField(max_length=64, db_index=True)
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True, default='')
+    priority = models.CharField(max_length=16, choices=PRIORITY_CHOICES, default='MEDIUM')
+    source_model = models.CharField(max_length=64, blank=True, default='')
+    source_id = models.CharField(max_length=64, blank=True, default='')
+    dedupe_key = models.CharField(max_length=160, blank=True, null=True)
+    due_at = models.DateTimeField(null=True, blank=True)
+    sla_minutes = models.PositiveIntegerField(default=60)
+    owner_role = models.CharField(max_length=24, choices=StaffProfile.STAFF_ROLE_CHOICES, db_index=True)
+    assigned_to = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='assigned_staff_tasks'
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='OPEN', db_index=True)
+    dismiss_reason = models.TextField(blank=True, default='')
+    snoozed_until = models.DateTimeField(null=True, blank=True)
+    escalation_level = models.PositiveIntegerField(default=0)
+    created_by_system = models.BooleanField(default=False)
+    created_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='created_staff_tasks'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['due_at', '-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['dedupe_key'],
+                condition=models.Q(
+                    status__in=['OPEN', 'IN_PROGRESS', 'BLOCKED'],
+                    dedupe_key__isnull=False,
+                ),
+                name='unique_open_staff_task_dedupe_key',
+            )
+        ]
+
+    def __str__(self):
+        return f"[{self.priority}] {self.title} ({self.status})"
+
+
+class RoutineTemplate(models.Model):
+    """Recurring daily/weekly/monthly checklist template per staff role."""
+    SCHEDULE_CHOICES = [
+        ('DAILY', 'Daily'),
+        ('WEEKLY', 'Weekly'),
+        ('MONTHLY', 'Monthly'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=255)
+    schedule = models.CharField(max_length=16, choices=SCHEDULE_CHOICES, default='DAILY')
+    checklist_items = models.JSONField(default=list, blank=True)
+    owner_role = models.CharField(max_length=24, choices=StaffProfile.STAFF_ROLE_CHOICES)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class RoutineRun(models.Model):
+    """Completion record for a RoutineTemplate."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    template = models.ForeignKey(RoutineTemplate, on_delete=models.CASCADE, related_name='runs')
+    run_date = models.DateField()
+    completed_items = models.JSONField(default=list, blank=True)
+    completed_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='completed_routine_runs'
+    )
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = [('template', 'run_date')]
+
+
 # ─── REPLACEMENT WORKFLOW MODELS ─────────────────────────────────────────────
 
 class ReplacementRequest(models.Model):
