@@ -15,8 +15,8 @@ from rest_framework.views import APIView
 
 from .capabilities import ROLE_CAPABILITIES, get_effective_staff_role, has_capability, require_maker_approver
 from .models import (
-    Alert, AttendanceEvent, AuditLog, BreakGlassGrant, Complaint, DailyRoster, Invoice,
-    Notification, PayrollRun, ReplacementRequest, Society, StaffProfile, StaffSession, WorkerProfile
+    Alert, AttendanceEvent, AuditLog, BackupCheck, BreakGlassGrant, Complaint, DailyRoster, Invoice,
+    JobRun, Notification, PayrollRun, ReplacementRequest, Society, StaffProfile, StaffSession, WorkerProfile
 )
 from .permissions import (
     IsStaffConsoleEnabled, IsStaffIPAllowed, IsStaffInvoicesEnabled,
@@ -1266,6 +1266,18 @@ class StaffSystemHealthView(APIView):
             created_at__gte=last_24h,
         ).count()
         active_break_glass = BreakGlassGrant.objects.filter(revoked_at__isnull=True, expires_at__gt=now).count()
+        recent_jobs = [
+            {
+                'id': str(j.id),
+                'command': j.command,
+                'status': j.status,
+                'duration_ms': j.duration_ms,
+                'started_at': j.started_at,
+                'error_summary': j.error_summary,
+            }
+            for j in JobRun.objects.all()[:15]
+        ]
+        last_backup = BackupCheck.objects.select_related('checked_by').first()
 
         return Response({
             'staff_console_enabled': getattr(settings, 'STAFF_CONSOLE_ENABLED', False),
@@ -1277,7 +1289,48 @@ class StaffSystemHealthView(APIView):
             'active_break_glass_grants': active_break_glass,
             'idle_timeout_minutes': getattr(settings, 'STAFF_IDLE_TIMEOUT_MINUTES', 30),
             'absolute_timeout_hours': getattr(settings, 'STAFF_ABSOLUTE_TIMEOUT_HOURS', 8),
+            'recent_job_runs': recent_jobs,
+            'last_backup_check': {
+                'checked_at': last_backup.checked_at,
+                'restore_tested': last_backup.restore_tested,
+                'note': last_backup.note,
+                'checked_by': last_backup.checked_by.username if last_backup.checked_by else None,
+            } if last_backup else None,
         })
+
+
+class StaffBackupCheckView(APIView):
+    """Records and lists database backup & restore verification checks (TECH_ADMIN / SUPER_ADMIN)."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, IsStaffIPAllowed]
+
+    def get(self, request):
+        if not has_capability(request.user, 'system.view'):
+            return Response({'detail': 'Insufficient capability.'}, status=status.HTTP_403_FORBIDDEN)
+        rows = [
+            {
+                'id': str(b.id),
+                'checked_at': b.checked_at,
+                'restore_tested': b.restore_tested,
+                'note': b.note,
+                'checked_by': b.checked_by.username if b.checked_by else None,
+            }
+            for b in BackupCheck.objects.select_related('checked_by').all()[:25]
+        ]
+        return Response({'results': rows})
+
+    def post(self, request):
+        if not has_capability(request.user, 'system.edit'):
+            return Response({'detail': 'Insufficient capability.'}, status=status.HTTP_403_FORBIDDEN)
+        b = BackupCheck.objects.create(
+            restore_tested=bool(request.data.get('restore_tested', False)),
+            note=(request.data.get('note') or '').strip(),
+            checked_by=request.user,
+        )
+        _log_staff_event(
+            request, request.user, 'STAFF_BACKUP_CHECK_RECORDED',
+            category='SYSTEM', object_type='BackupCheck', object_id=b.id,
+        )
+        return Response({'id': str(b.id), 'checked_at': b.checked_at, 'restore_tested': b.restore_tested}, status=status.HTTP_201_CREATED)
 
 
 class StaffExecutiveOverviewView(APIView):

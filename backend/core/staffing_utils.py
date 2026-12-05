@@ -55,8 +55,8 @@ def parse_days_of_week(days_str: Any) -> List[int]:
                 continue
         return res
     res = []
-    for part in str(days_str).split(','):
-        part = part.strip()
+    for part in str(days_str).strip('[]').split(','):
+        part = part.strip(" []'\"")
         if part.isdigit():
             val = int(part)
             if 0 <= val <= 6 and val not in res:

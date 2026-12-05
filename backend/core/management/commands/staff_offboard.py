@@ -16,6 +16,11 @@ class Command(BaseCommand):
         parser.add_argument('--email', type=str, help='Email of staff member to offboard')
 
     def handle(self, *args, **options):
+        from core.job_tracking import track_job_run
+        with track_job_run('staff_offboard'):
+            return self._run(*args, **options)
+
+    def _run(self, *args, **options):
         username = options.get('username')
         email = options.get('email')
         if not username and not email:

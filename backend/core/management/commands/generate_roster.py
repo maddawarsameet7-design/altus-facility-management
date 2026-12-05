@@ -16,6 +16,11 @@ class Command(BaseCommand):
         parser.add_argument('--date', type=str, default=None, help="Start date (YYYY-MM-DD), defaults to today.")
 
     def handle(self, *args, **options):
+        from core.job_tracking import track_job_run
+        with track_job_run('generate_roster'):
+            return self._run(*args, **options)
+
+    def _run(self, *args, **options):
         days = options['days']
         start_date_str = options.get('date')
         if start_date_str:

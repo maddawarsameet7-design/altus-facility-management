@@ -264,3 +264,4 @@ class Migration(migrations.Migration):
         migrations.RunPython(seed_super_admin_profiles_for_directors, reverse_seed_super_admin_profiles),
         migrations.RunPython(create_auditlog_trigger, drop_auditlog_trigger),
     ]
+

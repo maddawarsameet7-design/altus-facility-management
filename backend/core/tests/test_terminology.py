@@ -25,3 +25,4 @@ class TerminologyCompletenessTests(SimpleTestCase):
         self.assertEqual(get_terms('HOSPITAL', 'en')['requester'], 'Ward in-charge')
         self.assertEqual(get_terms('OFFICE', 'en')['unit'], 'Floor')
         self.assertEqual(get_terms('UNKNOWN', 'en')['client'], 'Society')
+

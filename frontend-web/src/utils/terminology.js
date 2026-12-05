@@ -117,3 +117,4 @@ export function getTerms(clientType = 'SOCIETY', lang = 'en') {
   const lng = String(lang || 'en').toLowerCase();
   return typeMap[lng] || typeMap.en;
 }
+

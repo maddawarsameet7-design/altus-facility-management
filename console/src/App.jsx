@@ -4,12 +4,15 @@ import {
   AlertTriangle,
   Building2,
   CheckCircle2,
+  CheckSquare,
   Eye,
   FileText,
   Lock,
   LogOut,
+  MessageSquare,
   Receipt,
   Shield,
+  Sliders,
   TrendingUp,
   UserCircle,
   Users,
@@ -17,14 +20,20 @@ import {
 } from 'lucide-react';
 import api from './api/client';
 import LoginPage from './pages/LoginPage';
+import TaskInboxPanel from './components/TaskInboxPanel';
+import AdminSuitePanel from './components/AdminSuitePanel';
+import StaffChatPanel from './components/StaffChatPanel';
 
 const NAV_ITEMS = [
   { id: 'exec', label: 'Executive Overview', icon: TrendingUp, cap: 'contracts.view' },
+  { id: 'tasks', label: 'My Work & Tasks', icon: CheckSquare, cap: 'tasks.view' },
+  { id: 'chat', label: 'Staff Chat', icon: MessageSquare, cap: 'chat.use' },
   { id: 'ops', label: 'Ops Control Room', icon: Activity, cap: 'roster.view' },
   { id: 'workers', label: 'Workers Pipeline', icon: Users, cap: 'workers.view_masked' },
   { id: 'clients', label: 'Clients & Contracts', icon: Building2, cap: 'contracts.view' },
   { id: 'invoices', label: 'Invoices & Approvals', icon: Receipt, cap: 'invoices.view' },
   { id: 'payroll', label: 'Payroll Runs', icon: Wallet, cap: 'payroll.view' },
+  { id: 'admin_suite', label: 'Governance & Risk', icon: Sliders, cap: 'staff.manage' },
   { id: 'audit', label: 'Audit Log', icon: FileText, cap: 'audit.view_all' },
   { id: 'staff', label: 'Staff & Break-Glass', icon: Shield, cap: 'staff.manage' },
   { id: 'health', label: 'System Health', icon: Lock, cap: 'system.view' },
@@ -48,6 +57,7 @@ export default function App() {
     }
   });
   const [tab, setTab] = useState('ops');
+  const [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'light');
   const [error, setError] = useState('');
   const [opsData, setOpsData] = useState(null);
   const [workers, setWorkers] = useState([]);
@@ -578,7 +588,19 @@ export default function App() {
           })}
         </nav>
 
-        <div style={{ marginTop: 'auto' }}>
+        <div style={{ marginTop: 'auto', display: 'grid', gap: 8 }}>
+          <button
+            type="button"
+            className="btn"
+            style={{ width: '100%' }}
+            onClick={() => {
+              const next = theme === 'dark' ? 'light' : 'dark';
+              setTheme(next);
+              document.documentElement.setAttribute('data-theme', next);
+            }}
+          >
+            {theme === 'dark' ? 'Light Theme' : 'Dark Theme'}
+          </button>
           <button type="button" className="btn" style={{ width: '100%' }} onClick={handleLogout}>
             <LogOut size={15} />
             <span>Sign out & Revoke</span>
@@ -602,6 +624,10 @@ export default function App() {
             {error}
           </div>
         )}
+
+        {tab === 'tasks' && <TaskInboxPanel user={user} />}
+        {tab === 'chat' && <StaffChatPanel />}
+        {tab === 'admin_suite' && <AdminSuitePanel />}
 
         {tab === 'exec' && execData && (
           <>

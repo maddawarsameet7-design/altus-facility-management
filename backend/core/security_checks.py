@@ -143,3 +143,20 @@ def validate_production_settings():
                 "(>= 32 chars) and distinct from SECRET_KEY and JWT signing key when STAFF_CONSOLE_ENABLED=True."
             )
 
+    if getattr(settings, 'STAFF_CHAT_ENABLED', False):
+        chat_redis = getattr(settings, 'REDIS_URL', None) or os.environ.get('REDIS_URL', None)
+        if not chat_redis:
+            raise ImproperlyConfigured(
+                "SECURITY CRITICAL: Production startup aborted! REDIS_URL must be configured "
+                "when STAFF_CHAT_ENABLED=True and DEBUG=False."
+            )
+
+    if getattr(settings, 'STAFF_CHAT_ATTACHMENTS_ENABLED', False):
+        scanner_url = (getattr(settings, 'STAFF_CHAT_SCANNER_URL', '') or '').strip()
+        clamav = bool(getattr(settings, 'STAFF_CHAT_CLAMAV_ENABLED', False))
+        if not scanner_url and not clamav:
+            raise ImproperlyConfigured(
+                "SECURITY CRITICAL: Production startup aborted! STAFF_CHAT_ATTACHMENTS_ENABLED=True "
+                "requires STAFF_CHAT_SCANNER_URL or STAFF_CHAT_CLAMAV_ENABLED=True."
+            )
+

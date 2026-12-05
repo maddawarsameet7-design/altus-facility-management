@@ -122,3 +122,4 @@ def get_terms(client_type='SOCIETY', lang='en'):
     if lng not in TERMINOLOGY[ct]:
         lng = 'en'
     return dict(TERMINOLOGY[ct][lng])
+

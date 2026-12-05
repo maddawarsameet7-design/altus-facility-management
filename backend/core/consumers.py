@@ -225,3 +225,126 @@ class LocationConsumer(AsyncWebsocketConsumer):
             'lat': event['lat'],
             'lng': event['lng']
         }))
+
+
+def _extract_ws_token(scope):
+    query_string = scope.get('query_string', b'').decode('utf-8')
+    params = parse_qs(query_string)
+    token_list = params.get('token')
+    if token_list:
+        return token_list[0]
+    headers = dict(scope.get('headers', []))
+    auth_header = headers.get(b'authorization', b'').decode('utf-8')
+    if auth_header.startswith('Bearer '):
+        return auth_header.split(' ', 1)[1].strip()
+    return None
+
+
+def validate_staff_ws_session_sync(scope, channel_id):
+    """
+    Validates STAFF_CHAT_ENABLED, MFA-verified JWT, active StaffProfile,
+    non-revoked/non-expired StaffSession (idle + absolute), and ChannelMember.
+    """
+    from datetime import timedelta
+    from django.conf import settings
+    from django.utils import timezone
+    from .capabilities import has_capability
+    from .models import ChannelMember, StaffSession, User
+
+    if not getattr(settings, 'STAFF_CONSOLE_ENABLED', False) or not getattr(settings, 'STAFF_CHAT_ENABLED', False):
+        return None
+    raw_token = _extract_ws_token(scope)
+    if not raw_token:
+        return None
+    try:
+        access_token = AccessToken(raw_token)
+        if not access_token.get('mfa_verified'):
+            return None
+        jti = access_token.get('staff_session_jti')
+        user_id = access_token.get('user_id')
+        if not jti or not user_id:
+            return None
+        user = User.objects.select_related('staff_profile').filter(id=user_id, is_active=True).first()
+        profile = getattr(user, 'staff_profile', None) if user else None
+        if not user or not profile or profile.status != 'ACTIVE' or not profile.mfa_enrolled:
+            return None
+        if not has_capability(user, 'chat.use'):
+            return None
+        now = timezone.now()
+        session = StaffSession.objects.filter(user=user, jti=jti, revoked_at__isnull=True, expires_at__gt=now).first()
+        if not session:
+            return None
+        idle_mins = getattr(settings, 'STAFF_IDLE_TIMEOUT_MINUTES', 30)
+        if session.last_activity_at < now - timedelta(minutes=idle_mins):
+            return None
+        if not ChannelMember.objects.filter(channel_id=channel_id, user=user).exists():
+            return None
+        session.last_activity_at = now
+        session.save(update_fields=['last_activity_at'])
+        return user
+    except Exception:
+        return None
+
+
+validate_staff_ws_session = database_sync_to_async(validate_staff_ws_session_sync)
+
+
+class StaffChatConsumer(AsyncWebsocketConsumer):
+    async def connect(self):
+        self.channel_id = self.scope['url_route']['kwargs']['channel_id']
+        user = await validate_staff_ws_session(self.scope, self.channel_id)
+        if not user:
+            await self.close(code=4401)
+            return
+        self.user = user
+        self.room_group_name = f"staff_chat_{self.channel_id}"
+        await self.channel_layer.group_add(self.room_group_name, self.channel_name)
+        await self.accept()
+
+    async def disconnect(self, close_code):
+        if hasattr(self, 'room_group_name'):
+            await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
+
+    async def receive(self, text_data):
+        user = await validate_staff_ws_session(self.scope, self.channel_id)
+        if not user:
+            await self.close(code=4401)
+            return
+        data = json.loads(text_data or '{}')
+        event_type = data.get('type', 'message')
+        if event_type == 'typing':
+            await self.channel_layer.group_send(
+                self.room_group_name,
+                {'type': 'staff_chat_event', 'payload': {'type': 'typing', 'user': user.username}},
+            )
+            return
+        body = (data.get('body') or '').strip()
+        if not body:
+            return
+        msg_payload = await self._save_ws_message(user, body, data.get('client_uuid'))
+        if msg_payload:
+            await self.channel_layer.group_send(
+                self.room_group_name,
+                {'type': 'staff_chat_event', 'payload': {'type': 'message', 'message': msg_payload}},
+            )
+
+    @database_sync_to_async
+    def _save_ws_message(self, user, body, client_uuid=None):
+        from .chat_privacy import scan_and_redact_message
+        from .models import StaffChatMessage
+        redacted, patterns = scan_and_redact_message(body)
+        if client_uuid:
+            existing = StaffChatMessage.objects.filter(sender=user, client_uuid=client_uuid).first()
+            if existing:
+                return {'id': str(existing.id), 'sender': user.username, 'body': existing.body}
+        msg = StaffChatMessage.objects.create(
+            channel_id=self.channel_id,
+            sender=user,
+            body=redacted,
+            client_uuid=client_uuid,
+            redacted_patterns=patterns,
+        )
+        return {'id': str(msg.id), 'sender': user.username, 'body': msg.body, 'redacted_patterns': patterns}
+
+    async def staff_chat_event(self, event):
+        await self.send(text_data=json.dumps(event['payload']))

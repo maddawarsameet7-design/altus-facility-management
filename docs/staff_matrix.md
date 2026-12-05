@@ -18,3 +18,4 @@ Client roles (`CHAIRMAN`, `MEMBER`, `CLIENT_ADMIN`, `SITE_MANAGER`, `DEPARTMENT_
 | **Staff Accounts & Roles** | Full | Create & Disable (cannot grant `> TECH_ADMIN`) | None | None | None | None | View |
 | **Audit Log** | View + Export (logged) | System Events Only | None | None | None | None | Full View + Export (logged) |
 | **Break-Glass Grant** | Grant (max 4h, notified) | None | None | None | None | None | None |
+

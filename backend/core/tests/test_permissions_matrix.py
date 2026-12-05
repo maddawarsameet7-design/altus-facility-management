@@ -55,3 +55,4 @@ class RolePermissionMatrixTests(APITestCase):
         self.client.force_authenticate(self.client_admin)
         res = self.client.get(f'/api/societies/{self.soc_b.id}/')
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+

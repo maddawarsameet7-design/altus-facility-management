@@ -591,16 +591,22 @@ class TestHousekeepingTaskManagement:
         assert audit is not None
         assert audit.actor == supervisor_a
 
+    @pytest.mark.parametrize('ist_hm,day_offset', [((0, 30), 1), ((12, 0), 0), ((23, 30), 0)])
     def test_overnight_shift_tasks_marked_missed(
-        self, society_a, post_a, shift_night, area_lobby, kolkata_tz
+        self, society_a, post_a, shift_night, area_lobby, kolkata_tz, ist_hm, day_offset
     ):
         """
         Overnight shifts crossing midnight are accurately marked MISSED past shift_end_at + grace.
+        Deterministic across 00:30 IST (next day), 12:00 IST, and 23:30 IST.
         """
-        yesterday = timezone.localdate() - timedelta(days=1)
+        from unittest.mock import patch
+        shift_end_date = date(2026, 12, 5)
+        yesterday = shift_end_date - timedelta(days=1)
         s_start = timezone.make_aware(datetime.combine(yesterday, time(22, 0)), kolkata_tz).astimezone(dt_tz.utc)
-        # Shift ends this morning at 06:00
-        s_end = timezone.make_aware(datetime.combine(timezone.localdate(), time(6, 0)), kolkata_tz).astimezone(dt_tz.utc)
+        s_end = timezone.make_aware(datetime.combine(shift_end_date, time(6, 0)), kolkata_tz).astimezone(dt_tz.utc)
+
+        frozen_ist = datetime.combine(shift_end_date + timedelta(days=day_offset), time(ist_hm[0], ist_hm[1]), tzinfo=kolkata_tz)
+        frozen_utc = frozen_ist.astimezone(dt_tz.utc)
 
         task = TaskInstance.objects.create(
             society=society_a, post=post_a, shift=shift_night, area=area_lobby,
@@ -609,8 +615,9 @@ class TestHousekeepingTaskManagement:
             status='PENDING'
         )
 
-        # Run command
-        call_command('mark_missed_tasks')
+        # Run command under frozen clock
+        with patch('django.utils.timezone.now', return_value=frozen_utc):
+            call_command('mark_missed_tasks')
         task.refresh_from_db()
         assert task.status == 'MISSED'
         assert "Shift ended without completion" in task.notes

@@ -8,6 +8,11 @@ class Command(BaseCommand):
     help = "Marks expired BreakGlassGrant records as revoked and logs expiration."
 
     def handle(self, *args, **options):
+        from core.job_tracking import track_job_run
+        with track_job_run('expire_break_glass'):
+            return self._run(*args, **options)
+
+    def _run(self, *args, **options):
         now = timezone.now()
         expired = BreakGlassGrant.objects.filter(revoked_at__isnull=True, expires_at__lte=now)
         count = 0
@@ -23,3 +28,4 @@ class Command(BaseCommand):
             )
             count += 1
         self.stdout.write(self.style.SUCCESS(f"Expired {count} break-glass grant(s)."))
+

@@ -85,3 +85,4 @@ class Migration(migrations.Migration):
         ),
         migrations.RunPython(verify_chairman_and_member_parity, migrations.RunPython.noop),
     ]
+

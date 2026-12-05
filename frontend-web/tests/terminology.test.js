@@ -26,3 +26,4 @@ describe('Terminology Map Completeness', () => {
     assert.equal(getTerms('INVALID', 'en').client, 'Society');
   });
 });
+

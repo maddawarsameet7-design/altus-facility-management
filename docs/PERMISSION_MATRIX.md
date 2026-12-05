@@ -14,3 +14,4 @@ All client-scoped endpoints inherit `SocietyScopedMixin`, which returns **404 No
 | `BILLING_CONTACT` | Finance / Accounts | Own client | Attendance annexure counts only | PO / CostCentre billing metadata | **NEVER** (403 on worker/selfie/photo endpoints) | Full read (invoices, annexures, PO, cost centres, GST) |
 | `AUDITOR` | Compliance Auditor | Own client | Read-only across client ops & logs | **DENIED (403)** on all unsafe methods | Masked / audit summary | Read-only |
 | `WORKER` | Field Staff | Self | Own schedule & tasks | Clock-in/out, task completion & photos | Own profile only | Own payslip only |
+

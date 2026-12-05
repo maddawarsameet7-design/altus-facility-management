@@ -17,6 +17,11 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
+        from core.job_tracking import track_job_run
+        with track_job_run('bootstrap_staff'):
+            return self._run(*args, **options)
+
+    def _run(self, *args, **options):
         email = (os.environ.get('STAFF_BOOTSTRAP_EMAIL') or '').strip()
         password = os.environ.get('STAFF_BOOTSTRAP_PASSWORD') or ''
 

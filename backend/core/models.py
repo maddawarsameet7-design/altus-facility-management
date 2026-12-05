@@ -1205,6 +1205,395 @@ class PayrollRun(models.Model):
         return f"Payroll {self.period_start}..{self.period_end} [{self.status}]"
 
 
+# ─── PART A: STAFF TASK ENGINE MODELS ────────────────────────────────────────
+
+class TaskRule(models.Model):
+    """Configurable rule driving automated StaffTask generation and escalation."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    trigger = models.CharField(max_length=64, unique=True)
+    title_template = models.CharField(max_length=255)
+    conditions = models.JSONField(default=dict, blank=True)
+    owner_role = models.CharField(max_length=24, choices=StaffProfile.STAFF_ROLE_CHOICES)
+    priority = models.CharField(max_length=16, default='HIGH')
+    sla_minutes = models.PositiveIntegerField(default=60)
+    escalation_chain = models.JSONField(default=list, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['trigger']
+
+
+class StaffTask(models.Model):
+    """Operational, compliance, or manual task assigned to a staff role pool or user."""
+    PRIORITY_CHOICES = [
+        ('CRITICAL', 'Critical'),
+        ('HIGH', 'High'),
+        ('MEDIUM', 'Medium'),
+        ('LOW', 'Low'),
+    ]
+    STATUS_CHOICES = [
+        ('OPEN', 'Open'),
+        ('IN_PROGRESS', 'In Progress'),
+        ('BLOCKED', 'Blocked'),
+        ('DONE', 'Done'),
+        ('DISMISSED', 'Dismissed'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    task_type = models.CharField(max_length=64, db_index=True)
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True, default='')
+    priority = models.CharField(max_length=16, choices=PRIORITY_CHOICES, default='MEDIUM')
+    source_model = models.CharField(max_length=64, blank=True, default='')
+    source_id = models.CharField(max_length=64, blank=True, default='')
+    dedupe_key = models.CharField(max_length=160, blank=True, null=True)
+    due_at = models.DateTimeField(null=True, blank=True)
+    sla_minutes = models.PositiveIntegerField(default=60)
+    owner_role = models.CharField(max_length=24, choices=StaffProfile.STAFF_ROLE_CHOICES, db_index=True)
+    assigned_to = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='assigned_staff_tasks'
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='OPEN', db_index=True)
+    dismiss_reason = models.TextField(blank=True, default='')
+    snoozed_until = models.DateTimeField(null=True, blank=True)
+    escalation_level = models.PositiveIntegerField(default=0)
+    created_by_system = models.BooleanField(default=False)
+    created_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='created_staff_tasks'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['due_at', '-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['dedupe_key'],
+                condition=models.Q(
+                    status__in=['OPEN', 'IN_PROGRESS', 'BLOCKED'],
+                    dedupe_key__isnull=False,
+                ),
+                name='unique_open_staff_task_dedupe_key',
+            )
+        ]
+
+    def __str__(self):
+        return f"[{self.priority}] {self.title} ({self.status})"
+
+
+class RoutineTemplate(models.Model):
+    """Recurring daily/weekly/monthly checklist template per staff role."""
+    SCHEDULE_CHOICES = [
+        ('DAILY', 'Daily'),
+        ('WEEKLY', 'Weekly'),
+        ('MONTHLY', 'Monthly'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=255)
+    schedule = models.CharField(max_length=16, choices=SCHEDULE_CHOICES, default='DAILY')
+    checklist_items = models.JSONField(default=list, blank=True)
+    owner_role = models.CharField(max_length=24, choices=StaffProfile.STAFF_ROLE_CHOICES)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class RoutineRun(models.Model):
+    """Completion record for a RoutineTemplate."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    template = models.ForeignKey(RoutineTemplate, on_delete=models.CASCADE, related_name='runs')
+    run_date = models.DateField()
+    completed_items = models.JSONField(default=list, blank=True)
+    completed_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='completed_routine_runs'
+    )
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = [('template', 'run_date')]
+
+
+# ─── PART B: SUPER ADMIN ADDITIONS MODELS ────────────────────────────────────
+
+class ApprovalRequest(models.Model):
+    """Unified maker-approver request for role changes, break-glass, deletions, and discounts."""
+    TYPE_CHOICES = [
+        ('ROLE_CHANGE', 'Role Change'),
+        ('BREAK_GLASS', 'Break-Glass'),
+        ('DELETION', 'Deletion'),
+        ('DISCOUNT', 'Discount'),
+    ]
+    STATUS_CHOICES = [
+        ('PENDING', 'Pending'),
+        ('APPROVED', 'Approved'),
+        ('REJECTED', 'Rejected'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    approval_type = models.CharField(max_length=24, choices=TYPE_CHOICES)
+    target_model = models.CharField(max_length=64, blank=True, default='')
+    target_id = models.CharField(max_length=64, blank=True, default='')
+    payload = models.JSONField(default=dict, blank=True)
+    reason = models.TextField()
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='PENDING')
+    requested_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='requested_approvals')
+    reviewed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='reviewed_approvals')
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class Incident(models.Model):
+    """Incident command record with timeline, auto-channel link, and post-incident review."""
+    SEVERITY_CHOICES = [('SEV1', 'Sev 1 - Critical'), ('SEV2', 'Sev 2 - High'), ('SEV3', 'Sev 3 - Medium')]
+    STATUS_CHOICES = [('OPEN', 'Open'), ('MITIGATED', 'Mitigated'), ('RESOLVED', 'Resolved')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(max_length=255)
+    severity = models.CharField(max_length=8, choices=SEVERITY_CHOICES, default='SEV2')
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='OPEN')
+    timeline = models.JSONField(default=list, blank=True)
+    post_incident_review = models.JSONField(default=dict, blank=True)
+    chat_channel_id = models.UUIDField(null=True, blank=True)
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='created_incidents')
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class PrivacyDataRequest(models.Model):
+    """DSAR / privacy data request with statutory deadline."""
+    TYPE_CHOICES = [('ACCESS', 'Data Access'), ('ERASURE', 'Erasure'), ('RECTIFICATION', 'Rectification')]
+    STATUS_CHOICES = [('OPEN', 'Open'), ('IN_PROGRESS', 'In Progress'), ('COMPLETED', 'Completed')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    requester_ref = models.CharField(max_length=120)
+    request_type = models.CharField(max_length=20, choices=TYPE_CHOICES, default='ACCESS')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='OPEN')
+    due_date = models.DateField()
+    notes = models.TextField(blank=True, default='')
+    handled_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='handled_privacy_requests')
+    created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+
+class BreachRecord(models.Model):
+    """Basic security/privacy breach log."""
+    STATUS_CHOICES = [('OPEN', 'Open'), ('CONTAINED', 'Contained'), ('CLOSED', 'Closed')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(max_length=255)
+    severity = models.CharField(max_length=16, default='HIGH')
+    summary = models.TextField()
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='OPEN')
+    reported_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='reported_breaches')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class OrganisationSettings(models.Model):
+    """Global operational SLA, working hours, holiday calendar, and escalation settings."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    complaint_sla_hours = models.PositiveIntegerField(default=24)
+    working_hours = models.JSONField(default=dict, blank=True)
+    holiday_calendar = models.JSONField(default=list, blank=True)
+    escalation_chain = models.JSONField(default=list, blank=True)
+    notification_rules = models.JSONField(default=dict, blank=True)
+    updated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='updated_org_settings')
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class SOPDocument(models.Model):
+    """Versioned SOP document requiring staff acknowledgement."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(max_length=255)
+    version = models.CharField(max_length=32, default='1.0')
+    content = models.TextField()
+    owner_role = models.CharField(max_length=24, choices=StaffProfile.STAFF_ROLE_CHOICES, default='OPS_MANAGER')
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='created_sops')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class SOPAcknowledgement(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    sop = models.ForeignKey(SOPDocument, on_delete=models.CASCADE, related_name='acknowledgements')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='sop_acknowledgements')
+    acknowledged_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [('sop', 'user')]
+
+
+class Announcement(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(max_length=255)
+    body = models.TextField()
+    target_roles = models.JSONField(default=list, blank=True)
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='staff_announcements')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class OutOfOfficeDelegation(models.Model):
+    """Delegates approvals and tasks to a deputy for a bounded date range."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    delegator = models.ForeignKey(User, on_delete=models.CASCADE, related_name='outgoing_delegations')
+    deputy = models.ForeignKey(User, on_delete=models.CASCADE, related_name='incoming_delegations')
+    start_date = models.DateField()
+    end_date = models.DateField()
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class SupportViewAsSession(models.Model):
+    """Read-only, ticket-referenced, 30-minute support view-as session."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    staff_user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='support_view_as_sessions')
+    target_society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='support_view_as_sessions')
+    ticket_ref = models.CharField(max_length=64)
+    expires_at = models.DateTimeField()
+    ended_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+# ─── PART C: INTERNAL STAFF CHAT MODELS ──────────────────────────────────────
+
+class ChatChannel(models.Model):
+    TYPE_CHOICES = [
+        ('DM', 'Direct Message'),
+        ('GROUP', 'Group'),
+        ('CLIENT', 'Client'),
+        ('INCIDENT', 'Incident'),
+        ('DEPARTMENT', 'Department'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    channel_type = models.CharField(max_length=16, choices=TYPE_CHOICES, default='GROUP')
+    name = models.CharField(max_length=160)
+    department = models.CharField(max_length=100, blank=True, default='')
+    society = models.ForeignKey(Society, null=True, blank=True, on_delete=models.SET_NULL, related_name='staff_chat_channels')
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='created_staff_channels')
+    is_restricted = models.BooleanField(default=False)
+    legal_hold = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name']
+
+
+class ChannelMember(models.Model):
+    ROLE_CHOICES = [('MEMBER', 'Member'), ('ADMIN', 'Channel Admin')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    channel = models.ForeignKey(ChatChannel, on_delete=models.CASCADE, related_name='members')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='staff_channel_memberships')
+    role = models.CharField(max_length=16, choices=ROLE_CHOICES, default='MEMBER')
+    muted = models.BooleanField(default=False)
+    last_read_at = models.DateTimeField(null=True, blank=True)
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [('channel', 'user')]
+
+
+class StaffChatMessage(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    channel = models.ForeignKey(ChatChannel, on_delete=models.CASCADE, related_name='messages')
+    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name='sent_staff_messages')
+    body = models.TextField(blank=True, default='')
+    reply_to = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='replies')
+    client_uuid = models.UUIDField(null=True, blank=True)
+    is_pinned = models.BooleanField(default=False)
+    edit_history = models.JSONField(default=list, blank=True)
+    redacted_patterns = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    edited_at = models.DateTimeField(null=True, blank=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['sender', 'client_uuid'],
+                condition=models.Q(client_uuid__isnull=False),
+                name='unique_staff_msg_sender_client_uuid',
+            )
+        ]
+
+
+class MessageAttachment(models.Model):
+    SCAN_CHOICES = [('PENDING', 'Pending Scan'), ('CLEAN', 'Clean'), ('BLOCKED', 'Blocked')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    message = models.ForeignKey(StaffChatMessage, on_delete=models.CASCADE, related_name='attachments')
+    file = models.FileField(upload_to='staff_chat_attachments/', storage=get_private_storage_wrapper)
+    content_type = models.CharField(max_length=100)
+    size_bytes = models.PositiveIntegerField(default=0)
+    is_id_document = models.BooleanField(default=False)
+    scan_status = models.CharField(max_length=16, choices=SCAN_CHOICES, default='PENDING')
+    uploaded_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='uploaded_chat_attachments')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class MessageReceipt(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    message = models.ForeignKey(StaffChatMessage, on_delete=models.CASCADE, related_name='receipts')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='staff_message_receipts')
+    delivered_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = [('message', 'user')]
+
+
+class DeletedChatAudit(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    original_message_id = models.UUIDField()
+    channel = models.ForeignKey(ChatChannel, on_delete=models.CASCADE, related_name='deleted_audits')
+    sender = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name='deleted_chat_messages')
+    deleted_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name='executed_chat_deletions')
+    body_snapshot = models.TextField()
+    deleted_at = models.DateTimeField(auto_now_add=True)
+
+
+class DMReadAccessGrant(models.Model):
+    """Requires reason + 2 distinct SUPER_ADMIN approvals to read a DM channel (time-limited, audited)."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    channel = models.ForeignKey(ChatChannel, on_delete=models.CASCADE, related_name='dm_access_grants')
+    requested_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='requested_dm_grants')
+    reason = models.TextField()
+    approved_by_1 = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='dm_grants_approved_1')
+    approved_by_2 = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='dm_grants_approved_2')
+    expires_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class JobRun(models.Model):
+    """Execution telemetry for scheduled and operational management commands."""
+    STATUS_CHOICES = [('RUNNING', 'Running'), ('SUCCESS', 'Success'), ('FAILED', 'Failed')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    command = models.CharField(max_length=100, db_index=True)
+    started_at = models.DateTimeField()
+    finished_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='RUNNING')
+    duration_ms = models.PositiveIntegerField(default=0)
+    error_summary = models.CharField(max_length=300, blank=True, default='')
+
+    class Meta:
+        ordering = ['-started_at']
+
+
+class BackupCheck(models.Model):
+    """Manual/verified database backup and restore check logged by TECH_ADMIN / SUPER_ADMIN."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    checked_at = models.DateTimeField(default=timezone.now)
+    restore_tested = models.BooleanField(default=False)
+    note = models.TextField(blank=True, default='')
+    checked_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='backup_checks')
+
+    class Meta:
+        ordering = ['-checked_at']
+
+
 # ─── REPLACEMENT WORKFLOW MODELS ─────────────────────────────────────────────
 
 class ReplacementRequest(models.Model):

@@ -430,3 +430,23 @@ class IsStaffInvoicesEnabled(permissions.BasePermission):
         if not getattr(settings, 'STAFF_INVOICES_ENABLED', False):
             raise Http404("Not found.")
         return True
+
+
+class IsStaffTasksEnabled(permissions.BasePermission):
+    """Returns 404 when STAFF_TASKS_ENABLED is False."""
+    def has_permission(self, request, view):
+        from django.conf import settings
+        from django.http import Http404
+        if not getattr(settings, 'STAFF_TASKS_ENABLED', False):
+            raise Http404("Not found.")
+        return True
+
+
+class IsStaffChatEnabled(permissions.BasePermission):
+    """Returns 404 when STAFF_CHAT_ENABLED is False."""
+    def has_permission(self, request, view):
+        from django.conf import settings
+        from django.http import Http404
+        if not getattr(settings, 'STAFF_CHAT_ENABLED', False):
+            raise Http404("Not found.")
+        return True

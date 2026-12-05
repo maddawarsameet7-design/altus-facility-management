@@ -17,6 +17,11 @@ class Command(BaseCommand):
         parser.add_argument('--days', type=int, default=1, help="Number of days forward to generate tasks for.")
 
     def handle(self, *args, **options):
+        from core.job_tracking import track_job_run
+        with track_job_run('generate_daily_tasks'):
+            return self._run(*args, **options)
+
+    def _run(self, *args, **options):
         date_str = options.get('date')
         if date_str:
             start_date = parse_date(date_str) or timezone.localdate()
