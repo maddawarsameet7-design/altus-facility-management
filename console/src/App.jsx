@@ -57,6 +57,7 @@ export default function App() {
     }
   });
   const [tab, setTab] = useState('ops');
+  const [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'light');
   const [error, setError] = useState('');
   const [opsData, setOpsData] = useState(null);
   const [workers, setWorkers] = useState([]);
@@ -587,7 +588,19 @@ export default function App() {
           })}
         </nav>
 
-        <div style={{ marginTop: 'auto' }}>
+        <div style={{ marginTop: 'auto', display: 'grid', gap: 8 }}>
+          <button
+            type="button"
+            className="btn"
+            style={{ width: '100%' }}
+            onClick={() => {
+              const next = theme === 'dark' ? 'light' : 'dark';
+              setTheme(next);
+              document.documentElement.setAttribute('data-theme', next);
+            }}
+          >
+            {theme === 'dark' ? 'Light Theme' : 'Dark Theme'}
+          </button>
           <button type="button" className="btn" style={{ width: '100%' }} onClick={handleLogout}>
             <LogOut size={15} />
             <span>Sign out & Revoke</span>
