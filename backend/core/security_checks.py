@@ -160,3 +160,14 @@ def validate_production_settings():
                 "requires STAFF_CHAT_SCANNER_URL or STAFF_CHAT_CLAMAV_ENABLED=True."
             )
 
+    if getattr(settings, 'STAFF_CHANGE_REQUESTS_ENABLED', False):
+        bundle_key = (getattr(settings, 'CONFIG_BUNDLE_SIGNING_KEY', '') or '').strip()
+        secret_key = getattr(settings, 'SECRET_KEY', '') or ''
+        challenge_key = (getattr(settings, 'STAFF_CHALLENGE_SIGNING_KEY', '') or '').strip()
+        if len(bundle_key) < 32 or bundle_key == secret_key or (challenge_key and bundle_key == challenge_key):
+            raise ImproperlyConfigured(
+                "SECURITY CRITICAL: Production startup aborted! CONFIG_BUNDLE_SIGNING_KEY must be configured "
+                "(>= 32 chars) and distinct from SECRET_KEY and STAFF_CHALLENGE_SIGNING_KEY when "
+                "STAFF_CHANGE_REQUESTS_ENABLED=True."
+            )
+

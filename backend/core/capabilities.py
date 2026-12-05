@@ -48,6 +48,11 @@ ROLE_CAPABILITIES = {
         'org.manage',
         'sop.manage',
         'support.view_as',
+        'change_requests.view',
+        'change_requests.author',
+        'change_requests.approve',
+        'change_requests.publish',
+        'change_requests.release_record',
     },
     'TECH_ADMIN': {
         'roster.view',
@@ -62,6 +67,9 @@ ROLE_CAPABILITIES = {
         'tasks.metrics',
         'chat.use',
         'incidents.manage',
+        'change_requests.view',
+        'change_requests.author',
+        'change_requests.release_record',
     },
     'OPS_MANAGER': {
         'workers.view_masked',
@@ -75,6 +83,9 @@ ROLE_CAPABILITIES = {
         'tasks.metrics',
         'chat.use',
         'incidents.manage',
+        'change_requests.view',
+        'change_requests.author',
+        'change_requests.release_record',
     },
     'HR_PAYROLL': {
         'workers.view_masked',
@@ -127,6 +138,7 @@ ROLE_CAPABILITIES = {
         'audit.export',
         'tasks.view',
         'tasks.metrics',
+        'change_requests.view',
     },
 }
 

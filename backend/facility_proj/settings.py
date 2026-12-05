@@ -354,4 +354,8 @@ STAFF_CHAT_MAX_ATTACHMENT_BYTES = int(os.environ.get('STAFF_CHAT_MAX_ATTACHMENT_
 STAFF_CHAT_ATTACHMENTS_ENABLED = os.environ.get('STAFF_CHAT_ATTACHMENTS_ENABLED', 'False').lower() in ('true', '1', 'yes')
 STAFF_CHAT_SCANNER_URL = os.environ.get('STAFF_CHAT_SCANNER_URL', '')
 STAFF_CHAT_CLAMAV_ENABLED = os.environ.get('STAFF_CHAT_CLAMAV_ENABLED', 'False').lower() in ('true', '1', 'yes')
+STAFF_CHANGE_REQUESTS_ENABLED = os.environ.get('STAFF_CHANGE_REQUESTS_ENABLED', 'False').lower() in ('true', '1', 'yes')
+CONFIG_BUNDLE_SIGNING_KEY = os.environ.get('CONFIG_BUNDLE_SIGNING_KEY', '')
+STAFF_CHANGE_AUTO_ROLLBACK_ENABLED = os.environ.get('STAFF_CHANGE_AUTO_ROLLBACK_ENABLED', 'False').lower() in ('true', '1', 'yes')
+CONFIG_ERROR_SPIKE_THRESHOLD = int(os.environ.get('CONFIG_ERROR_SPIKE_THRESHOLD', '10'))
 
