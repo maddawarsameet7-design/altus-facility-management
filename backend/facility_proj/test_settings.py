@@ -15,3 +15,7 @@ PASSWORD_HASHERS = [
 REST_FRAMEWORK = copy.deepcopy(REST_FRAMEWORK)
 REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']['otp_request'] = '60/min'
 REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']['otp_verify'] = '60/min'
+
+# Non-production test keys for Console TOTP encryption and challenge signing
+STAFF_TOTP_KEY = 'test-only-totp-encryption-key-not-for-production'
+STAFF_CHALLENGE_SIGNING_KEY = 'test-only-challenge-signing-key-distinct-from-jwt-key'

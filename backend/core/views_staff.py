@@ -1,8 +1,10 @@
 from datetime import timedelta
+from decimal import Decimal, ROUND_HALF_UP
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
+from django.core.mail import send_mail
 from django.core.signing import BadSignature, SignatureExpired
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -13,24 +15,31 @@ from rest_framework.views import APIView
 
 from .capabilities import ROLE_CAPABILITIES, get_effective_staff_role, has_capability, require_maker_approver
 from .models import (
-    Alert, AuditLog, BreakGlassGrant, Complaint, DailyRoster, Invoice,
+    Alert, AttendanceEvent, AuditLog, BreakGlassGrant, Complaint, DailyRoster, Invoice,
     Notification, PayrollRun, ReplacementRequest, Society, StaffProfile, StaffSession, WorkerProfile
 )
-from .permissions import IsStaffConsoleEnabled, IsStaffIPAllowed, IsStaffUser, require_capability
+from .permissions import (
+    IsStaffConsoleEnabled, IsStaffIPAllowed, IsStaffInvoicesEnabled,
+    IsStaffPayrollEnabled, IsStaffUser, require_capability,
+)
 from .staff_serializers import StaffWorkerMaskedSerializer
 from .views_otp import (
     ApproveWorkerDeviceView, IssueFallbackLoginCodeView, RevokeWorkerSessionsView
 )
 from .staff_auth import (
+    create_enrollment_token,
+    decrypt_totp_secret,
+    encrypt_totp_secret,
     generate_recovery_codes,
     generate_totp_secret,
     get_client_ip,
     get_totp_uri,
+    get_valid_enrollment_token,
     issue_staff_tokens,
     make_mfa_challenge_token,
     parse_mfa_challenge_token,
     verify_and_consume_recovery_code,
-    verify_totp,
+    verify_totp_step,
 )
 from .throttles import LoginIPThrottle, LoginUserIPThrottle, LoginUsernameThrottle
 
@@ -127,10 +136,27 @@ class StaffLoginView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        now = timezone.now()
+        if profile.mfa_locked_until and profile.mfa_locked_until > now:
+            return Response(
+                {'detail': 'Account temporarily locked due to failed MFA attempts. Try again later.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if not profile.mfa_enrolled:
+            _log_staff_event(
+                request, user, 'STAFF_LOGIN_BLOCKED_UNENROLLED',
+                category='AUTH', object_type='StaffProfile', object_id=profile.id
+            )
+            return Response(
+                {'detail': 'MFA enrollment is required. Contact your administrator.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         challenge_token = make_mfa_challenge_token(user)
         return Response({
             'mfa_required': True,
-            'mfa_enrolled': profile.mfa_enrolled,
+            'mfa_enrolled': True,
             'challenge_token': challenge_token,
             'staff_role': profile.staff_role,
         })
@@ -138,29 +164,36 @@ class StaffLoginView(APIView):
 
 class StaffMFAEnrollView(APIView):
     """
-    Enrolls TOTP MFA for a staff user who has not yet enrolled.
-    - POST {challenge_token} -> generates secret and returns otpauth_uri + secret (one-time).
-    - POST {challenge_token, code} -> verifies first TOTP code, stores hashed recovery codes,
-      marks mfa_enrolled=True, and issues MFA-verified JWT tokens.
+    Enrolls TOTP MFA for a staff user ONLY with a valid single-use, 24h,
+    email-bound invitation token (never with password alone).
+    - POST {enrollment_token, email} -> generates encrypted secret, returns otpauth_uri + secret once.
+    - POST {enrollment_token, email, code} -> verifies first TOTP code, consumes token,
+      stores hashed recovery codes, marks mfa_enrolled=True, and issues MFA-verified JWTs.
     """
     permission_classes = [permissions.AllowAny, IsStaffConsoleEnabled]
     throttle_classes = [LoginUserIPThrottle, LoginIPThrottle]
 
     def post(self, request):
-        challenge_token = (request.data.get('challenge_token') or '').strip()
+        enrollment_token = (request.data.get('enrollment_token') or '').strip()
+        email = (request.data.get('email') or '').strip()
         code = (request.data.get('code') or '').strip()
 
-        if not challenge_token:
-            return Response({'detail': 'challenge_token is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not enrollment_token or not email:
+            return Response(
+                {'detail': 'enrollment_token and email are required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        try:
-            user_id = parse_mfa_challenge_token(challenge_token)
-        except (BadSignature, SignatureExpired):
-            return Response({'detail': 'MFA challenge expired or invalid.'}, status=status.HTTP_401_UNAUTHORIZED)
+        token_obj = get_valid_enrollment_token(enrollment_token, email)
+        if not token_obj:
+            return Response(
+                {'detail': 'Invalid or expired enrollment token.'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
-        user = User.objects.select_related('staff_profile').filter(id=user_id, is_active=True).first()
-        profile = getattr(user, 'staff_profile', None) if user else None
-        if not user or not profile or profile.status != 'ACTIVE':
+        profile = token_obj.staff_profile
+        user = profile.user
+        if not user.is_active or profile.status != 'ACTIVE':
             return Response({'detail': 'Staff account unavailable.'}, status=status.HTTP_403_FORBIDDEN)
 
         if profile.mfa_enrolled:
@@ -168,15 +201,22 @@ class StaffMFAEnrollView(APIView):
 
         if not code:
             if not profile.totp_secret:
-                profile.totp_secret = generate_totp_secret()
+                plain_secret = generate_totp_secret()
+                profile.totp_secret = encrypt_totp_secret(plain_secret)
                 profile.save(update_fields=['totp_secret', 'updated_at'])
-            uri = get_totp_uri(profile.totp_secret, user.email or user.username)
+            else:
+                plain_secret = decrypt_totp_secret(profile.totp_secret)
+            uri = get_totp_uri(plain_secret, user.email or user.username)
             return Response({
                 'otpauth_uri': uri,
-                'secret': profile.totp_secret,
+                'secret': plain_secret,
             })
 
-        if not profile.totp_secret or not verify_totp(profile.totp_secret, code):
+        if not profile.totp_secret:
+            return Response({'detail': 'Initialize enrollment first.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        valid, step = verify_totp_step(profile.totp_secret, code, last_step=profile.last_totp_step, window=1)
+        if not valid:
             _log_staff_event(
                 request, user, 'STAFF_MFA_ENROLL_FAILED',
                 category='AUTH', object_type='StaffProfile', object_id=profile.id
@@ -184,9 +224,18 @@ class StaffMFAEnrollView(APIView):
             return Response({'detail': 'Invalid TOTP verification code.'}, status=status.HTTP_401_UNAUTHORIZED)
 
         plain_codes, hashed_codes = generate_recovery_codes()
-        profile.recovery_codes_hashes = hashed_codes
-        profile.mfa_enrolled = True
-        profile.save(update_fields=['recovery_codes_hashes', 'mfa_enrolled', 'updated_at'])
+        with transaction.atomic():
+            token_obj.used_at = timezone.now()
+            token_obj.save(update_fields=['used_at'])
+            profile.recovery_codes_hashes = hashed_codes
+            profile.mfa_enrolled = True
+            profile.last_totp_step = step
+            profile.failed_mfa_attempts = 0
+            profile.mfa_locked_until = None
+            profile.save(update_fields=[
+                'recovery_codes_hashes', 'mfa_enrolled', 'last_totp_step',
+                'failed_mfa_attempts', 'mfa_locked_until', 'updated_at',
+            ])
 
         _log_staff_event(
             request, user, 'STAFF_MFA_ENROLLED',
@@ -202,8 +251,8 @@ class StaffMFAEnrollView(APIView):
 
 class StaffMFAVerifyView(APIView):
     """
-    Step 2 of staff authentication: verifies TOTP or recovery code against
-    an enrolled StaffProfile and issues MFA-verified JWT tokens + StaffSession.
+    Step 2 of staff authentication: verifies single-use challenge token + TOTP
+    (with replay protection & 15-min lockout after 5 failures) or recovery code.
     """
     permission_classes = [permissions.AllowAny, IsStaffConsoleEnabled]
     throttle_classes = [LoginUserIPThrottle, LoginIPThrottle]
@@ -219,7 +268,7 @@ class StaffMFAVerifyView(APIView):
             )
 
         try:
-            user_id = parse_mfa_challenge_token(challenge_token)
+            user_id = parse_mfa_challenge_token(challenge_token, max_age=300, consume=True)
         except (BadSignature, SignatureExpired):
             return Response({'detail': 'MFA challenge expired or invalid.'}, status=status.HTTP_401_UNAUTHORIZED)
 
@@ -228,26 +277,68 @@ class StaffMFAVerifyView(APIView):
         if not user or not profile or profile.status != 'ACTIVE':
             return Response({'detail': 'Staff account unavailable.'}, status=status.HTTP_403_FORBIDDEN)
 
+        now = timezone.now()
+        if profile.mfa_locked_until and profile.mfa_locked_until > now:
+            return Response(
+                {'detail': 'Account temporarily locked due to failed MFA attempts. Try again later.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         if not profile.mfa_enrolled or not profile.totp_secret:
             return Response({'detail': 'MFA enrollment is required first.'}, status=status.HTTP_400_BAD_REQUEST)
 
         used_recovery = False
-        valid = verify_totp(profile.totp_secret, code)
+        valid, matched_step = verify_totp_step(
+            profile.totp_secret, code, last_step=profile.last_totp_step, window=1
+        )
         if not valid:
             valid = verify_and_consume_recovery_code(profile, code)
             used_recovery = valid
 
         if not valid:
-            _log_staff_event(
-                request, user, 'STAFF_MFA_VERIFY_FAILED',
-                category='AUTH', object_type='StaffProfile', object_id=profile.id
-            )
+            profile.failed_mfa_attempts = (profile.failed_mfa_attempts or 0) + 1
+            update_fields = ['failed_mfa_attempts', 'updated_at']
+            if profile.failed_mfa_attempts >= 5:
+                profile.mfa_locked_until = now + timedelta(minutes=15)
+                update_fields.append('mfa_locked_until')
+                _log_staff_event(
+                    request, user, 'STAFF_MFA_LOCKED',
+                    category='SECURITY', object_type='StaffProfile', object_id=profile.id,
+                    details={'failed_attempts': profile.failed_mfa_attempts},
+                )
+                super_admins = StaffProfile.objects.select_related('user').filter(
+                    staff_role='SUPER_ADMIN', status='ACTIVE', user__is_active=True
+                )
+                for sa in super_admins:
+                    Notification.objects.create(
+                        society=None,
+                        recipient=sa.user,
+                        notification_type='MFA_LOCKOUT',
+                        title=f"Staff MFA locked: {user.username}",
+                        body=f"Account {user.username} locked for 15 minutes after 5 failed MFA attempts.",
+                        related_model='StaffProfile',
+                        related_id=profile.id,
+                    )
+            else:
+                _log_staff_event(
+                    request, user, 'STAFF_MFA_VERIFY_FAILED',
+                    category='AUTH', object_type='StaffProfile', object_id=profile.id,
+                )
+            profile.save(update_fields=update_fields)
             return Response({'detail': 'Invalid authentication code.'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        update_fields = ['failed_mfa_attempts', 'mfa_locked_until', 'updated_at']
+        profile.failed_mfa_attempts = 0
+        profile.mfa_locked_until = None
+        if matched_step is not None:
+            profile.last_totp_step = matched_step
+            update_fields.append('last_totp_step')
+        profile.save(update_fields=update_fields)
 
         if used_recovery:
             _log_staff_event(
                 request, user, 'STAFF_RECOVERY_CODE_USED',
-                category='AUTH', object_type='StaffProfile', object_id=profile.id
+                category='SECURITY', object_type='StaffProfile', object_id=profile.id
             )
 
         tokens = issue_staff_tokens(user, request)
@@ -509,7 +600,7 @@ class StaffInvoiceListCreateView(APIView):
     Lists invoices (invoices.view) and prepares a DRAFT invoice (invoices.prepare)
     recording prepared_by=request.user for maker/approver enforcement.
     """
-    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, IsStaffIPAllowed]
+    permission_classes = [IsStaffConsoleEnabled, IsStaffInvoicesEnabled, IsStaffUser, IsStaffIPAllowed]
 
     def get(self, request):
         if not has_capability(request.user, 'invoices.view'):
@@ -560,7 +651,10 @@ class StaffInvoiceApproveView(APIView):
     """
     Approves and issues a DRAFT invoice, enforcing two-person maker/approver separation.
     """
-    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, IsStaffIPAllowed, require_capability('invoices.approve')]
+    permission_classes = [
+        IsStaffConsoleEnabled, IsStaffInvoicesEnabled, IsStaffUser,
+        IsStaffIPAllowed, require_capability('invoices.approve'),
+    ]
 
     def post(self, request, pk):
         inv = get_object_or_404(Invoice, pk=pk)
@@ -652,12 +746,53 @@ class StaffUserListCreateView(APIView):
             mfa_enrolled=False,
             created_by=request.user,
         )
+        enrollment_token = create_enrollment_token(profile, created_by=request.user, hours=24)
+        send_mail(
+            subject='Altsan Console — One-Time MFA Enrollment',
+            message=(
+                f"Your Altsan Console account ({email}) has been created.\n"
+                f"Use this one-time enrollment token (expires in 24 hours) on Console MFA enrollment:\n"
+                f"{enrollment_token}\n"
+            ),
+            from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@altsan.com'),
+            recipient_list=[email],
+            fail_silently=True,
+        )
         _log_staff_event(
             request, request.user, 'STAFF_USER_CREATED',
             category='SECURITY', object_type='StaffProfile', object_id=profile.id,
             details={'staff_role': staff_role, 'username': username},
         )
-        return Response({'id': str(user.id), 'username': user.username, 'staff_role': staff_role}, status=status.HTTP_201_CREATED)
+        return Response({
+            'id': str(user.id),
+            'username': user.username,
+            'staff_role': staff_role,
+            'enrollment_token': enrollment_token,
+        }, status=status.HTTP_201_CREATED)
+
+
+class StaffReissueEnrollmentView(APIView):
+    """Allows SUPER_ADMIN to issue a fresh 24h single-use MFA enrollment token for an unenrolled user."""
+    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, require_capability('staff.manage')]
+
+    def post(self, request, pk):
+        target = get_object_or_404(User, pk=pk)
+        profile = getattr(target, 'staff_profile', None)
+        if not profile or profile.status != 'ACTIVE':
+            return Response({'detail': 'Active staff profile not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if profile.mfa_enrolled:
+            return Response({'detail': 'MFA is already enrolled for this user.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        enrollment_token = create_enrollment_token(profile, created_by=request.user, hours=24)
+        _log_staff_event(
+            request, request.user, 'STAFF_ENROLLMENT_TOKEN_ISSUED',
+            category='SECURITY', object_type='StaffProfile', object_id=profile.id,
+        )
+        return Response({
+            'user_id': str(target.id),
+            'email': target.email,
+            'enrollment_token': enrollment_token,
+        })
 
 
 class StaffUserDisableView(APIView):
@@ -1207,8 +1342,12 @@ class StaffExecutiveOverviewView(APIView):
 
 
 class StaffPayrollListCreateView(APIView):
-    """Lists payroll runs (payroll.view) and prepares a DRAFT run from verified attendance (payroll.prepare)."""
-    permission_classes = [IsStaffConsoleEnabled, IsStaffUser]
+    """
+    Lists payroll runs (payroll.view) and prepares a DRAFT run from verified
+    AttendanceEvent worked_minutes (payroll.prepare), excluding flagged attendance
+    until approved and computing gross pay with Decimal precision.
+    """
+    permission_classes = [IsStaffConsoleEnabled, IsStaffPayrollEnabled, IsStaffUser]
 
     def get(self, request):
         if not has_capability(request.user, 'payroll.view'):
@@ -1239,39 +1378,55 @@ class StaffPayrollListCreateView(APIView):
         if not period_start or not period_end:
             return Response({'detail': 'period_start and period_end are required.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        roster_rows = DailyRoster.objects.select_related('worker__user').filter(
-            date__gte=period_start,
-            date__lte=period_end,
-            worker__isnull=False,
-            status__in=['CLOCKED_IN', 'CLOCKED_OUT'],
+        events = AttendanceEvent.objects.select_related('worker__user', 'roster_entry').filter(
+            roster_entry__date__gte=period_start,
+            roster_entry__date__lte=period_end,
+            clock_out_at__isnull=False,
+            worked_minutes__gt=0,
         )
         per_worker = {}
-        for row in roster_rows:
-            w = row.worker
+        for ev in events:
+            # Exclude flagged attendance unless explicitly approved
+            has_unapproved_flag = (
+                ev.time_mismatch_flag
+                or ev.mock_location_flag
+                or (bool((ev.flags or '').strip()) and 'APPROVED' not in ev.flags.upper())
+            )
+            if has_unapproved_flag:
+                continue
+
+            w = ev.worker
             wid = str(w.id)
             if wid not in per_worker:
                 per_worker[wid] = {
                     'worker_id': wid,
                     'worker_name': w.user.get_full_name() or w.user.username,
-                    'shifts_worked': 0,
-                    'rate': float(w.compensation_rate or 0),
+                    'worked_minutes': 0,
+                    'hourly_rate': Decimal(str(w.compensation_rate or '0.00')),
                 }
-            per_worker[wid]['shifts_worked'] += 1
+            per_worker[wid]['worked_minutes'] += int(ev.worked_minutes)
 
         line_items = []
-        total_gross = 0.0
+        total_gross = Decimal('0.00')
         for item in per_worker.values():
-            gross = round(item['shifts_worked'] * item['rate'], 2)
-            item['gross_amount'] = gross
+            hours = Decimal(item['worked_minutes']) / Decimal('60')
+            gross = (hours * item['hourly_rate']).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
             total_gross += gross
-            line_items.append(item)
+            line_items.append({
+                'worker_id': item['worker_id'],
+                'worker_name': item['worker_name'],
+                'worked_minutes': item['worked_minutes'],
+                'hourly_rate': str(item['hourly_rate']),
+                'gross_amount': str(gross),
+            })
 
+        total_gross = total_gross.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
         run = PayrollRun.objects.create(
             period_start=period_start,
             period_end=period_end,
             status='DRAFT',
             worker_count=len(line_items),
-            total_gross_amount=round(total_gross, 2),
+            total_gross_amount=total_gross,
             line_items=line_items,
             prepared_by=request.user,
         )
@@ -1280,12 +1435,20 @@ class StaffPayrollListCreateView(APIView):
             category='FINANCE', object_type='PayrollRun', object_id=run.id,
             details={'worker_count': run.worker_count, 'total_gross_amount': str(run.total_gross_amount)},
         )
-        return Response({'id': str(run.id), 'status': run.status, 'worker_count': run.worker_count}, status=status.HTTP_201_CREATED)
+        return Response({
+            'id': str(run.id),
+            'status': run.status,
+            'worker_count': run.worker_count,
+            'total_gross_amount': str(run.total_gross_amount),
+        }, status=status.HTTP_201_CREATED)
 
 
 class StaffPayrollApproveView(APIView):
     """Approves a DRAFT PayrollRun, enforcing two-person maker/approver separation."""
-    permission_classes = [IsStaffConsoleEnabled, IsStaffUser, IsStaffIPAllowed, require_capability('payroll.approve')]
+    permission_classes = [
+        IsStaffConsoleEnabled, IsStaffPayrollEnabled, IsStaffUser,
+        IsStaffIPAllowed, require_capability('payroll.approve'),
+    ]
 
     def post(self, request, pk):
         run = get_object_or_404(PayrollRun, pk=pk)

@@ -48,13 +48,15 @@ class Command(BaseCommand):
                 is_superuser=True,
                 is_active=True,
             )
-            StaffProfile.objects.create(
+            profile = StaffProfile.objects.create(
                 user=user,
                 staff_role='SUPER_ADMIN',
                 department='Executive',
                 status='ACTIVE',
                 mfa_enrolled=False,
             )
+            from core.staff_auth import create_enrollment_token
+            enrollment_token = create_enrollment_token(profile, created_by=user, hours=24)
             AuditLog.objects.create(
                 actor=user,
                 action='STAFF_BOOTSTRAPPED',
@@ -66,7 +68,8 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"Created SUPER_ADMIN staff account for {email} (MFA enrollment required on first login)."
+                f"Created SUPER_ADMIN staff account for {email}. "
+                f"One-time 24h MFA enrollment token: {enrollment_token}"
             )
         )
 

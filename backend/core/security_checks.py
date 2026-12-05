@@ -129,4 +129,17 @@ def validate_production_settings():
                 "SECURITY CRITICAL: Production startup aborted! SECRET_KEY must be at least 32 characters "
                 "when STAFF_CONSOLE_ENABLED=True."
             )
+        totp_key = (getattr(settings, 'STAFF_TOTP_KEY', '') or '').strip()
+        if len(totp_key) < 32:
+            raise ImproperlyConfigured(
+                "SECURITY CRITICAL: Production startup aborted! STAFF_TOTP_KEY must be configured (>= 32 chars) "
+                "when STAFF_CONSOLE_ENABLED=True."
+            )
+        challenge_key = (getattr(settings, 'STAFF_CHALLENGE_SIGNING_KEY', '') or '').strip()
+        jwt_key = getattr(settings, 'SIMPLE_JWT', {}).get('SIGNING_KEY') or secret_key
+        if len(challenge_key) < 32 or challenge_key == secret_key or challenge_key == jwt_key:
+            raise ImproperlyConfigured(
+                "SECURITY CRITICAL: Production startup aborted! STAFF_CHALLENGE_SIGNING_KEY must be configured "
+                "(>= 32 chars) and distinct from SECRET_KEY and JWT signing key when STAFF_CONSOLE_ENABLED=True."
+            )
 

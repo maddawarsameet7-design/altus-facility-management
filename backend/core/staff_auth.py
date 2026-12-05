@@ -1,5 +1,6 @@
 """
-RFC 6238 TOTP MFA, hashed recovery codes, and StaffSession management for Altsan Console.
+RFC 6238 TOTP MFA, encrypted TOTP secrets, single-use enrollment & challenge tokens,
+hashed recovery codes, and StaffSession management for Altsan Console.
 """
 
 import base64
@@ -11,13 +12,63 @@ import time
 from datetime import timedelta
 from urllib.parse import quote
 
+from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
 from django.core import signing
+from django.core.exceptions import ImproperlyConfigured
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import AuditLog, StaffSession
+from .models import AuditLog, StaffChallengeConsumption, StaffEnrollmentToken, StaffSession
+
+ENC_PREFIX = 'enc:v1:'
+
+
+def _get_totp_fernet():
+    raw_key = (getattr(settings, 'STAFF_TOTP_KEY', '') or '').strip()
+    if not raw_key:
+        if getattr(settings, 'DEBUG', False):
+            raw_key = f"dev-totp-key-{getattr(settings, 'SECRET_KEY', 'local')}"
+        else:
+            raise ImproperlyConfigured('STAFF_TOTP_KEY must be configured when DEBUG=False.')
+    digest = hashlib.sha256(raw_key.encode('utf-8')).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def encrypt_totp_secret(secret: str) -> str:
+    if not secret:
+        return ''
+    if secret.startswith(ENC_PREFIX):
+        return secret
+    token = _get_totp_fernet().encrypt(secret.encode('utf-8')).decode('ascii')
+    return f"{ENC_PREFIX}{token}"
+
+
+def decrypt_totp_secret(stored_secret: str) -> str:
+    if not stored_secret:
+        return ''
+    if not stored_secret.startswith(ENC_PREFIX):
+        return stored_secret
+    token = stored_secret[len(ENC_PREFIX):].encode('ascii')
+    try:
+        return _get_totp_fernet().decrypt(token).decode('utf-8')
+    except InvalidToken as exc:
+        raise ValueError('Unable to decrypt TOTP secret.') from exc
+
+
+def _get_challenge_signing_key() -> str:
+    key = (getattr(settings, 'STAFF_CHALLENGE_SIGNING_KEY', '') or '').strip()
+    secret_key = getattr(settings, 'SECRET_KEY', '') or ''
+    jwt_key = getattr(settings, 'SIMPLE_JWT', {}).get('SIGNING_KEY') or secret_key
+    if not key:
+        if getattr(settings, 'DEBUG', False):
+            return hashlib.sha256(f"dev-challenge::{secret_key}".encode('utf-8')).hexdigest()
+        raise ImproperlyConfigured('STAFF_CHALLENGE_SIGNING_KEY must be configured.')
+    if key == secret_key or key == jwt_key:
+        raise ImproperlyConfigured('STAFF_CHALLENGE_SIGNING_KEY must differ from SECRET_KEY and JWT signing key.')
+    return key
 
 
 def generate_totp_secret():
@@ -39,17 +90,31 @@ def get_totp_uri(secret, username, issuer=None):
     return f"otpauth://totp/{quote(iss)}:{quote(username)}?secret={secret}&issuer={quote(iss)}"
 
 
-def verify_totp(secret, code, window=1):
+def verify_totp_step(secret, code, last_step=None, window=1):
+    """
+    Verifies a 6-digit TOTP code within +/- `window` 30-second steps and enforces
+    replay protection (step must be strictly greater than `last_step`).
+    Returns (is_valid, matched_step).
+    """
     if not secret or not code:
-        return False
+        return False, None
     clean = str(code).strip()
     if len(clean) != 6 or not clean.isdigit():
-        return False
+        return False, None
+    plain_secret = decrypt_totp_secret(secret)
     counter = int(time.time() // 30)
     for delta in range(-window, window + 1):
-        if hmac.compare_digest(_totp_at(secret, counter + delta), clean):
-            return True
-    return False
+        step = counter + delta
+        if hmac.compare_digest(_totp_at(plain_secret, step), clean):
+            if last_step is not None and step <= last_step:
+                return False, None
+            return True, step
+    return False, None
+
+
+def verify_totp(secret, code, window=1):
+    valid, _ = verify_totp_step(secret, code, last_step=None, window=window)
+    return valid
 
 
 def generate_recovery_codes(count=8):
@@ -72,14 +137,79 @@ def verify_and_consume_recovery_code(staff_profile, code):
     return False
 
 
+def _hash_enrollment_token(raw_token: str) -> str:
+    key = _get_challenge_signing_key().encode('utf-8')
+    return hmac.new(key, raw_token.encode('utf-8'), hashlib.sha256).hexdigest()
+
+
+def create_enrollment_token(staff_profile, created_by=None, hours=24) -> str:
+    raw_token = secrets.token_urlsafe(32)
+    now = timezone.now()
+    with transaction.atomic():
+        StaffEnrollmentToken.objects.filter(
+            staff_profile=staff_profile,
+            used_at__isnull=True,
+        ).update(used_at=now)
+        StaffEnrollmentToken.objects.create(
+            staff_profile=staff_profile,
+            email=staff_profile.user.email,
+            token_hash=_hash_enrollment_token(raw_token),
+            expires_at=now + timedelta(hours=hours),
+            created_by=created_by,
+        )
+    return raw_token
+
+
+def get_valid_enrollment_token(raw_token: str, email: str):
+    if not raw_token or not email:
+        return None
+    token_hash = _hash_enrollment_token(raw_token.strip())
+    now = timezone.now()
+    return (
+        StaffEnrollmentToken.objects.select_related('staff_profile__user')
+        .filter(
+            token_hash=token_hash,
+            email__iexact=email.strip(),
+            used_at__isnull=True,
+            expires_at__gt=now,
+        )
+        .first()
+    )
+
+
 def make_mfa_challenge_token(user):
-    return signing.dumps({'uid': str(user.id), 'purpose': 'staff_mfa'}, salt='altsan-staff-mfa')
+    payload = {
+        'uid': str(user.id),
+        'jti': secrets.token_hex(16),
+        'purpose': 'staff_mfa',
+    }
+    return signing.dumps(
+        payload,
+        key=_get_challenge_signing_key(),
+        salt='altsan-staff-mfa-v2',
+    )
 
 
-def parse_mfa_challenge_token(token, max_age=300):
-    data = signing.loads(token, salt='altsan-staff-mfa', max_age=max_age)
-    if data.get('purpose') != 'staff_mfa':
-        raise signing.BadSignature('Invalid challenge purpose')
+def parse_mfa_challenge_token(token, max_age=300, consume=True):
+    if max_age > 300:
+        max_age = 300
+    data = signing.loads(
+        token,
+        key=_get_challenge_signing_key(),
+        salt='altsan-staff-mfa-v2',
+        max_age=max_age,
+    )
+    if data.get('purpose') != 'staff_mfa' or not data.get('jti') or not data.get('uid'):
+        raise signing.BadSignature('Invalid challenge payload')
+    if consume:
+        try:
+            with transaction.atomic():
+                StaffChallengeConsumption.objects.create(
+                    jti=data['jti'],
+                    user_id=data['uid'],
+                )
+        except IntegrityError as exc:
+            raise signing.BadSignature('Challenge token already consumed') from exc
     return data['uid']
 
 

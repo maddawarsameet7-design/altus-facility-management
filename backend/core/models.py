@@ -1099,8 +1099,11 @@ class StaffProfile(models.Model):
     department = models.CharField(max_length=100, blank=True, default='')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ACTIVE')
     mfa_enrolled = models.BooleanField(default=False)
-    totp_secret = models.CharField(max_length=64, blank=True, default='')
+    totp_secret = models.CharField(max_length=255, blank=True, default='')
     recovery_codes_hashes = models.JSONField(default=list, blank=True)
+    failed_mfa_attempts = models.PositiveIntegerField(default=0)
+    mfa_locked_until = models.DateTimeField(null=True, blank=True)
+    last_totp_step = models.BigIntegerField(null=True, blank=True)
     last_access_review_at = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True, related_name='created_staff_profiles'
@@ -1113,6 +1116,30 @@ class StaffProfile(models.Model):
 
     def __str__(self):
         return f"{self.user.username} ({self.staff_role}) [{self.status}]"
+
+
+class StaffEnrollmentToken(models.Model):
+    """One-time hashed invitation token (24h expiry, email-bound) required for staff MFA enrollment."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    staff_profile = models.ForeignKey(StaffProfile, on_delete=models.CASCADE, related_name='enrollment_tokens')
+    email = models.EmailField()
+    token_hash = models.CharField(max_length=128, db_index=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name='issued_enrollment_tokens'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class StaffChallengeConsumption(models.Model):
+    """Tracks consumed MFA challenge token JTIs so each challenge token is strictly single-use."""
+    jti = models.CharField(max_length=64, primary_key=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='consumed_mfa_challenges')
+    consumed_at = models.DateTimeField(auto_now_add=True)
 
 
 class StaffSession(models.Model):

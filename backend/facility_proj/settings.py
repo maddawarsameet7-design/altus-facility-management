@@ -342,4 +342,8 @@ if not DJANGO_ADMIN_PATH.endswith('/'):
     DJANGO_ADMIN_PATH += '/'
 STAFF_IDLE_TIMEOUT_MINUTES = int(os.environ.get('STAFF_IDLE_TIMEOUT_MINUTES', '30'))
 STAFF_ABSOLUTE_TIMEOUT_HOURS = int(os.environ.get('STAFF_ABSOLUTE_TIMEOUT_HOURS', '8'))
+STAFF_TOTP_KEY = os.environ.get('STAFF_TOTP_KEY', '')
+STAFF_CHALLENGE_SIGNING_KEY = os.environ.get('STAFF_CHALLENGE_SIGNING_KEY', '')
+STAFF_PAYROLL_ENABLED = os.environ.get('STAFF_PAYROLL_ENABLED', 'False').lower() in ('true', '1', 'yes')
+STAFF_INVOICES_ENABLED = os.environ.get('STAFF_INVOICES_ENABLED', 'False').lower() in ('true', '1', 'yes')
 

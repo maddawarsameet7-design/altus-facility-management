@@ -4,9 +4,11 @@ import QRCode from 'qrcode';
 import api from '../api/client';
 
 export default function LoginPage({ onAuthenticated }) {
-  const [step, setStep] = useState('credentials'); // credentials | enroll | verify | recovery_ack
+  const [step, setStep] = useState('credentials'); // credentials | invite | enroll | verify | recovery_ack
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [enrollmentToken, setEnrollmentToken] = useState('');
   const [challengeToken, setChallengeToken] = useState('');
   const [enrollData, setEnrollData] = useState(null);
   const [qrDataUrl, setQrDataUrl] = useState('');
@@ -23,21 +25,31 @@ export default function LoginPage({ onAuthenticated }) {
     try {
       const { data } = await api.post('/staff/auth/login/', { username, password });
       setChallengeToken(data.challenge_token);
-      if (!data.mfa_enrolled) {
-        const enrollRes = await api.post('/staff/auth/mfa/enroll/', {
-          challenge_token: data.challenge_token,
-        });
-        setEnrollData(enrollRes.data);
-        if (enrollRes.data.otpauth_uri) {
-          const qr = await QRCode.toDataURL(enrollRes.data.otpauth_uri, { width: 180, margin: 1 });
-          setQrDataUrl(qr);
-        }
-        setStep('enroll');
-      } else {
-        setStep('verify');
-      }
+      setStep('verify');
     } catch (err) {
       setError(err.response?.data?.detail || 'Sign-in failed.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleStartInviteEnroll(e) {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const enrollRes = await api.post('/staff/auth/mfa/enroll/', {
+        enrollment_token: enrollmentToken.trim(),
+        email: inviteEmail.trim(),
+      });
+      setEnrollData(enrollRes.data);
+      if (enrollRes.data.otpauth_uri) {
+        const qr = await QRCode.toDataURL(enrollRes.data.otpauth_uri, { width: 180, margin: 1 });
+        setQrDataUrl(qr);
+      }
+      setStep('enroll');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Invalid or expired enrollment token.');
     } finally {
       setLoading(false);
     }
@@ -49,7 +61,8 @@ export default function LoginPage({ onAuthenticated }) {
     setLoading(true);
     try {
       const { data } = await api.post('/staff/auth/mfa/enroll/', {
-        challenge_token: challengeToken,
+        enrollment_token: enrollmentToken.trim(),
+        email: inviteEmail.trim(),
         code: code.trim(),
       });
       setRecoveryCodes(data.recovery_codes || []);
@@ -130,6 +143,47 @@ export default function LoginPage({ onAuthenticated }) {
             <button className="btn btn-primary" type="submit" disabled={loading}>
               {loading ? 'Verifying...' : 'Continue to MFA'}
             </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setError('');
+                setStep('invite');
+              }}
+            >
+              First-time setup? Enroll with Invitation Token
+            </button>
+          </form>
+        )}
+
+        {step === 'invite' && (
+          <form onSubmit={handleStartInviteEnroll} style={{ display: 'grid', gap: 12 }}>
+            <label>
+              <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Work Email (@altsan.com)</div>
+              <input
+                className="input"
+                type="email"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                required
+              />
+            </label>
+            <label>
+              <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>One-Time Enrollment Token</div>
+              <input
+                className="input"
+                type="text"
+                value={enrollmentToken}
+                onChange={(e) => setEnrollmentToken(e.target.value)}
+                required
+              />
+            </label>
+            <button className="btn btn-primary" type="submit" disabled={loading}>
+              {loading ? 'Validating...' : 'Start MFA Enrollment'}
+            </button>
+            <button type="button" className="btn" onClick={() => { setError(''); setStep('credentials'); }}>
+              Back to Sign In
+            </button>
           </form>
         )}
 
@@ -154,9 +208,6 @@ export default function LoginPage({ onAuthenticated }) {
               }}
             >
               <div><strong>Secret:</strong> {enrollData.secret}</div>
-              <div style={{ marginTop: 6, fontSize: 11, color: 'var(--text-muted)' }}>
-                {enrollData.otpauth_uri}
-              </div>
             </div>
             <label>
               <div style={{ fontSize: 'var(--text-caption)', marginBottom: 4 }}>Enter 6-digit TOTP code</div>
@@ -228,4 +279,3 @@ export default function LoginPage({ onAuthenticated }) {
     </div>
   );
 }
-

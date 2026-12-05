@@ -67,6 +67,7 @@ export default function App() {
   const [revealReason, setRevealReason] = useState('');
   const [revealedResult, setRevealedResult] = useState(null);
   const [createStaffModal, setCreateStaffModal] = useState(false);
+  const [issuedEnrollToken, setIssuedEnrollToken] = useState('');
   const [newStaff, setNewStaff] = useState({
     email: '',
     full_name: '',
@@ -260,8 +261,9 @@ export default function App() {
     e.preventDefault();
     setError('');
     try {
-      await api.post('/staff/users/', newStaff);
+      const { data } = await api.post('/staff/users/', newStaff);
       setCreateStaffModal(false);
+      setIssuedEnrollToken(data.enrollment_token ? `${newStaff.email} -> ${data.enrollment_token}` : '');
       setNewStaff({
         email: '',
         full_name: '',
@@ -272,6 +274,16 @@ export default function App() {
       loadTab('staff');
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to create staff user.');
+    }
+  }
+
+  async function handleReissueEnrollToken(userId, email) {
+    setError('');
+    try {
+      const { data } = await api.post(`/staff/users/${userId}/reissue-enrollment/`, {});
+      setIssuedEnrollToken(`${email} -> ${data.enrollment_token}`);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to reissue enrollment token.');
     }
   }
 
@@ -1027,6 +1039,12 @@ export default function App() {
                   + New Staff User
                 </button>
               </div>
+              {issuedEnrollToken && (
+                <div className="badge badge-warning" style={{ marginBottom: 12, padding: '8px 12px', borderRadius: 6, width: '100%', justifyContent: 'space-between' }}>
+                  <span>One-Time 24h MFA Enrollment Token: <code>{issuedEnrollToken}</code></span>
+                  <button type="button" className="btn" onClick={() => setIssuedEnrollToken('')}>Dismiss</button>
+                </div>
+              )}
               <table>
                 <thead>
                   <tr>
@@ -1055,6 +1073,11 @@ export default function App() {
                       <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         {s.status === 'ACTIVE' && (
                           <>
+                            {!s.mfa_enrolled && (
+                              <button type="button" className="btn" onClick={() => handleReissueEnrollToken(s.id, s.email)}>
+                                Issue MFA Token
+                              </button>
+                            )}
                             <button type="button" className="btn" onClick={() => handleMarkAccessReviewed(s.id)}>
                               Mark Reviewed
                             </button>
