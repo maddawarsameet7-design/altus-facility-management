@@ -18,12 +18,19 @@ REF_RE = re.compile(r'#(worker|shift|ticket):([0-9a-fA-F-]+)')
 def scan_and_redact_message(text: str):
     """
     Detects Aadhaar-like 12-digit numbers, IFSC codes, bank account numbers, and phone numbers.
+    Preserves internal #worker:<uuid>, #shift:<uuid>, #ticket:<uuid> references.
     Returns (redacted_text, list_of_detected_pattern_types).
     """
     if not text:
         return '', []
     detected = []
-    redacted = text
+    preserved_refs = []
+
+    def _hold_ref(match):
+        preserved_refs.append(match.group(0))
+        return f'__CHAT_REF_{len(preserved_refs) - 1}__'
+
+    redacted = REF_RE.sub(_hold_ref, text)
 
     if AADHAAR_RE.search(redacted):
         detected.append('AADHAAR_PATTERN')
@@ -37,6 +44,9 @@ def scan_and_redact_message(text: str):
     if BANK_ACCT_RE.search(redacted):
         detected.append('BANK_ACCOUNT_PATTERN')
         redacted = BANK_ACCT_RE.sub('[REDACTED-BANK]', redacted)
+
+    for idx, original in enumerate(preserved_refs):
+        redacted = redacted.replace(f'__CHAT_REF_{idx}__', original)
 
     return redacted, detected
 
