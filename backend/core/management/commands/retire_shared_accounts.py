@@ -26,6 +26,11 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        from core.job_tracking import track_job_run
+        with track_job_run('retire_shared_accounts'):
+            return self._run(*args, **options)
+
+    def _run(self, *args, **options):
         apply_changes = options['apply']
 
         enrolled_named_super_admins = StaffProfile.objects.select_related('user').filter(

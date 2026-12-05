@@ -351,4 +351,7 @@ STAFF_CHAT_ENABLED = os.environ.get('STAFF_CHAT_ENABLED', 'False').lower() in ('
 STAFF_CHAT_RETENTION_DAYS = int(os.environ.get('STAFF_CHAT_RETENTION_DAYS', '365'))
 STAFF_CHAT_MAX_MESSAGE_LENGTH = int(os.environ.get('STAFF_CHAT_MAX_MESSAGE_LENGTH', '4000'))
 STAFF_CHAT_MAX_ATTACHMENT_BYTES = int(os.environ.get('STAFF_CHAT_MAX_ATTACHMENT_BYTES', str(5 * 1024 * 1024)))
+STAFF_CHAT_ATTACHMENTS_ENABLED = os.environ.get('STAFF_CHAT_ATTACHMENTS_ENABLED', 'False').lower() in ('true', '1', 'yes')
+STAFF_CHAT_SCANNER_URL = os.environ.get('STAFF_CHAT_SCANNER_URL', '')
+STAFF_CHAT_CLAMAV_ENABLED = os.environ.get('STAFF_CHAT_CLAMAV_ENABLED', 'False').lower() in ('true', '1', 'yes')
 

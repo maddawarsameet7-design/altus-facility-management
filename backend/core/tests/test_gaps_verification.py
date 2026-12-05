@@ -223,40 +223,53 @@ class TestGapsVerification:
         assert res_orig_restored.status_code in (200, 201)
         assert str(res_orig_restored.data['worker']) == str(wp1.id)
 
+    @pytest.mark.parametrize('ist_hm', [(0, 30), (12, 0), (23, 30)])
     def test_reliever_on_covered_slot_does_not_create_duplicate_slot_or_exceed_headcount_after_generate_roster(
-        self, society, site, post, shift, worker_1, worker_2, kolkata_tz
+        self, society, site, post, shift, worker_1, worker_2, kolkata_tz, ist_hm
     ):
         """
         Running generate_roster when a slot is COVERED preserves COVERED status
         and never creates duplicate slots or exceeds required_headcount.
+        Deterministic across 00:30 IST, 12:00 IST, and 23:30 IST.
         """
+        from unittest.mock import patch
         u1, wp1 = worker_1
         u2, wp2 = worker_2
 
-        tomorrow = timezone.localdate() + timedelta(days=1)
-        RosterAssignment.objects.create(
-            society=society,
-            shift=shift,
-            worker=wp1,
-            start_date=timezone.localdate(),
-            status='ACTIVE'
-        )
+        frozen_ist = datetime(2026, 12, 5, ist_hm[0], ist_hm[1], tzinfo=kolkata_tz)
+        frozen_utc = frozen_ist.astimezone(dt_tz.utc)
+        frozen_date = frozen_ist.date()
+        tomorrow = frozen_date + timedelta(days=1)
 
-        # 1. Run generate_roster
-        call_command('generate_roster', days=2, date=timezone.localdate().isoformat())
-        slots = DailyRoster.objects.filter(shift=shift, date=tomorrow)
-        assert slots.count() == 1
-        slot = slots.first()
-        assert slot.worker == wp1
-        assert slot.status == 'SCHEDULED'
+        with patch('django.utils.timezone.now', return_value=frozen_utc), \
+             patch('django.utils.timezone.localdate', return_value=frozen_date):
+            RosterAssignment.objects.create(
+                society=society,
+                shift=shift,
+                worker=wp1,
+                start_date=frozen_date,
+                status='ACTIVE'
+            )
 
-        # 2. Cover slot with wp2
-        slot.covered_by = wp2
-        slot.status = 'COVERED'
-        slot.save()
+            # 1. Run generate_roster
+            call_command('generate_roster', days=2, date=frozen_date.isoformat())
+            slots = DailyRoster.objects.filter(shift=shift, date=tomorrow)
+            assert slots.count() == 1
+            slot = slots.first()
+            assert slot.worker == wp1
+            assert slot.status == 'SCHEDULED'
 
-        # 3. Re-run generate_roster
-        call_command('generate_roster', days=2, date=timezone.localdate().isoformat())
+            # 2. Cover slot with wp2
+            slot.covered_by = wp2
+            slot.status = 'COVERED'
+            slot.save()
+
+            # 3. Re-run generate_roster
+            call_command('generate_roster', days=2, date=frozen_date.isoformat())
+            slots_after = DailyRoster.objects.filter(shift=shift, date=tomorrow)
+            assert slots_after.count() == 1
+            assert slots_after.first().status == 'COVERED'
+            assert slots_after.first().covered_by == wp2
 
         # Headcount must still be exactly 1; status must remain COVERED with covered_by intact
         slots_after = DailyRoster.objects.filter(shift=shift, date=tomorrow)

@@ -1,9 +1,12 @@
 from datetime import timedelta
+from io import BytesIO
+from PIL import Image
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.files.base import ContentFile
 from django.db import IntegrityError
 from django.db.models import Q
-from django.http import FileResponse
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
@@ -304,6 +307,8 @@ class StaffChatAttachmentView(APIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def post(self, request, message_id):
+        if not getattr(settings, 'STAFF_CHAT_ATTACHMENTS_ENABLED', False):
+            raise Http404("Not found.")
         msg = get_object_or_404(StaffChatMessage.objects.select_related('channel'), pk=message_id, deleted_at__isnull=True)
         if not ChannelMember.objects.filter(channel=msg.channel, user=request.user).exists():
             return Response({'detail': 'Forbidden.'}, status=status.HTTP_403_FORBIDDEN)
@@ -324,11 +329,21 @@ class StaffChatAttachmentView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        stored_file = upload
+        if upload.content_type.startswith('image/'):
+            img = Image.open(upload)
+            fmt = 'PNG' if upload.content_type == 'image/png' else ('WEBP' if upload.content_type == 'image/webp' else 'JPEG')
+            clean_img = Image.new(img.mode, img.size)
+            clean_img.putdata(list(img.getdata()))
+            buf = BytesIO()
+            clean_img.save(buf, format=fmt)
+            stored_file = ContentFile(buf.getvalue(), name=f"chat_img.{fmt.lower()}")
+
         att = MessageAttachment.objects.create(
             message=msg,
-            file=upload,
+            file=stored_file,
             content_type=upload.content_type,
-            size_bytes=upload.size,
+            size_bytes=stored_file.size,
             is_id_document=is_id_doc,
             scan_status='PENDING',
             uploaded_by=request.user,
@@ -336,6 +351,8 @@ class StaffChatAttachmentView(APIView):
         return Response({'id': str(att.id), 'scan_status': att.scan_status}, status=status.HTTP_201_CREATED)
 
     def get(self, request, message_id):
+        if not getattr(settings, 'STAFF_CHAT_ATTACHMENTS_ENABLED', False):
+            raise Http404("Not found.")
         att = get_object_or_404(MessageAttachment.objects.select_related('message__channel'), pk=message_id)
         if not _can_read_channel(request.user, att.message.channel):
             return Response({'detail': 'Forbidden.'}, status=status.HTTP_403_FORBIDDEN)
@@ -384,3 +401,4 @@ class StaffDMAdminAccessView(APIView):
             return Response({'id': str(grant.id), 'approvals': 2, 'expires_at': grant.expires_at})
 
         return Response({'detail': 'Invalid action.'}, status=status.HTTP_400_BAD_REQUEST)
+

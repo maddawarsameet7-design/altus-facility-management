@@ -101,6 +101,11 @@ class Command(BaseCommand):
         parser.add_argument('--digest', action='store_true', help='Also send daily digest Notifications.')
 
     def handle(self, *args, **options):
+        from core.job_tracking import track_job_run
+        with track_job_run('generate_staff_tasks'):
+            return self._run(*args, **options)
+
+    def _run(self, *args, **options):
         now = timezone.now()
         today = timezone.localdate()
         tomorrow = today + timedelta(days=1)
@@ -331,7 +336,7 @@ class Command(BaseCommand):
                 source_id=sp.id,
             )
 
-        # 14. Privacy data requests due in 5 days (if model exists)
+        # 14. Privacy data requests due in 5 days
         try:
             from core.models import PrivacyDataRequest
             for dr in PrivacyDataRequest.objects.filter(
@@ -351,6 +356,35 @@ class Command(BaseCommand):
                 )
         except Exception:
             pass
+
+        # 15. Scheduled job failed (in last 24h) or missing
+        from core.models import BackupCheck, JobRun
+        failed_jobs = JobRun.objects.filter(status='FAILED', started_at__gte=now - timedelta(hours=24))
+        for jr in failed_jobs[:25]:
+            emit(
+                task_type='SCHEDULED_JOB_FAILED',
+                dedupe_key=f"job_failed:{jr.command}:{today.isoformat()}",
+                title=f"Scheduled job failed: {jr.command} ({jr.error_summary})",
+                priority='CRITICAL',
+                owner_role='TECH_ADMIN',
+                sla_minutes=60,
+                due_at=now + timedelta(hours=1),
+                source_model='JobRun',
+                source_id=jr.id,
+            )
+
+        # 16. Backup not verified in 7 days
+        last_backup = BackupCheck.objects.order_by('-checked_at').first()
+        if last_backup is None or last_backup.checked_at < now - timedelta(days=7):
+            emit(
+                task_type='BACKUP_NOT_VERIFIED_7D',
+                dedupe_key='backup_not_verified_7d',
+                title='Database backup restore not verified in the last 7 days',
+                priority='HIGH',
+                owner_role='TECH_ADMIN',
+                sla_minutes=1440,
+                due_at=now + timedelta(days=1),
+            )
 
         # Auto-close system tasks whose trigger condition is no longer active
         auto_closed = 0

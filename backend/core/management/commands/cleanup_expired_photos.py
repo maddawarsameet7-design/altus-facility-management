@@ -31,6 +31,11 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        from core.job_tracking import track_job_run
+        with track_job_run('cleanup_expired_photos'):
+            return self._run(*args, **options)
+
+    def _run(self, *args, **options):
         # Default to dry-run unless --commit is explicitly passed without --dry-run
         is_dry_run = not options.get('commit') or options.get('dry_run')
         now = timezone.now()

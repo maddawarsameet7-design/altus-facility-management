@@ -8,6 +8,11 @@ class Command(BaseCommand):
     help = "Expire outdated replacement offers and escalate urgent unfilled replacement requests."
 
     def handle(self, *args, **options):
+        from core.job_tracking import track_job_run
+        with track_job_run('process_replacements'):
+            return self._run(*args, **options)
+
+    def _run(self, *args, **options):
         now = timezone.now()
 
         # 1. Expire outdated offers

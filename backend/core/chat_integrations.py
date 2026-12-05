@@ -12,3 +12,4 @@ class ExternalMessagingProvider:
 
     def verify_webhook(self, headers: dict, raw_body: bytes) -> bool:
         raise NotImplementedError("WhatsApp Business integration is not enabled in this release.")
+

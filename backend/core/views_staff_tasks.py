@@ -295,3 +295,4 @@ class StaffRoutineListCompleteView(APIView):
             ip_address=get_client_ip(request),
         )
         return Response({'id': str(run.id), 'completed_at': run.completed_at})
+

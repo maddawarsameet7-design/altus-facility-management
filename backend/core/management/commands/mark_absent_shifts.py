@@ -16,6 +16,11 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        from core.job_tracking import track_job_run
+        with track_job_run('mark_absent_shifts'):
+            return self._run(*args, **options)
+
+    def _run(self, *args, **options):
         grace_minutes = options['grace_minutes']
         now = timezone.now()
         threshold = now - timedelta(minutes=grace_minutes)

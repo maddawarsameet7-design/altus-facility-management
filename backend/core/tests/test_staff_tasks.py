@@ -6,7 +6,7 @@ from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient, APIRequestFactory
 
-from core.models import AuditLog, Notification, RoutineTemplate, StaffProfile, StaffTask, WorkerProfile
+from core.models import AuditLog, BackupCheck, JobRun, Notification, RoutineTemplate, StaffProfile, StaffTask, WorkerProfile
 from core.staff_auth import encrypt_totp_secret, generate_totp_secret, issue_staff_tokens
 
 User = get_user_model()
@@ -103,4 +103,25 @@ class TestStaffTaskEngine:
         tpl = RoutineTemplate.objects.create(name='Morning Handover', schedule='DAILY', checklist_items=['Check roster'], owner_role='OPS_MANAGER')
         assert c_ops.get('/api/staff/tasks/routines/').status_code == 200
         assert c_ops.post('/api/staff/tasks/routines/', {'template_id': str(tpl.id)}, format='json').status_code == 200
+
+    @override_settings(STAFF_CONSOLE_ENABLED=True, STAFF_TASKS_ENABLED=True)
+    def test_job_run_tracking_and_backup_check_rules(self):
+        tech, c_tech = _staff('job_tech', 'TECH_ADMIN')
+        JobRun.objects.create(
+            command='generate_roster',
+            started_at=timezone.now(),
+            finished_at=timezone.now(),
+            status='FAILED',
+            error_summary='OperationalError',
+        )
+        call_command('generate_staff_tasks')
+        assert StaffTask.objects.filter(task_type='SCHEDULED_JOB_FAILED', owner_role='TECH_ADMIN', status='OPEN').exists()
+        assert StaffTask.objects.filter(task_type='BACKUP_NOT_VERIFIED_7D', owner_role='TECH_ADMIN', status='OPEN').exists()
+
+        # Recording a BackupCheck closes BACKUP_NOT_VERIFIED_7D on next run
+        assert c_tech.post('/api/staff/system/backup-checks/', {'restore_tested': True, 'note': 'Verified locally'}, format='json').status_code == 201
+        assert BackupCheck.objects.exists()
+        call_command('generate_staff_tasks')
+        assert StaffTask.objects.filter(task_type='BACKUP_NOT_VERIFIED_7D', status='DONE').exists()
+        assert c_tech.get('/api/staff/system/health/').data['last_backup_check']['restore_tested'] is True
 

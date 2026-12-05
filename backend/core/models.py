@@ -1567,6 +1567,33 @@ class DMReadAccessGrant(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
+class JobRun(models.Model):
+    """Execution telemetry for scheduled and operational management commands."""
+    STATUS_CHOICES = [('RUNNING', 'Running'), ('SUCCESS', 'Success'), ('FAILED', 'Failed')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    command = models.CharField(max_length=100, db_index=True)
+    started_at = models.DateTimeField()
+    finished_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='RUNNING')
+    duration_ms = models.PositiveIntegerField(default=0)
+    error_summary = models.CharField(max_length=300, blank=True, default='')
+
+    class Meta:
+        ordering = ['-started_at']
+
+
+class BackupCheck(models.Model):
+    """Manual/verified database backup and restore check logged by TECH_ADMIN / SUPER_ADMIN."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    checked_at = models.DateTimeField(default=timezone.now)
+    restore_tested = models.BooleanField(default=False)
+    note = models.TextField(blank=True, default='')
+    checked_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='backup_checks')
+
+    class Meta:
+        ordering = ['-checked_at']
+
+
 # ─── REPLACEMENT WORKFLOW MODELS ─────────────────────────────────────────────
 
 class ReplacementRequest(models.Model):

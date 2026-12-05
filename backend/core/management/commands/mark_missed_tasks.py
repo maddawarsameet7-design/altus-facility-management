@@ -8,6 +8,11 @@ class Command(BaseCommand):
     help = "Mark pending, in-progress, or evidence-expired tasks as MISSED."
 
     def handle(self, *args, **options):
+        from core.job_tracking import track_job_run
+        with track_job_run('mark_missed_tasks'):
+            return self._run(*args, **options)
+
+    def _run(self, *args, **options):
         now = timezone.now()
         missed_count = 0
 

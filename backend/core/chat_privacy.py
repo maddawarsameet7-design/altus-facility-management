@@ -10,7 +10,7 @@ from .staff_serializers import mask_phone
 AADHAAR_RE = re.compile(r'\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b')
 IFSC_RE = re.compile(r'\b[A-Z]{4}0[A-Z0-9]{6}\b')
 BANK_ACCT_RE = re.compile(r'\b\d{9,18}\b')
-PHONE_RE = re.compile(r'(?:\+91[\s-]?)?[6-9]\d{9}\b')
+PHONE_RE = re.compile(r'\b(?:\+91[\s-]?)?[6-9]\d{9}\b')
 
 REF_RE = re.compile(r'#(worker|shift|ticket):([0-9a-fA-F-]+)')
 

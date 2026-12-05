@@ -69,6 +69,7 @@ from core.views_staff import (
     StaffWorkerDeviceApprovalView, StaffWorkerIssueLoginCodeView, StaffWorkerRevokeSessionsView,
     StaffOpsControlRoomView, StaffSystemHealthView, StaffMeProfileView,
     StaffExecutiveOverviewView, StaffPayrollListCreateView, StaffPayrollApproveView,
+    StaffBackupCheckView,
 )
 from core.views_staff_tasks import (
     StaffTaskListCreateView, StaffTaskActionView,
@@ -231,6 +232,7 @@ urlpatterns = [
     path('api/staff/chat/attachments/<uuid:message_id>/', StaffChatAttachmentView.as_view(), name='staff_chat_attachment'),
     path('api/staff/chat/dm-access/', StaffDMAdminAccessView.as_view(), name='staff_chat_dm_access'),
     path('api/staff/system/health/', StaffSystemHealthView.as_view(), name='staff_system_health'),
+    path('api/staff/system/backup-checks/', StaffBackupCheckView.as_view(), name='staff_system_backup_checks'),
     path('api/staff/break-glass/', BreakGlassGrantView.as_view(), name='staff_break_glass'),
     path('api/staff/break-glass/<uuid:pk>/revoke/', BreakGlassRevokeView.as_view(), name='staff_break_glass_revoke'),
     path('api/staff/invoices/', StaffInvoiceListCreateView.as_view(), name='staff_invoices'),
