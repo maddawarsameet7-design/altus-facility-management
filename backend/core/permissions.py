@@ -450,3 +450,13 @@ class IsStaffChatEnabled(permissions.BasePermission):
         if not getattr(settings, 'STAFF_CHAT_ENABLED', False):
             raise Http404("Not found.")
         return True
+
+
+class IsStaffChangeRequestsEnabled(permissions.BasePermission):
+    """Returns 404 when STAFF_CHANGE_REQUESTS_ENABLED is False."""
+    def has_permission(self, request, view):
+        from django.conf import settings
+        from django.http import Http404
+        if not getattr(settings, 'STAFF_CHANGE_REQUESTS_ENABLED', False):
+            raise Http404("Not found.")
+        return True

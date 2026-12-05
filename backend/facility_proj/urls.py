@@ -85,6 +85,15 @@ from core.views_staff_chat import (
     StaffChatChannelListCreateView, StaffChatMessageListCreateView,
     StaffChatMessageDetailView, StaffChatAttachmentView, StaffDMAdminAccessView,
 )
+from core.views_change_requests import (
+    ConfigLoadErrorReportView,
+    PublicConfigBundleView,
+    StaffChangeRequestActionView,
+    StaffChangeRequestListCreateView,
+    StaffChangeRequestPreviewView,
+    StaffCodeReleaseRecordView,
+    StaffConfigBundleListView,
+)
 
 router = DefaultRouter()
 router.register(r'clients', ClientProfileViewSet, basename='client')
@@ -237,6 +246,13 @@ urlpatterns = [
     path('api/staff/break-glass/<uuid:pk>/revoke/', BreakGlassRevokeView.as_view(), name='staff_break_glass_revoke'),
     path('api/staff/invoices/', StaffInvoiceListCreateView.as_view(), name='staff_invoices'),
     path('api/staff/invoices/<uuid:pk>/approve/', StaffInvoiceApproveView.as_view(), name='staff_invoice_approve'),
+    path('api/staff/change-requests/', StaffChangeRequestListCreateView.as_view(), name='staff_change_requests'),
+    path('api/staff/change-requests/<uuid:pk>/', StaffChangeRequestActionView.as_view(), name='staff_change_request_action'),
+    path('api/staff/change-requests/<uuid:pk>/preview/', StaffChangeRequestPreviewView.as_view(), name='staff_change_request_preview'),
+    path('api/staff/config-bundles/', StaffConfigBundleListView.as_view(), name='staff_config_bundles'),
+    path('api/staff/release-records/', StaffCodeReleaseRecordView.as_view(), name='staff_release_records'),
+    path('api/config/bundle/', PublicConfigBundleView.as_view(), name='public_config_bundle'),
+    path('api/config/error/', ConfigLoadErrorReportView.as_view(), name='public_config_error'),
     
     # Router-generated API endpoints
     path('api/', include(router.urls)),
