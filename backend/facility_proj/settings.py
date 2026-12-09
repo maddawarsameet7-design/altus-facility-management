@@ -358,4 +358,12 @@ STAFF_CHANGE_REQUESTS_ENABLED = os.environ.get('STAFF_CHANGE_REQUESTS_ENABLED', 
 CONFIG_BUNDLE_SIGNING_KEY = os.environ.get('CONFIG_BUNDLE_SIGNING_KEY', '')
 STAFF_CHANGE_AUTO_ROLLBACK_ENABLED = os.environ.get('STAFF_CHANGE_AUTO_ROLLBACK_ENABLED', 'False').lower() in ('true', '1', 'yes')
 CONFIG_ERROR_SPIKE_THRESHOLD = int(os.environ.get('CONFIG_ERROR_SPIKE_THRESHOLD', '10'))
+STAFF_FROM_EMAIL = os.environ.get('STAFF_FROM_EMAIL', 'admin@altsan.com')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', STAFF_FROM_EMAIL)
+EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend')
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 'yes')
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 

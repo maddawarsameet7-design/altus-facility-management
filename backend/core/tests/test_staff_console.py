@@ -655,3 +655,31 @@ class TestManagementCommandsAndSecurityChecks:
         }):
             with pytest.raises(ImproperlyConfigured):
                 validate_production_settings()
+
+    @override_settings(
+        STAFF_CONSOLE_ENABLED=True,
+        EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    )
+    def test_staff_enrollment_and_reissue_emails_sent_from_admin_altsan_com(self):
+        from django.core import mail
+        sa_user, _ = _create_staff('sa_mail', 'SUPER_ADMIN')
+        sa_client, _ = _auth_client_for_staff(sa_user)
+        mail.outbox.clear()
+        res = sa_client.post('/api/staff/users/', {
+            'email': 'new_ops@altsan.com',
+            'full_name': 'New Ops',
+            'staff_role': 'OPS_MANAGER',
+            'department': 'Operations',
+            'password': 'StrongPassword!99',
+        }, format='json')
+        assert res.status_code == 201
+        assert len(mail.outbox) == 1
+        assert mail.outbox[0].from_email == 'admin@altsan.com'
+        assert mail.outbox[0].to == ['new_ops@altsan.com']
+
+        uid = res.data['id']
+        reissue = sa_client.post(f'/api/staff/users/{uid}/reissue-enrollment/', {}, format='json')
+        assert reissue.status_code == 200
+        assert len(mail.outbox) == 2
+        assert mail.outbox[1].from_email == 'admin@altsan.com'
+        assert mail.outbox[1].to == ['new_ops@altsan.com']

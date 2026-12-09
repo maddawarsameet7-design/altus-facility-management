@@ -754,7 +754,7 @@ class StaffUserListCreateView(APIView):
                 f"Use this one-time enrollment token (expires in 24 hours) on Console MFA enrollment:\n"
                 f"{enrollment_token}\n"
             ),
-            from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@altsan.com'),
+            from_email=getattr(settings, 'STAFF_FROM_EMAIL', 'admin@altsan.com'),
             recipient_list=[email],
             fail_silently=True,
         )
@@ -784,6 +784,17 @@ class StaffReissueEnrollmentView(APIView):
             return Response({'detail': 'MFA is already enrolled for this user.'}, status=status.HTTP_400_BAD_REQUEST)
 
         enrollment_token = create_enrollment_token(profile, created_by=request.user, hours=24)
+        send_mail(
+            subject='Altsan Console — One-Time MFA Enrollment',
+            message=(
+                f"A new one-time MFA enrollment token has been issued for {target.email}.\n"
+                f"Use this token (expires in 24 hours) on Console MFA enrollment:\n"
+                f"{enrollment_token}\n"
+            ),
+            from_email=getattr(settings, 'STAFF_FROM_EMAIL', 'admin@altsan.com'),
+            recipient_list=[target.email],
+            fail_silently=True,
+        )
         _log_staff_event(
             request, request.user, 'STAFF_ENROLLMENT_TOKEN_ISSUED',
             category='SECURITY', object_type='StaffProfile', object_id=profile.id,
