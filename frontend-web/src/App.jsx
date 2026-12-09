@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
-import { requestApi, reviewApi } from './utils/api';
+import { requestApi, reviewApi, resolveApiBaseUrl } from './utils/api';
+import { fetchAndApplyConfigBundle } from './utils/configBundle';
 import useStore from './store/useStore';
 import { 
   Home,
@@ -99,7 +100,16 @@ const MainLayout = () => {
   const [activeCheckout, setActiveCheckout] = useState(null);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showJoinModal, setShowJoinModal] = useState(false);
+  const [configBanner, setConfigBanner] = useState(null);
   const { isDark, toggleTheme } = useTheme();
+
+  useEffect(() => {
+    fetchAndApplyConfigBundle({
+      apiBaseUrl: resolveApiBaseUrl(),
+      clientType: currentSociety?.client_type || '',
+      societyId: currentSociety?.id || '',
+    }).then((res) => setConfigBanner(res?.banner || null));
+  }, [currentSociety?.id, currentSociety?.client_type]);
 
   const fetchRequests = useCallback(async () => {
     try {
@@ -332,6 +342,23 @@ const MainLayout = () => {
       isDark={isDark}
       sidebarVariant="themed"
     >
+      {configBanner?.active && (
+        <div
+          role="status"
+          style={{
+            margin: '0 0 12px',
+            padding: '10px 14px',
+            borderRadius: 10,
+            background: 'var(--bg-surface, #ffffff)',
+            border: '1px solid var(--border-subtle, #e2e8f0)',
+            color: 'var(--text-primary, #0f172a)',
+            fontSize: 13,
+          }}
+        >
+          <strong>{configBanner.title_en}</strong>
+          {configBanner.markdown_en ? ` — ${configBanner.markdown_en}` : ''}
+        </div>
+      )}
       <Suspense fallback={<div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>Loading workspace...</div>}>
       <Routes>
         <Route 

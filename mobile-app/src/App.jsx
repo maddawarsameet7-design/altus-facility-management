@@ -17,6 +17,7 @@ import {
 } from './services/offlineQueue.js';
 import { getDeviceId } from './utils/uuid.js';
 import { useI18n } from './context/I18nContext.jsx';
+import { fetchAndApplyConfigBundle } from './utils/configBundle.js';
 
 function App() {
   const { locale, setLocale, t, getFriendlyError } = useI18n();
@@ -29,6 +30,15 @@ function App() {
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [isSyncing, setIsSyncing] = useState(false);
   const [clockDriftAlert, setClockDriftAlert] = useState(getIsClockDrifted());
+  const [configBanner, setConfigBanner] = useState(null);
+
+  useEffect(() => {
+    fetchAndApplyConfigBundle({
+      apiBaseUrl: API_BASE,
+      clientType: user?.client_type || '',
+      societyId: user?.society_id || '',
+    }).then((res) => setConfigBanner(res?.banner || null));
+  }, [user?.client_type, user?.society_id]);
 
   // Phone + OTP State
   const [phone, setPhone] = useState('');
@@ -683,6 +693,22 @@ function App() {
   // ── Authenticated App Shell ────────────────────────────────────
   return (
     <div className="mobile-app-wrapper" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      {configBanner?.active && (
+        <div
+          role="status"
+          style={{
+            background: 'var(--bg-surface, #1e293b)',
+            color: 'var(--text-primary, #f8fafc)',
+            padding: '8px 12px',
+            fontSize: '12px',
+            borderBottom: '1px solid rgba(148,163,184,0.25)',
+          }}
+        >
+          <strong>{locale === 'hi' && configBanner.title_hi ? configBanner.title_hi : configBanner.title_en}</strong>
+          {' — '}
+          {locale === 'hi' && configBanner.markdown_hi ? configBanner.markdown_hi : configBanner.markdown_en}
+        </div>
+      )}
       {/* Staging Environment Banner (Amendment 6 & 7) */}
       {isStagingEnv && (
         <div
