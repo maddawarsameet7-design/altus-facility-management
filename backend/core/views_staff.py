@@ -748,11 +748,19 @@ class StaffUserListCreateView(APIView):
         )
         enrollment_token = create_enrollment_token(profile, created_by=request.user, hours=24)
         send_mail(
-            subject='Altsan Console — One-Time MFA Enrollment',
+            subject='Welcome to Altsan Console — Staff Account & MFA Enrollment',
             message=(
-                f"Your Altsan Console account ({email}) has been created.\n"
-                f"Use this one-time enrollment token (expires in 24 hours) on Console MFA enrollment:\n"
-                f"{enrollment_token}\n"
+                f"Hello {full_name or username},\n\n"
+                f"Your Altsan Console staff account has been created.\n"
+                f"- Console URL: https://console.altsan.com\n"
+                f"- Staff Email / Username: {email}\n"
+                f"- Assigned Role: {staff_role}\n"
+                f"- Department: {department or 'Operations'}\n\n"
+                f"One-Time MFA Enrollment Token (expires in 24 hours, single use):\n"
+                f"{enrollment_token}\n\n"
+                f"Please sign in at https://console.altsan.com using your initial password (shared separately by your Super Admin) "
+                f"and complete MFA enrollment with this token.\n\n"
+                f"— Altsan Admin (admin@altsan.com)\n"
             ),
             from_email=getattr(settings, 'STAFF_FROM_EMAIL', 'admin@altsan.com'),
             recipient_list=[email],

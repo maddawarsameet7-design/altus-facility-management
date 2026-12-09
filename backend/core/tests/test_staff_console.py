@@ -676,6 +676,11 @@ class TestManagementCommandsAndSecurityChecks:
         assert len(mail.outbox) == 1
         assert mail.outbox[0].from_email == 'admin@altsan.com'
         assert mail.outbox[0].to == ['new_ops@altsan.com']
+        assert 'https://console.altsan.com' in mail.outbox[0].body
+        assert 'OPS_MANAGER' in mail.outbox[0].body
+        assert 'Operations' in mail.outbox[0].body
+        assert res.data['enrollment_token'] in mail.outbox[0].body
+        assert 'StrongPassword!99' not in mail.outbox[0].body
 
         uid = res.data['id']
         reissue = sa_client.post(f'/api/staff/users/{uid}/reissue-enrollment/', {}, format='json')
