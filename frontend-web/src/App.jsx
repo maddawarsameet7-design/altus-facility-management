@@ -414,7 +414,7 @@ const MainLayout = () => {
       currentSociety={currentSociety}
       societies={(authContext?.memberships || []).map((m) => ({ id: m.client_id, name: m.name, client_type: m.client_type }))}
       onSelectSociety={(soc) => handleSelectClient(soc.id)}
-      onOpenJoinModal={() => setShowJoinModal(true)}
+      onOpenJoinModal={activeMembership?.client_type === 'SOCIETY' ? () => setShowJoinModal(true) : undefined}
       navItems={navItems}
       activePath={location.pathname}
       onNavigate={(path) => navigate(path)}
