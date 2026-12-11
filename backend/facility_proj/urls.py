@@ -94,6 +94,7 @@ from core.views_change_requests import (
     StaffCodeReleaseRecordView,
     StaffConfigBundleListView,
 )
+from core.auth_context import AuthContextSelectView, AuthContextView
 from core.views_pos import (
     POSAggregatorWebhookView,
     POSKDSView,
@@ -148,6 +149,8 @@ urlpatterns = [
     path('api/auth/register/', RegisterView.as_view(), name='register'),
     path('api/auth/otp/request/', WorkerOTPRequestView.as_view(), name='worker_otp_request'),
     path('api/auth/otp/verify/', WorkerOTPVerifyView.as_view(), name='worker_otp_verify'),
+    path('api/auth/context/', AuthContextView.as_view(), name='auth_context'),
+    path('api/auth/context/select/', AuthContextSelectView.as_view(), name='auth_context_select'),
     path('api/health/', HealthCheckView.as_view(), name='health_check'),
     
     # User profile & dashboard (must be before the router include)

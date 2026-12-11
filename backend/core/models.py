@@ -22,6 +22,8 @@ class User(AbstractUser):
         ('AUDITOR', 'Auditor (Read-Only)'),
         ('WORKER', 'Facility Worker'),
         ('SUPERVISOR', 'Facility Supervisor'),
+        ('CASHIER', 'POS Cashier'),
+        ('KITCHEN', 'Kitchen Display'),
         ('DIRECTOR', 'Platform Director'),
         ('STAFF', 'Altsan Internal Staff'),
     ]
@@ -67,6 +69,8 @@ class Society(models.Model):
         ('SOCIETY', 'Housing Society'),
         ('HOSPITAL', 'Hospital / Healthcare'),
         ('OFFICE', 'Corporate / Office'),
+        ('RESTAURANT', 'Restaurant / F&B'),
+        ('HOTEL', 'Hotel / Hospitality'),
     ]
     client_group = models.ForeignKey(
         ClientGroup, on_delete=models.SET_NULL, null=True, blank=True, related_name='societies'
@@ -147,6 +151,8 @@ class Membership(models.Model):
         ('BILLING_CONTACT', 'Billing Contact'),
         ('AUDITOR', 'Auditor (Read-Only)'),
         ('SUPERVISOR', 'Supervisor'),
+        ('CASHIER', 'POS Cashier'),
+        ('KITCHEN', 'Kitchen Display'),
     ]
     role = models.CharField(max_length=24, choices=ROLE_CHOICES, default='MEMBER')
     flat_or_unit = models.CharField(max_length=50, blank=True, null=True)
@@ -161,6 +167,16 @@ class Membership(models.Model):
 
     def __str__(self):
         return f"{self.user.username} @ {self.society.name} [{self.role}]"
+
+
+class UserPreference(models.Model):
+    """Stores per-user client workspace selection (validated server-side on read/write)."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='preference')
+    last_used_client = models.ForeignKey(
+        Society, null=True, blank=True, on_delete=models.SET_NULL, related_name='preferred_by_users'
+    )
+    updated_at = models.DateTimeField(auto_now=True)
 
 
 class SocietySettings(models.Model):
@@ -260,6 +276,8 @@ class InviteCode(models.Model):
         ('BILLING_CONTACT', 'Billing Contact'),
         ('AUDITOR', 'Auditor (Read-Only)'),
         ('SUPERVISOR', 'Supervisor'),
+        ('CASHIER', 'POS Cashier'),
+        ('KITCHEN', 'Kitchen Display'),
     ]
     role = models.CharField(max_length=24, choices=ROLE_CHOICES, default='MEMBER')
     code = models.CharField(max_length=30, unique=True, default=_generate_invite_code)

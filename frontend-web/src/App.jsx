@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
-import { requestApi, reviewApi, resolveApiBaseUrl } from './utils/api';
+import { requestApi, reviewApi, resolveApiBaseUrl, authApi } from './utils/api';
 import { fetchAndApplyConfigBundle } from './utils/configBundle';
+import { isRouteAllowed, resolvePostLoginRoute } from './utils/loginRouting';
+import { ChooseWorkspacePage, NoAccessPage, NotAvailablePage } from './components/RoutingPages';
 import useStore from './store/useStore';
 import { 
   Home,
@@ -82,7 +84,8 @@ const getIconForCategory = (name) => {
 
 const MainLayout = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(!!localStorage.getItem('altsan_token'));
-  const [currentRole, setCurrentRole] = useState(localStorage.getItem('altsan_role') || 'member');
+  const [authContext, setAuthContext] = useState(null);
+  const [portalBlocked, setPortalBlocked] = useState(null);
   const [currentUser, setCurrentUser] = useState(localStorage.getItem('altsan_user') || null);
   const navigate = useNavigate();
 
@@ -103,6 +106,61 @@ const MainLayout = () => {
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [configBanner, setConfigBanner] = useState(null);
   const { isDark, toggleTheme } = useTheme();
+
+  const activeMembership = React.useMemo(() => {
+    const list = authContext?.memberships || [];
+    if (!list.length) return null;
+    const targetId = currentSociety?.id || authContext?.default_client_id;
+    return list.find((m) => String(m.client_id) === String(targetId)) || list[0];
+  }, [authContext, currentSociety?.id]);
+
+  const currentRole = String(activeMembership?.roles?.[0] || 'MEMBER').toLowerCase();
+
+  const refreshAuthContext = useCallback(async ({ navigateOnLoad = false } = {}) => {
+    if (!localStorage.getItem('altsan_token')) return;
+    try {
+      const { data } = await authApi.getContext();
+      setPortalBlocked(null);
+      setAuthContext(data);
+      const list = data.memberships || [];
+      const defaultSoc = list.find((m) => String(m.client_id) === String(data.default_client_id)) || list[0];
+      if (defaultSoc) {
+        setCurrentSociety({ id: defaultSoc.client_id, name: defaultSoc.name, client_type: defaultSoc.client_type });
+      }
+      if (navigateOnLoad) {
+        const params = new URLSearchParams(window.location.search);
+        const dest = resolvePostLoginRoute(data, params.get('next') || '');
+        navigate(dest, { replace: true });
+      }
+    } catch (err) {
+      if (err.response?.status === 401) {
+        setIsAuthenticated(false);
+        setAuthContext(null);
+        navigate('/login');
+      } else if (err.response?.status === 403 && err.response?.data?.portal) {
+        setPortalBlocked(err.response.data);
+        setAuthContext({ memberships: [] });
+        navigate('/no-access', { replace: true });
+      }
+    }
+  }, [navigate, setCurrentSociety]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      refreshAuthContext({ navigateOnLoad: false });
+    }
+    const onRefresh = (ev) => {
+      if (ev?.detail?.status === 401) {
+        setIsAuthenticated(false);
+        setAuthContext(null);
+        navigate('/login');
+      } else {
+        refreshAuthContext({ navigateOnLoad: false });
+      }
+    };
+    window.addEventListener('altsan-auth-context-refresh', onRefresh);
+    return () => window.removeEventListener('altsan-auth-context-refresh', onRefresh);
+  }, [isAuthenticated, refreshAuthContext, navigate]);
 
   useEffect(() => {
     fetchAndApplyConfigBundle({
@@ -191,24 +249,26 @@ const MainLayout = () => {
     }
   };
 
-  const handleLoginSuccess = (payload) => {
-    // Normalize role to lowercase for consistent UI logic
-    const normalizedRole = payload.role.toLowerCase();
-    
+  const handleLoginSuccess = async (payload) => {
     setIsAuthenticated(true);
-    setCurrentRole(normalizedRole);
     setCurrentUser(payload.username);
-    
-    localStorage.setItem('altsan_role', normalizedRole);
     localStorage.setItem('altsan_user', payload.username);
-    
-    if (normalizedRole === 'worker') navigate('/worker');
-    else if (normalizedRole === 'supervisor') navigate('/supervisor');
-    else if (normalizedRole === 'chairman' || normalizedRole === 'client_admin') navigate('/chairman');
-    else if (normalizedRole === 'billing_contact') navigate('/billing');
-    else if (normalizedRole === 'auditor') navigate('/auditor');
-    else if (normalizedRole === 'site_manager') navigate('/board');
-    else navigate('/');
+    localStorage.removeItem('altsan_role');
+    await refreshAuthContext({ navigateOnLoad: true });
+  };
+
+  const handleSelectClient = async (clientId) => {
+    try {
+      const { data } = await authApi.selectClient(clientId);
+      setAuthContext(data);
+      const chosen = (data.memberships || []).find((m) => String(m.client_id) === String(clientId));
+      if (chosen) {
+        setCurrentSociety({ id: chosen.client_id, name: chosen.name, client_type: chosen.client_type });
+        navigate(chosen.home_route || '/');
+      }
+    } catch {
+      await refreshAuthContext({ navigateOnLoad: false });
+    }
   };
 
   const handleReviewSubmit = async (reviewData) => {
@@ -225,7 +285,8 @@ const MainLayout = () => {
     if(e) e.preventDefault();
     localStorage.clear();
     setIsAuthenticated(false);
-    setCurrentRole('member');
+    setAuthContext(null);
+    setPortalBlocked(null);
     setCurrentUser(null);
     navigate('/login');
   };
@@ -315,31 +376,30 @@ const MainLayout = () => {
 
   const navItems = getNavItemsForRole(currentRole);
 
+  useEffect(() => {
+    if (!isAuthenticated || !authContext) return;
+    if ((authContext.memberships || []).length === 0 && location.pathname !== '/no-access') {
+      navigate('/no-access', { replace: true });
+      return;
+    }
+    if (activeMembership && !isRouteAllowed(location.pathname, activeMembership)) {
+      navigate(activeMembership.home_route || '/', { replace: true });
+    }
+  }, [isAuthenticated, authContext, activeMembership, location.pathname, navigate]);
+
   return (
     <AppShell
       currentRole={currentRole}
       currentUser={currentUser || 'User'}
       currentSociety={currentSociety}
-      societies={societies}
-      onSelectSociety={(soc) => {
-        setCurrentSociety(soc);
-        fetchRequests();
-      }}
+      societies={(authContext?.memberships || []).map((m) => ({ id: m.client_id, name: m.name, client_type: m.client_type }))}
+      onSelectSociety={(soc) => handleSelectClient(soc.id)}
       onOpenJoinModal={() => setShowJoinModal(true)}
       navItems={navItems}
       activePath={location.pathname}
       onNavigate={(path) => navigate(path)}
       onSignOut={handleSignOut}
       onToggleTheme={toggleTheme}
-      onRoleChange={(newRole) => {
-        const normalized = newRole.toLowerCase();
-        setCurrentRole(normalized);
-        localStorage.setItem('altsan_role', normalized);
-        if (normalized === 'supervisor') navigate('/supervisor');
-        else if (normalized === 'chairman') navigate('/chairman');
-        else if (normalized === 'worker') navigate('/worker');
-        else navigate('/');
-      }}
       isDark={isDark}
       sidebarVariant="themed"
     >
@@ -405,6 +465,9 @@ const MainLayout = () => {
         <Route path="/admin/verification" element={<WorkerVerification />} />
         <Route path="/admin/analytics" element={<AdminAnalytics />} />
         <Route path="/tracking" element={<TrackingMap />} />
+        <Route path="/no-access" element={<NoAccessPage portalBlocked={portalBlocked} onSignOut={handleSignOut} />} />
+        <Route path="/choose-workspace" element={<ChooseWorkspacePage memberships={authContext?.memberships || []} onSelectClient={handleSelectClient} />} />
+        <Route path="/not-available" element={<NotAvailablePage reason={new URLSearchParams(location.search).get('reason') || 'portal_unbuilt'} clientType={activeMembership?.client_type || 'SOCIETY'} onGoHome={() => navigate('/choose-workspace')} />} />
       </Routes>
       </Suspense>
 

@@ -77,9 +77,14 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('altsan_token');
-      // Potential redirect to login if we had window access here
+    const statusCode = error.response?.status;
+    if (statusCode === 401 || statusCode === 403) {
+      if (statusCode === 401) {
+        localStorage.removeItem('altsan_token');
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('altsan-auth-context-refresh', { detail: { status: statusCode } }));
+      }
     }
     return Promise.reject(error);
   }
@@ -89,6 +94,8 @@ export const authApi = {
   login: (credentials) => api.post('auth/login/', credentials),
   refresh: (refresh) => api.post('auth/refresh/', { refresh }),
   register: (data) => api.post('auth/register/', data),
+  getContext: () => api.get('auth/context/'),
+  selectClient: (client_id) => api.post('auth/context/select/', { client_id }),
 };
 
 export const userApi = {
