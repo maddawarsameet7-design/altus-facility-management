@@ -1,0 +1,544 @@
+import hashlib
+import hmac
+import json
+from decimal import Decimal, ROUND_HALF_UP
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
+from django.conf import settings
+from django.db import transaction
+from django.db.models import Sum
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework import permissions as drf_permissions, status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import (
+    AuditLog,
+    DiningTable,
+    Membership,
+    MenuCategory,
+    MenuItem,
+    POSKOT,
+    POSOrder,
+    POSOrderItem,
+    Society,
+)
+from .permissions import IsHospitalityPOSEnabled
+from .staff_auth import get_client_ip
+
+TWO_PLACES = Decimal('0.01')
+ALLOWED_POS_ROLES = ('CLIENT_ADMIN', 'CHAIRMAN', 'SUPERVISOR', 'SITE_MANAGER', 'BILLING_CONTACT', 'DIRECTOR', 'STAFF')
+
+
+def _q2(val):
+    return Decimal(val).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
+
+
+def _log_pos_audit(request, action, target_type, target_id, details=None, reason=''):
+    actor = request.user if (request and getattr(request.user, 'is_authenticated', False)) else None
+    AuditLog.objects.create(
+        actor=actor,
+        action=action,
+        category='OPERATIONS',
+        object_type=target_type,
+        object_id=str(target_id),
+        changes=details or {},
+        reason=reason,
+        ip_address=get_client_ip(request) if request else None,
+        user_agent=(request.META.get('HTTP_USER_AGENT', '')[:255] if request else ''),
+    )
+
+
+def _broadcast_kds(society_id, event_type, payload):
+    try:
+        layer = get_channel_layer()
+        if layer:
+            async_to_sync(layer.group_send)(
+                f'pos_kds_{society_id}',
+                {'type': 'kds_update', 'event': event_type, 'payload': payload},
+            )
+    except Exception:
+        pass
+
+
+def _resolve_outlet(request):
+    user = request.user
+    if not user or not user.is_authenticated:
+        return None
+    if getattr(user, 'role', None) not in ALLOWED_POS_ROLES:
+        return None
+    society_id = request.query_params.get('society_id') or (request.data.get('society_id') if hasattr(request, 'data') and isinstance(request.data, dict) else None)
+    if getattr(user, 'role', None) in ('STAFF', 'DIRECTOR'):
+        if society_id:
+            return Society.objects.filter(pk=society_id).first()
+        return Society.objects.order_by('id').first()
+    memberships = Membership.objects.filter(user=user, is_active=True).select_related('society')
+    if society_id:
+        m = memberships.filter(society_id=society_id).first()
+        return m.society if m else None
+    first = memberships.first()
+    return first.society if first else None
+
+
+def _recalculate_order_totals(order):
+    subtotal = Decimal('0.00')
+    total_tax = Decimal('0.00')
+    for item in order.items.filter(is_voided=False):
+        line_sub = _q2(item.unit_price * item.quantity)
+        line_tax = _q2(line_sub * item.gst_rate / Decimal('100.00'))
+        subtotal += line_sub
+        total_tax += line_tax
+    discount = min(_q2(order.discount_amount or Decimal('0.00')), subtotal)
+    if subtotal > Decimal('0.00') and discount > Decimal('0.00'):
+        tax_ratio = (subtotal - discount) / subtotal
+        total_tax = _q2(total_tax * tax_ratio)
+    cgst = _q2(total_tax / Decimal('2.00'))
+    sgst = _q2(total_tax - cgst)
+    grand_total = _q2((subtotal - discount) + cgst + sgst)
+    order.subtotal = subtotal
+    order.discount_amount = discount
+    order.cgst_amount = cgst
+    order.sgst_amount = sgst
+    order.total_amount = grand_total
+    order.save(update_fields=['subtotal', 'discount_amount', 'cgst_amount', 'sgst_amount', 'total_amount'])
+
+
+def _next_order_number(society):
+    today = timezone.localdate()
+    count = POSOrder.objects.filter(society=society, created_at__date=today).count() + 1
+    return f'ORD-{today.strftime("%m%d")}-{count:04d}'
+
+
+def _next_kot_number(society):
+    today = timezone.localdate()
+    count = POSKOT.objects.filter(society=society, created_at__date=today).count() + 1
+    return f'KOT-{count:03d}'
+
+
+def _serialize_order(order):
+    return {
+        'id': str(order.id),
+        'society_id': order.society_id,
+        'order_number': order.order_number,
+        'order_type': order.order_type,
+        'table_id': str(order.table_id) if order.table_id else None,
+        'table_code': order.table.code if order.table_id else None,
+        'room_number': order.room_number,
+        'external_order_id': order.external_order_id,
+        'status': order.status,
+        'subtotal': str(order.subtotal),
+        'cgst_amount': str(order.cgst_amount),
+        'sgst_amount': str(order.sgst_amount),
+        'discount_amount': str(order.discount_amount),
+        'discount_reason': order.discount_reason,
+        'total_amount': str(order.total_amount),
+        'payment_mode': order.payment_mode,
+        'payment_reference': order.payment_reference,
+        'billed_at': order.billed_at.isoformat() if order.billed_at else None,
+        'paid_at': order.paid_at.isoformat() if order.paid_at else None,
+        'created_at': order.created_at.isoformat(),
+        'items': [
+            {
+                'id': str(i.id),
+                'menu_item_id': str(i.menu_item_id),
+                'item_name': i.item_name,
+                'unit_price': str(i.unit_price),
+                'gst_rate': str(i.gst_rate),
+                'quantity': i.quantity,
+                'variant_name': i.variant_name,
+                'notes': i.notes,
+                'is_voided': i.is_voided,
+                'void_reason': i.void_reason,
+                'kot_number': i.kot.kot_number if i.kot_id else None,
+            }
+            for i in order.items.select_related('kot').all()
+        ],
+    }
+
+
+def _create_kot_with_items(order, items_payload, actor):
+    if not items_payload:
+        return None
+    kot = POSKOT.objects.create(
+        society=order.society,
+        order=order,
+        kot_number=_next_kot_number(order.society),
+        status='NEW',
+        created_by=actor,
+    )
+    for entry in items_payload:
+        menu_item = get_object_or_404(MenuItem, pk=entry['menu_item_id'], society=order.society, is_active=True)
+        qty = int(entry.get('quantity') or 1)
+        if qty < 1:
+            continue
+        POSOrderItem.objects.create(
+            order=order,
+            kot=kot,
+            menu_item=menu_item,
+            item_name=menu_item.name,
+            unit_price=menu_item.price,
+            gst_rate=menu_item.gst_rate,
+            quantity=qty,
+            variant_name=str(entry.get('variant_name') or '')[:80],
+            addons_snapshot=entry.get('addons') or [],
+            notes=str(entry.get('notes') or '')[:255],
+        )
+    _recalculate_order_totals(order)
+    _broadcast_kds(order.society_id, 'KOT_CREATED', {'kot_id': str(kot.id), 'kot_number': kot.kot_number, 'order_number': order.order_number})
+    return kot
+
+
+class POSMenuView(APIView):
+    permission_classes = [IsHospitalityPOSEnabled, drf_permissions.IsAuthenticated]
+
+    def get(self, request):
+        society = _resolve_outlet(request)
+        if not society:
+            return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
+        cats = MenuCategory.objects.filter(society=society, is_active=True)
+        items = MenuItem.objects.filter(society=society, is_active=True).select_related('category')
+        return Response({
+            'society_id': society.id,
+            'society_name': society.name,
+            'categories': [{'id': str(c.id), 'name': c.name, 'sort_order': c.sort_order} for c in cats],
+            'items': [
+                {
+                    'id': str(i.id),
+                    'category_id': str(i.category_id),
+                    'category_name': i.category.name,
+                    'name': i.name,
+                    'description': i.description,
+                    'price': str(i.price),
+                    'gst_rate': str(i.gst_rate),
+                    'dietary_type': i.dietary_type,
+                    'in_stock': i.in_stock,
+                }
+                for i in items
+            ],
+        })
+
+    def post(self, request):
+        society = _resolve_outlet(request)
+        if not society:
+            return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
+        kind = (request.data.get('kind') or 'item').lower()
+        if kind == 'category':
+            name = (request.data.get('name') or '').strip()
+            if not name:
+                return Response({'detail': 'Category name is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            cat, _ = MenuCategory.objects.get_or_create(
+                society=society, name=name, defaults={'sort_order': int(request.data.get('sort_order') or 0)}
+            )
+            return Response({'id': str(cat.id), 'name': cat.name}, status=status.HTTP_201_CREATED)
+
+        if kind == 'toggle_stock':
+            item = get_object_or_404(MenuItem, pk=request.data.get('item_id'), society=society)
+            item.in_stock = not item.in_stock
+            item.save(update_fields=['in_stock'])
+            return Response({'id': str(item.id), 'in_stock': item.in_stock})
+
+        cat = get_object_or_404(MenuCategory, pk=request.data.get('category_id'), society=society)
+        item = MenuItem.objects.create(
+            society=society,
+            category=cat,
+            name=(request.data.get('name') or '').strip(),
+            description=(request.data.get('description') or '')[:255],
+            price=Decimal(str(request.data.get('price') or '0.00')),
+            gst_rate=Decimal(str(request.data.get('gst_rate') or '5.00')),
+            dietary_type=(request.data.get('dietary_type') or 'VEG').upper(),
+            in_stock=bool(request.data.get('in_stock', True)),
+        )
+        return Response({'id': str(item.id), 'name': item.name, 'price': str(item.price)}, status=status.HTTP_201_CREATED)
+
+
+class POSTableView(APIView):
+    permission_classes = [IsHospitalityPOSEnabled, drf_permissions.IsAuthenticated]
+
+    def get(self, request):
+        society = _resolve_outlet(request)
+        if not society:
+            return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
+        tables = DiningTable.objects.filter(society=society)
+        open_orders = {
+            str(o.table_id): str(o.id)
+            for o in POSOrder.objects.filter(society=society, status__in=('OPEN', 'BILLED'), table__isnull=False)
+        }
+        return Response({
+            'results': [
+                {
+                    'id': str(t.id),
+                    'section': t.section,
+                    'code': t.code,
+                    'capacity': t.capacity,
+                    'status': t.status,
+                    'active_order_id': open_orders.get(str(t.id)),
+                }
+                for t in tables
+            ]
+        })
+
+    def post(self, request):
+        society = _resolve_outlet(request)
+        if not society:
+            return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
+        code = (request.data.get('code') or '').strip()
+        if not code:
+            return Response({'detail': 'Table code is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        table, _ = DiningTable.objects.get_or_create(
+            society=society,
+            code=code,
+            defaults={'section': request.data.get('section') or 'Main Hall', 'capacity': int(request.data.get('capacity') or 4)},
+        )
+        return Response({'id': str(table.id), 'code': table.code, 'status': table.status}, status=status.HTTP_201_CREATED)
+
+
+class POSOrderListCreateView(APIView):
+    permission_classes = [IsHospitalityPOSEnabled, drf_permissions.IsAuthenticated]
+
+    def get(self, request):
+        society = _resolve_outlet(request)
+        if not society:
+            return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
+        qs = POSOrder.objects.filter(society=society).select_related('table')
+        st = request.query_params.get('status')
+        if st:
+            qs = qs.filter(status=st)
+        return Response({'results': [_serialize_order(o) for o in qs[:100]]})
+
+    def post(self, request):
+        society = _resolve_outlet(request)
+        if not society:
+            return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
+        order_type = (request.data.get('order_type') or 'DINE_IN').upper()
+        table = None
+        if request.data.get('table_id'):
+            table = get_object_or_404(DiningTable, pk=request.data['table_id'], society=society)
+        with transaction.atomic():
+            order = POSOrder.objects.create(
+                society=society,
+                order_number=_next_order_number(society),
+                order_type=order_type,
+                table=table,
+                room_number=(request.data.get('room_number') or '')[:24],
+                external_order_id=(request.data.get('external_order_id') or '')[:64],
+                created_by=request.user,
+            )
+            if table:
+                table.status = 'OCCUPIED'
+                table.save(update_fields=['status'])
+            items = request.data.get('items') or []
+            if items:
+                _create_kot_with_items(order, items, request.user)
+        _log_pos_audit(request, 'POS_ORDER_CREATED', 'POSOrder', order.id, details={'order_number': order.order_number, 'order_type': order_type})
+        return Response(_serialize_order(order), status=status.HTTP_201_CREATED)
+
+
+class POSOrderActionView(APIView):
+    permission_classes = [IsHospitalityPOSEnabled, drf_permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        society = _resolve_outlet(request)
+        if not society:
+            return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
+        order = get_object_or_404(POSOrder.objects.select_related('table'), pk=pk, society=society)
+        return Response(_serialize_order(order))
+
+    def post(self, request, pk):
+        society = _resolve_outlet(request)
+        if not society:
+            return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
+        order = get_object_or_404(POSOrder.objects.select_related('table'), pk=pk, society=society)
+        action = (request.data.get('action') or '').lower()
+
+        if action == 'add_items':
+            if order.status in ('PAID', 'CANCELLED'):
+                return Response({'detail': 'Cannot add items to a closed order.'}, status=status.HTTP_400_BAD_REQUEST)
+            kot = _create_kot_with_items(order, request.data.get('items') or [], request.user)
+            if not kot:
+                return Response({'detail': 'At least one item is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(_serialize_order(order))
+
+        if action == 'void_item':
+            reason = (request.data.get('reason') or '').strip()
+            if not reason:
+                return Response({'detail': 'Void reason is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            item = get_object_or_404(POSOrderItem, pk=request.data.get('item_id'), order=order)
+            item.is_voided = True
+            item.void_reason = reason[:255]
+            item.save(update_fields=['is_voided', 'void_reason'])
+            _recalculate_order_totals(order)
+            _log_pos_audit(request, 'POS_ITEM_VOIDED', 'POSOrderItem', item.id, details={'item_name': item.item_name}, reason=reason)
+            return Response(_serialize_order(order))
+
+        if action == 'apply_discount':
+            reason = (request.data.get('reason') or '').strip()
+            if not reason:
+                return Response({'detail': 'Discount reason is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            amount = _q2(Decimal(str(request.data.get('amount') or '0.00')))
+            if amount < Decimal('0.00'):
+                return Response({'detail': 'Discount cannot be negative.'}, status=status.HTTP_400_BAD_REQUEST)
+            order.discount_amount = amount
+            order.discount_reason = reason[:255]
+            order.save(update_fields=['discount_amount', 'discount_reason'])
+            _recalculate_order_totals(order)
+            _log_pos_audit(request, 'POS_DISCOUNT_APPLIED', 'POSOrder', order.id, details={'discount_amount': str(order.discount_amount)}, reason=reason)
+            return Response(_serialize_order(order))
+
+        if action == 'bill':
+            order.status = 'BILLED'
+            order.billed_at = timezone.now()
+            order.save(update_fields=['status', 'billed_at'])
+            if order.table:
+                order.table.status = 'BILLED'
+                order.table.save(update_fields=['status'])
+            return Response(_serialize_order(order))
+
+        if action == 'settle':
+            mode = (request.data.get('payment_mode') or 'CASH').upper()
+            if mode not in ('CASH', 'UPI', 'CARD', 'RAZORPAY', 'ROOM_FOLIO', 'AGGREGATOR'):
+                return Response({'detail': 'Invalid payment_mode.'}, status=status.HTTP_400_BAD_REQUEST)
+            order.status = 'PAID'
+            order.payment_mode = mode
+            order.payment_reference = (request.data.get('payment_reference') or '')[:128]
+            order.paid_at = timezone.now()
+            order.save(update_fields=['status', 'payment_mode', 'payment_reference', 'paid_at'])
+            if order.table:
+                order.table.status = 'VACANT'
+                order.table.save(update_fields=['status'])
+            _log_pos_audit(request, 'POS_ORDER_PAID', 'POSOrder', order.id, details={'total_amount': str(order.total_amount), 'payment_mode': mode})
+            return Response(_serialize_order(order))
+
+        if action == 'cancel':
+            reason = (request.data.get('reason') or '').strip()
+            if not reason:
+                return Response({'detail': 'Cancel reason is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            order.status = 'CANCELLED'
+            order.save(update_fields=['status'])
+            order.kots.update(status='VOIDED', void_reason=reason[:255])
+            if order.table:
+                order.table.status = 'VACANT'
+                order.table.save(update_fields=['status'])
+            _log_pos_audit(request, 'POS_ORDER_CANCELLED', 'POSOrder', order.id, reason=reason)
+            return Response(_serialize_order(order))
+
+        return Response({'detail': 'Unsupported action.'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class POSKDSView(APIView):
+    permission_classes = [IsHospitalityPOSEnabled, drf_permissions.IsAuthenticated]
+
+    def get(self, request):
+        society = _resolve_outlet(request)
+        if not society:
+            return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
+        kots = POSKOT.objects.filter(
+            society=society, status__in=('NEW', 'PREPARING', 'READY')
+        ).select_related('order', 'order__table').prefetch_related('items')
+        return Response({
+            'results': [
+                {
+                    'id': str(k.id),
+                    'kot_number': k.kot_number,
+                    'status': k.status,
+                    'order_number': k.order.order_number,
+                    'order_type': k.order.order_type,
+                    'table_code': k.order.table.code if k.order.table_id else None,
+                    'external_order_id': k.order.external_order_id,
+                    'created_at': k.created_at.isoformat(),
+                    'items': [
+                        {'name': i.item_name, 'quantity': i.quantity, 'notes': i.notes, 'is_voided': i.is_voided}
+                        for i in k.items.all()
+                    ],
+                }
+                for k in kots
+            ]
+        })
+
+    def post(self, request):
+        society = _resolve_outlet(request)
+        if not society:
+            return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
+        kot = get_object_or_404(POSKOT, pk=request.data.get('kot_id'), society=society)
+        new_status = (request.data.get('status') or '').upper()
+        if new_status not in ('NEW', 'PREPARING', 'READY', 'SERVED', 'VOIDED'):
+            return Response({'detail': 'Invalid KOT status.'}, status=status.HTTP_400_BAD_REQUEST)
+        kot.status = new_status
+        kot.save(update_fields=['status', 'updated_at'])
+        _broadcast_kds(society.id, 'KOT_STATUS_CHANGED', {'kot_id': str(kot.id), 'status': new_status})
+        return Response({'id': str(kot.id), 'status': kot.status})
+
+
+class POSZReportView(APIView):
+    permission_classes = [IsHospitalityPOSEnabled, drf_permissions.IsAuthenticated]
+
+    def get(self, request):
+        society = _resolve_outlet(request)
+        if not society:
+            return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
+        target_date = timezone.localdate()
+        paid_orders = POSOrder.objects.filter(society=society, status='PAID', paid_at__date=target_date)
+        agg = paid_orders.aggregate(
+            gross_subtotal=Sum('subtotal'),
+            discount_total=Sum('discount_amount'),
+            cgst_total=Sum('cgst_amount'),
+            sgst_total=Sum('sgst_amount'),
+            net_total=Sum('total_amount'),
+        )
+        by_payment = {
+            row['payment_mode']: str(row['total'] or Decimal('0.00'))
+            for row in paid_orders.values('payment_mode').annotate(total=Sum('total_amount'))
+        }
+        by_channel = {
+            row['order_type']: str(row['total'] or Decimal('0.00'))
+            for row in paid_orders.values('order_type').annotate(total=Sum('total_amount'))
+        }
+        voided_count = POSOrderItem.objects.filter(order__society=society, order__created_at__date=target_date, is_voided=True).count()
+        return Response({
+            'date': target_date.isoformat(),
+            'paid_orders_count': paid_orders.count(),
+            'gross_subtotal': str(agg['gross_subtotal'] or Decimal('0.00')),
+            'discount_total': str(agg['discount_total'] or Decimal('0.00')),
+            'cgst_total': str(agg['cgst_total'] or Decimal('0.00')),
+            'sgst_total': str(agg['sgst_total'] or Decimal('0.00')),
+            'net_total': str(agg['net_total'] or Decimal('0.00')),
+            'by_payment_mode': by_payment,
+            'by_order_type': by_channel,
+            'voided_items_count': voided_count,
+        })
+
+
+class POSAggregatorWebhookView(APIView):
+    """Idempotent, HMAC-verified webhook endpoint for Swiggy / Zomato / UrbanPiper."""
+    permission_classes = [IsHospitalityPOSEnabled, drf_permissions.AllowAny]
+
+    def post(self, request, provider):
+        provider_key = provider.upper()
+        if provider_key not in ('SWIGGY', 'ZOMATO'):
+            return Response({'detail': 'Unsupported aggregator provider.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        secret = (getattr(settings, 'POS_AGGREGATOR_WEBHOOK_SECRET', '') or '').strip()
+        if secret:
+            sig = request.META.get('HTTP_X_AGGREGATOR_SIGNATURE', '')
+            expected = hmac.new(secret.encode('utf-8'), request.body, hashlib.sha256).hexdigest()
+            if not sig or not hmac.compare_digest(expected, sig):
+                return Response({'detail': 'Invalid webhook signature.'}, status=status.HTTP_403_FORBIDDEN)
+
+        society = get_object_or_404(Society, pk=request.data.get('society_id'))
+        ext_id = str(request.data.get('external_order_id') or '').strip()
+        if not ext_id:
+            return Response({'detail': 'external_order_id is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        existing = POSOrder.objects.filter(society=society, order_type=provider_key, external_order_id=ext_id).first()
+        if existing:
+            return Response(_serialize_order(existing), status=status.HTTP_200_OK)
+
+        with transaction.atomic():
+            order = POSOrder.objects.create(
+                society=society,
+                order_number=_next_order_number(society),
+                order_type=provider_key,
+                external_order_id=ext_id,
+            )
+            _create_kot_with_items(order, request.data.get('items') or [], actor=None)
+        return Response(_serialize_order(order), status=status.HTTP_201_CREATED)

@@ -348,3 +348,42 @@ class StaffChatConsumer(AsyncWebsocketConsumer):
 
     async def staff_chat_event(self, event):
         await self.send(text_data=json.dumps(event['payload']))
+
+
+class POSKDSConsumer(AsyncWebsocketConsumer):
+    """Real-time Kitchen Display System (KDS) stream scoped by Society outlet."""
+
+    async def connect(self):
+        from django.conf import settings
+        if not getattr(settings, 'HOSPITALITY_POS_ENABLED', False):
+            await self.close(code=4404)
+            return
+        self.society_id = self.scope['url_route']['kwargs']['society_id']
+        user = self.scope.get('user')
+        if not user or not user.is_authenticated:
+            await self.close(code=4401)
+            return
+        allowed = await self._check_outlet_access(user, self.society_id)
+        if not allowed:
+            await self.close(code=4403)
+            return
+        self.group_name = f'pos_kds_{self.society_id}'
+        await self.channel_layer.group_add(self.group_name, self.channel_name)
+        await self.accept()
+
+    async def disconnect(self, close_code):
+        if hasattr(self, 'group_name'):
+            await self.channel_layer.group_discard(self.group_name, self.channel_name)
+
+    @database_sync_to_async
+    def _check_outlet_access(self, user, society_id):
+        from .models import Membership
+        from .views_pos import ALLOWED_POS_ROLES
+        if getattr(user, 'role', None) not in ALLOWED_POS_ROLES:
+            return False
+        if getattr(user, 'role', None) in ('STAFF', 'DIRECTOR'):
+            return True
+        return Membership.objects.filter(user=user, society_id=society_id, is_active=True).exists()
+
+    async def kds_update(self, event):
+        await self.send(text_data=json.dumps({'event': event['event'], 'payload': event['payload']}))

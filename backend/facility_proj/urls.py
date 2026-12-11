@@ -94,6 +94,15 @@ from core.views_change_requests import (
     StaffCodeReleaseRecordView,
     StaffConfigBundleListView,
 )
+from core.views_pos import (
+    POSAggregatorWebhookView,
+    POSKDSView,
+    POSMenuView,
+    POSOrderActionView,
+    POSOrderListCreateView,
+    POSTableView,
+    POSZReportView,
+)
 
 router = DefaultRouter()
 router.register(r'clients', ClientProfileViewSet, basename='client')
@@ -253,6 +262,13 @@ urlpatterns = [
     path('api/staff/release-records/', StaffCodeReleaseRecordView.as_view(), name='staff_release_records'),
     path('api/config/bundle/', PublicConfigBundleView.as_view(), name='public_config_bundle'),
     path('api/config/error/', ConfigLoadErrorReportView.as_view(), name='public_config_error'),
+    path('api/pos/menu/', POSMenuView.as_view(), name='pos_menu'),
+    path('api/pos/tables/', POSTableView.as_view(), name='pos_tables'),
+    path('api/pos/orders/', POSOrderListCreateView.as_view(), name='pos_orders'),
+    path('api/pos/orders/<uuid:pk>/', POSOrderActionView.as_view(), name='pos_order_action'),
+    path('api/pos/kds/', POSKDSView.as_view(), name='pos_kds'),
+    path('api/pos/reports/z/', POSZReportView.as_view(), name='pos_z_report'),
+    path('api/pos/webhooks/aggregator/<str:provider>/', POSAggregatorWebhookView.as_view(), name='pos_aggregator_webhook'),
     
     # Router-generated API endpoints
     path('api/', include(router.urls)),
