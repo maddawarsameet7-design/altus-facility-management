@@ -389,45 +389,123 @@ export default function DesignPreview() {
               }
             />
 
-            {/* Single Horizontal Summary Strip (not a grid of identical cards) */}
+            {/* Obsidian Anchor Strip (Inspired by Reference 2 & 3) */}
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+                gridTemplateColumns: 'minmax(240px, 1.3fr) repeat(4, minmax(110px, 1fr))',
                 background: 'var(--bg-surface)',
                 border: '1px solid var(--border-hairline)',
                 borderRadius: 'var(--radius-panel)',
+                overflow: 'hidden',
               }}
             >
+              <div
+                style={{
+                  padding: '16px 20px',
+                  background: '#18181B',
+                  color: '#F4F4F5',
+                  display: 'grid',
+                  gap: '8px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: '#A1A1AA', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  <span>Live Shift Coverage</span>
+                  <span style={{ color: '#FBBF24', fontWeight: 600 }} className="tabular-nums">66.7%</span>
+                </div>
+                <div style={{ height: '6px', background: '#27272A', borderRadius: '4px', overflow: 'hidden' }}>
+                  <div style={{ width: '66.7%', height: '100%', background: '#F59E0B' }} />
+                </div>
+                <div style={{ fontSize: '12.5px', color: '#D4D4D8' }}>
+                  2 posts need immediate reliever assignment
+                </div>
+              </div>
               {[
                 ['Total Shifts', '6'],
                 ['Present', '2'],
                 ['Late / Review', '2'],
                 ['Unfilled / Absent', '2'],
-                ['Fill Rate', '66.7%'],
               ].map(([lbl, val], idx) => (
                 <div
                   key={lbl}
                   style={{
-                    padding: '12px 16px',
-                    borderRight: idx < 4 ? '1px solid var(--border-hairline)' : 'none',
+                    padding: '16px',
+                    borderRight: idx < 3 ? '1px solid var(--border-hairline)' : 'none',
+                    display: 'grid',
+                    alignContent: 'center',
                   }}
                 >
                   <div style={{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     {lbl}
                   </div>
-                  <div className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '20px', fontWeight: 600, marginTop: '2px' }}>
+                  <div className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 600, marginTop: '4px' }}>
                     {val}
                   </div>
                 </div>
               ))}
             </div>
 
-            <DataTable
-              caption="Supervisor Day Board Sample Shifts"
-              columns={shiftColumns}
-              data={SAMPLE_SHIFTS}
-            />
+            {/* Split Workspace: Dense Shift Table + Live Dispatch Workflow */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(280px, 0.9fr)', gap: '16px', alignItems: 'start' }}>
+              <DataTable
+                caption="Supervisor Day Board Sample Shifts"
+                columns={shiftColumns}
+                data={SAMPLE_SHIFTS}
+              />
+
+              {/* Connected Workflow Steps (Inspired by Reference 3) */}
+              <aside
+                style={{
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-hairline)',
+                  borderRadius: 'var(--radius-panel)',
+                  padding: '16px',
+                  display: 'grid',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h2 style={{ margin: 0, fontSize: '15px', fontWeight: 600 }}>Dispatch Queue</h2>
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Live</span>
+                </div>
+                {[
+                  { step: '1', title: 'Allocate Reliever · Basement B1', meta: '06:00 - 14:00 IST · Unfilled', active: true },
+                  { step: '2', title: 'Verify Perimeter · Clubhouse', meta: 'Mahesh Pawar · 190m flag', active: false },
+                  { step: '3', title: 'Confirm Replacement · Rear Gate', meta: 'Anil Jadhav · Marked absent', active: false },
+                ].map((item) => (
+                  <div
+                    key={item.step}
+                    style={{
+                      padding: '12px',
+                      borderRadius: 'var(--radius-panel)',
+                      border: `1px solid ${item.active ? '#18181B' : 'var(--border-hairline)'}`,
+                      background: item.active ? '#18181B' : 'var(--bg-page)',
+                      color: item.active ? '#F4F4F5' : 'var(--text-primary)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '10px',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: '13.5px', fontWeight: 500 }}>{item.title}</div>
+                      <div style={{ fontSize: '12px', color: item.active ? '#A1A1AA' : 'var(--text-muted)', marginTop: '2px' }}>
+                        {item.meta}
+                      </div>
+                    </div>
+                    <Button
+                      variant={item.active ? 'secondary' : 'quiet'}
+                      onClick={() => {
+                        setSelectedShift(SAMPLE_SHIFTS[2]);
+                        setDrawerOpen(true);
+                      }}
+                    >
+                      Open
+                    </Button>
+                  </div>
+                ))}
+              </aside>
+            </div>
           </div>
         )}
 
@@ -476,8 +554,9 @@ export default function DesignPreview() {
 
               <section
                 style={{
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--border-hairline)',
+                  background: '#18181B',
+                  color: '#F4F4F5',
+                  border: '1px solid #27272A',
                   borderRadius: 'var(--radius-panel)',
                   padding: '16px',
                   display: 'grid',
@@ -486,20 +565,24 @@ export default function DesignPreview() {
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>Quality Score Breakdown</h2>
-                  <span className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 600, color: 'var(--secondary)' }}>
+                  <div>
+                    <div style={{ fontSize: '12px', color: '#A1A1AA', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                      Site Quality Index
+                    </div>
+                    <h2 style={{ margin: '2px 0 0', fontSize: '16px', fontWeight: 600, color: '#FFFFFF' }}>Score Breakdown</h2>
+                  </div>
+                  <span className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '32px', fontWeight: 600, color: '#FBBF24' }}>
                     88 / 100
                   </span>
                 </div>
-                <DataTable
-                  caption="Quality Score Breakdown"
-                  columns={[
-                    { key: 'metric', label: 'Component' },
-                    { key: 'weight', label: 'Weight', numeric: true },
-                    { key: 'score', label: 'Score', numeric: true },
-                  ]}
-                  data={SAMPLE_QUALITY_BREAKDOWN}
-                />
+                <div style={{ display: 'grid', gap: '8px', borderTop: '1px solid #27272A', paddingTop: '10px' }}>
+                  {SAMPLE_QUALITY_BREAKDOWN.map((row) => (
+                    <div key={row.metric} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', paddingBottom: '6px', borderBottom: '1px solid #27272A' }}>
+                      <span style={{ color: '#D4D4D8' }}>{row.metric} ({row.weight})</span>
+                      <strong className="tabular-nums" style={{ color: '#FFFFFF' }}>{row.score}</strong>
+                    </div>
+                  ))}
+                </div>
               </section>
             </div>
 

@@ -144,10 +144,10 @@
 .theme-sand {
   color-scheme: light;
 
-  --bg-page: #F6F6F4;
+  --bg-page: #F2F2F0;
   --bg-surface: #FFFFFF;
-  --bg-sunken: #F0EFEA;
-  --bg-raised: #F0EFEA;
+  --bg-sunken: #E9E9E5;
+  --bg-raised: #E9E9E5;
   --bg-hero-glass: #FFFFFF;
 
   --text-primary: #141413;
@@ -155,7 +155,7 @@
   --text-coral: #0F766E;
   --text-link: #0F766E;
 
-  --border-hairline: #E5E4DF;
+  --border-hairline: #E2E2DC;
   --border-strong: #D1D0C9;
   --border-control: #73726B;
   --focus-ring: #0F766E;
