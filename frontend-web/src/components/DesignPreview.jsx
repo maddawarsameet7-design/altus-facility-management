@@ -1,17 +1,21 @@
 import React, { useState } from 'react';
 import {
+  Buildings,
   CheckCircle,
   ClipboardText,
   Clock,
   Funnel,
+  Layout,
   MapPin,
   Plus,
   ShieldCheck,
+  Swatches,
   UserSwitch,
   WarningCircle,
 } from '@phosphor-icons/react';
 import { useTheme } from '../context/ThemeContext';
 import {
+  AppShell,
   Button,
   DataTable,
   Dialog,
@@ -58,42 +62,42 @@ const SAMPLE_QUALITY_BREAKDOWN = [
 
 const CANDIDATE_PALETTES = [
   {
-    id: 'coral-stone',
-    name: '1. Coral & Deep Teal (Warm Stone)',
+    id: 'obsidian-teal',
+    name: '1. Obsidian Ink & Deep Pine Teal (Recommended)',
+    accent: '#18181B',
+    secondary: '#0F766E',
+    paper: '#F6F6F4',
+    surface: '#FFFFFF',
+    text: '#141413',
+    note: 'Crisp Linear/Stripe-grade neutral alabaster, obsidian CTA, calm pine-teal accent.',
+  },
+  {
+    id: 'slate-cobalt',
+    name: '2. Altsan Slate & Cobalt Ink',
+    accent: '#101828',
+    secondary: '#1668E3',
+    paper: '#F4F6F9',
+    surface: '#FFFFFF',
+    text: '#101828',
+    note: 'Derived from Altsan.com slate-mist & cobalt blue.',
+  },
+  {
+    id: 'stone-coral',
+    name: '3. Warm Stone & Terracotta Coral',
     accent: '#C94A2A',
     secondary: '#1D5C63',
     paper: '#F7F5F1',
     surface: '#FCFBF9',
     text: '#26231F',
-    note: 'Primary brand-derived palette. Warm paper + deep charcoal + coral-red CTA.',
-  },
-  {
-    id: 'terracotta-olive',
-    name: '2. Terracotta & Olive Slate (Earth Harmony)',
-    accent: '#B84A27',
-    secondary: '#465D4E',
-    paper: '#F6F4EF',
-    surface: '#FCFBF8',
-    text: '#24231E',
-    note: 'Muted earth alternative; softer contrast between action and secondary.',
-  },
-  {
-    id: 'slate-ochre',
-    name: '3. Deep Slate-Ink & Ochre (Paper Harmony)',
-    accent: '#274C77',
-    secondary: '#9A6324',
-    paper: '#F5F5F2',
-    surface: '#FCFCFA',
-    text: '#1F242D',
-    note: 'Cool-neutral slate ink with warm ochre accents.',
+    note: 'Warm parchment & coral-red accent.',
   },
 ];
 
 export default function DesignPreview() {
   const { isDark, toggleTheme } = useTheme();
-  const [section, setSection] = useState('style-tile');
+  const [section, setSection] = useState('day-board');
   const [fontPairing, setFontPairing] = useState('sora');
-  const [paletteId, setPaletteId] = useState('coral-stone');
+  const [paletteId, setPaletteId] = useState('obsidian-teal');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedShift, setSelectedShift] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -150,18 +154,25 @@ export default function DesignPreview() {
     },
   ];
 
+  const navItems = [
+    { path: 'day-board', label: 'Supervisor Day Board', icon: Layout },
+    { path: 'chairman', label: 'Chairman Overview', icon: Buildings },
+    { path: 'style-tile', label: 'Style Tile & Tokens', icon: Swatches },
+  ];
+
   return (
-    <div
-      className={isDark ? 'theme-ocean' : 'theme-sand'}
-      style={{
-        minHeight: '100vh',
-        background: 'var(--bg-page)',
-        color: 'var(--text-primary)',
-        fontFamily: 'var(--font-sans)',
-        padding: '20px',
-      }}
+    <AppShell
+      currentRole="supervisor"
+      currentUser="Sameet Maddawar"
+      currentSociety={{ id: 'demo-soc', name: 'Altus Prime Society (Preview)' }}
+      navItems={navItems}
+      activePath={section}
+      onNavigate={setSection}
+      onToggleTheme={toggleTheme}
+      isDark={isDark}
+      sidebarVariant="themed"
     >
-      <div style={{ maxWidth: '1320px', margin: '0 auto', display: 'grid', gap: '20px' }}>
+      <div style={{ display: 'grid', gap: '20px' }}>
         {/* Preview Control Bar */}
         <div
           style={{
@@ -170,33 +181,30 @@ export default function DesignPreview() {
             justifyContent: 'space-between',
             alignItems: 'center',
             gap: '12px',
-            padding: '12px 16px',
+            padding: '10px 14px',
             background: 'var(--bg-surface)',
             border: '1px solid var(--border-hairline)',
             borderRadius: 'var(--radius-panel)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <StatusBadge status="needs_review" label="SAMPLE DATA · PREVIEW ONLY" />
-            <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-              Dev-only route (`/design-preview`), excluded from production bundle.
+            <StatusBadge status="needs_review" label="SAMPLE DATA · PREVIEW" />
+            <span style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
+              Sora 600 + Inter · Obsidian Ink &amp; Pine Teal
             </span>
           </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
             <Button
               variant={fontPairing === 'sora' ? 'primary' : 'secondary'}
               onClick={() => applyFontPairing('sora')}
             >
-              Pairing A: Sora + Inter
+              Sora + Inter
             </Button>
             <Button
               variant={fontPairing === 'work-sans' ? 'primary' : 'secondary'}
               onClick={() => applyFontPairing('work-sans')}
             >
-              Pairing B: Work Sans + Inter
-            </Button>
-            <Button variant="secondary" onClick={toggleTheme}>
-              {isDark ? 'Switch to Light' : 'Switch to Night'}
+              Work Sans + Inter
             </Button>
           </div>
         </div>
@@ -696,7 +704,7 @@ export default function DesignPreview() {
       </Dialog>
 
       <Toast message={toastMsg} onDismiss={() => setToastMsg('')} />
-    </div>
+    </AppShell>
   );
 }
 
