@@ -20,6 +20,17 @@ function formatOptionPairs(list) {
   return (list || []).map((o) => `${o.name}:${o.price}`).join(', ');
 }
 
+function getElapsedMinutes(isoDate) {
+  if (!isoDate) return null;
+  const diff = Math.max(0, Math.floor((Date.now() - new Date(isoDate).getTime()) / 60000));
+  return Number.isFinite(diff) ? diff : null;
+}
+
+function DietDot({ type }) {
+  const norm = String(type || 'VEG').toLowerCase();
+  return <span className={`pos-diet-dot ${norm}`} title={type || 'VEG'} aria-label={type || 'VEG'} />;
+}
+
 export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
   const [tab, setTab] = useState(initialTab);
   const [menu, setMenu] = useState({ categories: [], items: [], society_name: '' });
@@ -33,12 +44,15 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
   // Active order builder
   const [orderType, setOrderType] = useState('DINE_IN');
   const [selectedTableId, setSelectedTableId] = useState('');
+  const [showFloorMap, setShowFloorMap] = useState(true);
   const [roomNumber, setRoomNumber] = useState('');
   const [externalOrderId, setExternalOrderId] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerGstin, setCustomerGstin] = useState('');
+  const [showCustomerFields, setShowCustomerFields] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [dietFilter, setDietFilter] = useState('ALL');
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState([]);
   const [activeOrder, setActiveOrder] = useState(null);
@@ -47,9 +61,10 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
   const [splitCash, setSplitCash] = useState('');
   const [splitUpi, setSplitUpi] = useState('');
   const [transferTableId, setTransferTableId] = useState('');
+  const [showMoreActions, setShowMoreActions] = useState(false);
   const [printMode, setPrintMode] = useState('BILL');
 
-  // Variant / Add-on picker
+  // Variant / Add-on picker modal
   const [pickerItem, setPickerItem] = useState(null);
   const [pickerVariant, setPickerVariant] = useState('');
   const [pickerAddons, setPickerAddons] = useState([]);
@@ -138,16 +153,64 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     }
   }, [orderType, selectedTableId, cart]);
 
+  const categoryCounts = useMemo(() => {
+    const map = {};
+    (menu.items || []).forEach((it) => {
+      map[it.category_id] = (map[it.category_id] || 0) + 1;
+    });
+    return map;
+  }, [menu.items]);
+
   const filteredItems = useMemo(() => {
     return (menu.items || []).filter((item) => {
       if (selectedCategory && item.category_id !== selectedCategory) return false;
+      if (dietFilter !== 'ALL' && (item.dietary_type || 'VEG') !== dietFilter) return false;
       if (search && !item.name.toLowerCase().includes(search.toLowerCase())) return false;
       return true;
     });
-  }, [menu.items, selectedCategory, search]);
+  }, [menu.items, selectedCategory, dietFilter, search]);
+
+  const tablesBySection = useMemo(() => {
+    const groups = {};
+    tables.forEach((t) => {
+      const sec = t.section || 'Main Hall';
+      if (!groups[sec]) groups[sec] = [];
+      groups[sec].push(t);
+    });
+    return groups;
+  }, [tables]);
+
+  const orderById = useMemo(() => {
+    const map = {};
+    orders.forEach((o) => { map[o.id] = o; });
+    return map;
+  }, [orders]);
+
+  const selectedTable = useMemo(
+    () => tables.find((t) => t.id === selectedTableId) || null,
+    [tables, selectedTableId],
+  );
+
+  const cartEstimate = useMemo(() => {
+    return cart.reduce((sum, c) => sum + Number(c.price || 0) * c.quantity, 0);
+  }, [cart]);
+
+  function computeEffectivePrice(item, variantName, addons) {
+    let base = Number(item.price || 0);
+    if (variantName && (item.variants || []).length > 0) {
+      const v = item.variants.find((x) => x.name === variantName);
+      if (v) base = Number(v.price || base);
+    }
+    const addonSum = (addons || []).reduce((acc, name) => {
+      const a = (item.addons || []).find((x) => x.name === name);
+      return acc + (a ? Number(a.price || 0) : 0);
+    }, 0);
+    return base + addonSum;
+  }
 
   function pushCartEntry(item, variantName = '', addons = []) {
     const key = `${item.id}::${variantName}::${addons.slice().sort().join(',')}`;
+    const unitPrice = computeEffectivePrice(item, variantName, addons);
     setCart((prev) => {
       const idx = prev.findIndex((c) => c.key === key);
       if (idx >= 0) {
@@ -163,7 +226,7 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
           name: variantName ? `${item.name} (${variantName})` : item.name,
           variant_name: variantName,
           addons,
-          price: item.price,
+          price: unitPrice.toFixed(2),
           quantity: 1,
         },
       ];
@@ -181,7 +244,7 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     pushCartEntry(item);
   }
 
-  async function fireKOT() {
+  async function fireKOT(andPrint = false) {
     if (cart.length === 0) return;
     setError('');
     setNotice('');
@@ -192,13 +255,14 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
         variant_name: c.variant_name || '',
         addons: c.addons || [],
       }));
+      let updatedOrder = null;
       if (activeOrder && activeOrder.status === 'OPEN') {
         const { data } = await api.post(`pos/orders/${activeOrder.id}/`, {
           society_id: societyId || undefined,
           action: 'add_items',
           items: itemsPayload,
         });
-        setActiveOrder(data);
+        updatedOrder = data;
       } else {
         const { data } = await api.post('pos/orders/', {
           society_id: societyId || undefined,
@@ -211,17 +275,21 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
           customer_gstin: customerGstin,
           items: itemsPayload,
         });
-        setActiveOrder(data);
+        updatedOrder = data;
       }
+      setActiveOrder(updatedOrder);
       setCart([]);
       setNotice('KOT fired to Kitchen Display.');
       await loadAll();
+      if (andPrint && updatedOrder) {
+        triggerThermalPrint('KOT', updatedOrder);
+      }
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to fire KOT (draft saved offline).');
     }
   }
 
-  async function settleActiveOrder() {
+  async function settleActiveOrder(andPrint = false) {
     if (!activeOrder) return;
     setError('');
     try {
@@ -242,6 +310,9 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
       setSplitUpi('');
       setNotice(`Order ${data.order_number} settled (${data.payment_mode}).`);
       await loadAll();
+      if (andPrint) {
+        triggerThermalPrint('BILL', data);
+      }
     } catch (err) {
       setError(err.response?.data?.detail || 'Settlement failed.');
     }
@@ -257,6 +328,8 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
         target_table_id: transferTableId,
       });
       setActiveOrder(data);
+      setSelectedTableId(transferTableId);
+      setTransferTableId('');
       setNotice(`Transferred to ${data.table_code}.`);
       await loadAll();
     } catch (err) {
@@ -342,7 +415,8 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
   async function voidOrderItem(itemId) {
     if (!activeOrder) return;
     if (!orderActionReason.trim()) {
-      setError('Enter a reason below before voiding an item.');
+      setError('Enter a reason in More Actions before voiding an item.');
+      setShowMoreActions(true);
       return;
     }
     setError('');
@@ -365,7 +439,8 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
   async function cancelActiveOrder() {
     if (!activeOrder) return;
     if (!orderActionReason.trim()) {
-      setError('Enter a reason below before cancelling the order.');
+      setError('Enter a reason in More Actions before cancelling the order.');
+      setShowMoreActions(true);
       return;
     }
     setError('');
@@ -384,135 +459,227 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     }
   }
 
+  const orderContextLabel = useMemo(() => {
+    if (orderType === 'DINE_IN') {
+      return selectedTable ? `Table ${selectedTable.code}` : 'Dine-In (Select Table)';
+    }
+    if (orderType === 'ROOM_SERVICE') {
+      return roomNumber ? `Room ${roomNumber}` : 'Room Service';
+    }
+    if (orderType === 'SWIGGY' || orderType === 'ZOMATO') {
+      return `${orderType}${externalOrderId ? ` #${externalOrderId}` : ''}`;
+    }
+    return 'Takeaway Counter';
+  }, [orderType, selectedTable, roomNumber, externalOrderId]);
+
   return (
     <div className="pos-shell">
-      <div className="pos-tabs" role="tablist" aria-label="Restaurant POS Navigation">
-        {[
-          ['billing', 'Billing & Tables'],
-          ['kds', `Kitchen Display (${kdsTickets.length})`],
-          ['history', 'Order History & Reprint'],
-          ['menu', 'Menu & Stock'],
-          ['zreport', 'Day-End Z-Report'],
-        ].map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={`pos-tab-btn ${tab === id ? 'active' : ''}`}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="pos-topbar">
+        <div className="pos-brand-meta">
+          <h2 className="pos-outlet-title">{menu.society_name || currentSociety?.name || 'Restaurant POS'}</h2>
+          <span className="pos-live-pill">
+            <span className="pos-live-dot" />
+            KDS Live · {kdsTickets.length} Active
+          </span>
+        </div>
+        <div className="pos-tabs" role="tablist" aria-label="Restaurant POS Navigation">
+          {[
+            ['billing', 'Billing & Tables'],
+            ['kds', `Kitchen Display (${kdsTickets.length})`],
+            ['history', 'Order History'],
+            ['menu', 'Menu & Stock'],
+            ['zreport', 'Z-Report'],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              className={`pos-tab-btn ${tab === id ? 'active' : ''}`}
+              onClick={() => setTab(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {error && <div role="alert" className="pos-card" style={{ borderColor: '#dc2626', color: '#dc2626' }}>{error}</div>}
-      {notice && <div role="status" className="pos-card" style={{ borderColor: '#16a34a' }}>{notice}</div>}
+      {error && <div role="alert" className="pos-alert pos-alert-error">{error}</div>}
+      {notice && <div role="status" className="pos-alert pos-alert-success">{notice}</div>}
 
       {tab === 'billing' && (
-        <div className="pos-grid">
-          <div style={{ display: 'grid', gap: 12 }}>
-            <div className="pos-card" style={{ display: 'grid', gap: 8 }}>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {['DINE_IN', 'TAKEAWAY', 'ROOM_SERVICE', 'SWIGGY', 'ZOMATO'].map((ot) => (
+        <div style={{ display: 'grid', gap: 14 }}>
+          {/* Channel & Floor Map Bar */}
+          <div className="pos-card" style={{ display: 'grid', gap: 10 }}>
+            <div className="pos-channel-bar">
+              <div className="pos-channel-pills">
+                {[
+                  ['DINE_IN', 'Dine-In'],
+                  ['TAKEAWAY', 'Takeaway'],
+                  ['ROOM_SERVICE', 'Room Service'],
+                  ['SWIGGY', 'Swiggy'],
+                  ['ZOMATO', 'Zomato'],
+                ].map(([ot, label]) => (
                   <button
                     key={ot}
                     type="button"
-                    className={`pos-tab-btn ${orderType === ot ? 'active' : ''}`}
-                    onClick={() => setOrderType(ot)}
+                    className={`pos-pill-btn ${orderType === ot ? 'active' : ''}`}
+                    onClick={() => {
+                      setOrderType(ot);
+                      if (ot !== 'DINE_IN') setSelectedTableId('');
+                    }}
                   >
-                    {ot.replace('_', ' ')}
+                    {label}
                   </button>
                 ))}
               </div>
-              {orderType === 'DINE_IN' && (
-                <div className="pos-tables-grid">
-                  {tables.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      className={`pos-table-tile ${t.status.toLowerCase()}`}
-                      onClick={() => {
-                        setSelectedTableId(t.id);
-                        if (t.active_order_id) {
-                          const found = orders.find((o) => o.id === t.active_order_id);
-                          if (found) setActiveOrder(found);
-                        } else {
-                          setActiveOrder(null);
-                        }
-                      }}
-                    >
-                      <div>{t.code}</div>
-                      <small>{t.status}</small>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {orderType === 'ROOM_SERVICE' && (
-                <input placeholder="Room Number (e.g. 204)" value={roomNumber} onChange={(e) => setRoomNumber(e.target.value)} />
-              )}
-              {(orderType === 'SWIGGY' || orderType === 'ZOMATO') && (
-                <input placeholder={`${orderType} Order ID`} value={externalOrderId} onChange={(e) => setExternalOrderId(e.target.value)} />
-              )}
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <input placeholder="Customer Name (optional)" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
-                <input placeholder="Phone" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
-                <input placeholder="Customer GSTIN" value={customerGstin} onChange={(e) => setCustomerGstin(e.target.value)} />
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                {orderType === 'DINE_IN' && (
+                  <button
+                    type="button"
+                    className="pos-btn pos-btn-sm"
+                    onClick={() => setShowFloorMap((s) => !s)}
+                  >
+                    {showFloorMap ? 'Hide Floor Map' : `Tables (${tables.length})`}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="pos-btn pos-btn-sm"
+                  onClick={() => {
+                    setActiveOrder(null);
+                    setCart([]);
+                    setSelectedTableId('');
+                  }}
+                >
+                  New Order
+                </button>
               </div>
             </div>
 
-            {pickerItem && (
-              <div className="pos-card" style={{ borderColor: 'var(--accent, #1d4ed8)', display: 'grid', gap: 8 }}>
-                <strong>Customize: {pickerItem.name}</strong>
-                {(pickerItem.variants || []).length > 0 && (
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {pickerItem.variants.map((v) => (
-                      <button
-                        key={v.name}
-                        type="button"
-                        className={`pos-tab-btn ${pickerVariant === v.name ? 'active' : ''}`}
-                        onClick={() => setPickerVariant(v.name)}
-                      >
-                        {v.name} (₹{v.price})
-                      </button>
-                    ))}
+            {orderType === 'DINE_IN' && showFloorMap && (
+              <div className="pos-floor-sections">
+                {Object.keys(tablesBySection).length === 0 && (
+                  <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                    No tables configured yet. Add tables in Menu & Stock tab.
                   </div>
                 )}
-                {(pickerItem.addons || []).length > 0 && (
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    {pickerItem.addons.map((a) => (
-                      <label key={a.name} style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                        <input
-                          type="checkbox"
-                          checked={pickerAddons.includes(a.name)}
-                          onChange={(e) => {
-                            if (e.target.checked) setPickerAddons([...pickerAddons, a.name]);
-                            else setPickerAddons(pickerAddons.filter((x) => x !== a.name));
-                          }}
-                        />
-                        {a.name} (+₹{a.price})
-                      </label>
-                    ))}
+                {Object.entries(tablesBySection).map(([sectionName, sectionTables]) => (
+                  <div key={sectionName}>
+                    <div className="pos-section-label">{sectionName}</div>
+                    <div className="pos-tables-grid">
+                      {sectionTables.map((t) => {
+                        const ord = t.active_order_id ? orderById[t.active_order_id] : null;
+                        const isSelected = selectedTableId === t.id;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            className={`pos-table-tile ${t.status.toLowerCase()} ${isSelected ? 'selected' : ''}`}
+                            onClick={() => {
+                              setSelectedTableId(t.id);
+                              if (t.active_order_id && ord) {
+                                setActiveOrder(ord);
+                              } else {
+                                setActiveOrder(null);
+                              }
+                            }}
+                          >
+                            <div className="pos-table-code">
+                              <span>{t.code}</span>
+                              {ord && <span>₹{ord.total_amount}</span>}
+                            </div>
+                            <div className="pos-table-meta">
+                              <span>{t.status}</span>
+                              <span>{t.capacity}P</span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                )}
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button type="button" className="pos-tab-btn active" onClick={() => { pushCartEntry(pickerItem, pickerVariant, pickerAddons); setPickerItem(null); }}>
-                    Add to Cart
-                  </button>
-                  <button type="button" className="pos-tab-btn" onClick={() => setPickerItem(null)}>Cancel</button>
-                </div>
+                ))}
               </div>
             )}
 
-            <div className="pos-card" style={{ display: 'grid', gap: 10 }}>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <input placeholder="Search menu items..." value={search} onChange={(e) => setSearch(e.target.value)} />
-                <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
-                  <option value="">All Categories</option>
-                  {menu.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+            {orderType === 'ROOM_SERVICE' && (
+              <div style={{ maxWidth: 280 }}>
+                <input
+                  className="pos-input"
+                  placeholder="Room Number (e.g. 204)"
+                  value={roomNumber}
+                  onChange={(e) => setRoomNumber(e.target.value)}
+                />
               </div>
+            )}
+
+            {(orderType === 'SWIGGY' || orderType === 'ZOMATO') && (
+              <div style={{ maxWidth: 320 }}>
+                <input
+                  className="pos-input"
+                  placeholder={`${orderType} Order ID`}
+                  value={externalOrderId}
+                  onChange={(e) => setExternalOrderId(e.target.value)}
+                />
+              </div>
+            )}
+          </div>
+
+          {/* 3-Column Petpooja POS Terminal */}
+          <div className="pos-terminal-3col">
+            {/* Column 1: Vertical Category Rail */}
+            <aside className="pos-cat-rail" aria-label="Menu Categories">
+              <button
+                type="button"
+                className={`pos-cat-btn ${selectedCategory === '' ? 'active' : ''}`}
+                onClick={() => setSelectedCategory('')}
+              >
+                <span>All Items</span>
+                <span className="pos-cat-count">{(menu.items || []).length}</span>
+              </button>
+              {(menu.categories || []).map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={`pos-cat-btn ${selectedCategory === c.id ? 'active' : ''}`}
+                  onClick={() => setSelectedCategory(c.id)}
+                >
+                  <span>{c.name}</span>
+                  <span className="pos-cat-count">{categoryCounts[c.id] || 0}</span>
+                </button>
+              ))}
+            </aside>
+
+            {/* Column 2: Search, Diet Filter & Menu Grid */}
+            <section className="pos-card pos-menu-panel">
+              <div className="pos-menu-toolbar">
+                <div style={{ flex: '1 1 200px' }}>
+                  <input
+                    className="pos-input"
+                    placeholder="Search dishes, beverages..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </div>
+                <div className="pos-channel-pills">
+                  {[
+                    ['ALL', 'All'],
+                    ['VEG', 'Veg'],
+                    ['NON_VEG', 'Non-Veg'],
+                    ['EGG', 'Egg'],
+                  ].map(([code, lbl]) => (
+                    <button
+                      key={code}
+                      type="button"
+                      className={`pos-pill-btn ${dietFilter === code ? 'active' : ''}`}
+                      onClick={() => setDietFilter(code)}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="pos-menu-grid">
                 {filteredItems.map((item) => (
                   <button
@@ -521,146 +688,375 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
                     className="pos-item-btn"
                     disabled={!item.in_stock}
                     onClick={() => handleMenuClick(item)}
-                    style={{ opacity: item.in_stock ? 1 : 0.45 }}
                   >
-                    <strong>{item.name}</strong>
-                    <span>₹{item.price} · GST {item.gst_rate}%</span>
-                    <small>{item.dietary_type}{(item.variants || []).length ? ` · ${item.variants.length} sizes` : ''}{!item.in_stock ? ' · OUT OF STOCK' : ''}</small>
+                    <div className="pos-item-top">
+                      <span className="pos-item-name">{item.name}</span>
+                      <DietDot type={item.dietary_type} />
+                    </div>
+                    <div className="pos-item-footer">
+                      <span className="pos-item-price">₹{item.price}</span>
+                      <span className="pos-item-tag">
+                        {!item.in_stock
+                          ? 'OUT OF STOCK'
+                          : (item.variants || []).length > 0
+                            ? `${item.variants.length} sizes`
+                            : `GST ${item.gst_rate}%`}
+                      </span>
+                    </div>
                   </button>
                 ))}
               </div>
-            </div>
-          </div>
+              {filteredItems.length === 0 && (
+                <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-muted)' }}>
+                  No menu items match this filter.
+                </div>
+              )}
+            </section>
 
-          <div className="pos-card" style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
-            <h3 style={{ margin: 0 }}>Current KOT Cart ({cart.length})</h3>
-            {cart.map((c, idx) => (
-              <div key={c.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>{c.name}{c.addons?.length ? ` + ${c.addons.join(', ')}` : ''} × {c.quantity}</span>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <button type="button" onClick={() => setCart((p) => p.map((x, i) => i === idx ? { ...x, quantity: x.quantity + 1 } : x))}>+</button>
-                  <button type="button" onClick={() => setCart((p) => p.map((x, i) => i === idx ? { ...x, quantity: x.quantity - 1 } : x).filter((x) => x.quantity > 0))}>-</button>
+            {/* Column 3: Sticky KOT & Billing Register */}
+            <aside className="pos-register">
+              <div className="pos-register-header">
+                <div>
+                  <strong style={{ fontSize: '0.96rem' }}>{orderContextLabel}</strong>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    {activeOrder ? `${activeOrder.order_number} · ${activeOrder.status}` : 'New Order Draft'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="pos-btn pos-btn-sm"
+                  onClick={() => setShowCustomerFields((s) => !s)}
+                >
+                  {showCustomerFields ? 'Hide Guest' : '+ Guest / GSTIN'}
+                </button>
+              </div>
+
+              {showCustomerFields && (
+                <div style={{ display: 'grid', gap: 6 }}>
+                  <input className="pos-input" placeholder="Customer Name (optional)" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                    <input className="pos-input" placeholder="Phone" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
+                    <input className="pos-input" placeholder="Customer GSTIN" value={customerGstin} onChange={(e) => setCustomerGstin(e.target.value)} />
+                  </div>
+                </div>
+              )}
+
+              {/* Unsent KOT Cart */}
+              <div>
+                <div className="pos-section-label">New KOT Items ({cart.length})</div>
+                {cart.length === 0 ? (
+                  <div style={{ fontSize: 12.5, color: 'var(--text-muted)', padding: '6px 0' }}>
+                    Tap dishes on the left to build a KOT.
+                  </div>
+                ) : (
+                  <div>
+                    {cart.map((c, idx) => (
+                      <div key={c.key} className="pos-cart-row">
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 600 }}>{c.name}</div>
+                          {c.addons?.length > 0 && (
+                            <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>+ {c.addons.join(', ')}</div>
+                          )}
+                          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>₹{c.price} × {c.quantity}</div>
+                        </div>
+                        <div className="pos-qty-stepper">
+                          <button type="button" onClick={() => setCart((p) => p.map((x, i) => i === idx ? { ...x, quantity: x.quantity - 1 } : x).filter((x) => x.quantity > 0))}>-</button>
+                          <span>{c.quantity}</span>
+                          <button type="button" onClick={() => setCart((p) => p.map((x, i) => i === idx ? { ...x, quantity: x.quantity + 1 } : x))}>+</button>
+                        </div>
+                      </div>
+                    ))}
+                    <div className="pos-bill-line" style={{ paddingTop: 6, fontWeight: 600 }}>
+                      <span>Draft Subtotal</span>
+                      <span>₹{cartEstimate.toFixed(2)}</span>
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 8 }}>
+                  <button type="button" className="pos-btn pos-btn-primary" onClick={() => fireKOT(false)} disabled={cart.length === 0}>
+                    Fire KOT
+                  </button>
+                  <button type="button" className="pos-btn" onClick={() => fireKOT(true)} disabled={cart.length === 0}>
+                    KOT & Print
+                  </button>
                 </div>
               </div>
-            ))}
-            <button type="button" className="pos-tab-btn active" onClick={fireKOT} disabled={cart.length === 0}>
-              Fire KOT to Kitchen
-            </button>
 
-            {activeOrder && (
-              <div style={{ borderTop: '1px solid #cbd5e1', paddingTop: 10, display: 'grid', gap: 8 }}>
-                <strong>{activeOrder.order_number} · {activeOrder.status}{activeOrder.table_code ? ` (${activeOrder.table_code})` : ''}</strong>
-                {(activeOrder.items || []).filter((i) => !i.is_voided).map((i) => (
-                  <div key={i.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
-                    <span>{i.quantity}× {i.item_name}{i.variant_name ? ` (${i.variant_name})` : ''} (₹{i.unit_price})</span>
-                    {activeOrder.status === 'OPEN' && (
-                      <button type="button" className="pos-tab-btn" onClick={() => voidOrderItem(i.id)}>Void</button>
-                    )}
+              {/* Active Running Order & Billing */}
+              {activeOrder && (
+                <div style={{ borderTop: '1px solid var(--border-hairline)', paddingTop: 12, display: 'grid', gap: 10 }}>
+                  <div className="pos-section-label">Running Bill · {activeOrder.order_number}</div>
+                  <div style={{ display: 'grid', gap: 4 }}>
+                    {(activeOrder.items || []).filter((i) => !i.is_voided).map((i) => (
+                      <div key={i.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
+                        <span>{i.quantity}× {i.item_name}{i.variant_name ? ` (${i.variant_name})` : ''}</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span>₹{i.unit_price}</span>
+                          {activeOrder.status === 'OPEN' && (
+                            <button type="button" className="pos-btn pos-btn-sm pos-btn-danger-outline" onClick={() => voidOrderItem(i.id)}>
+                              Void
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-                <div>Subtotal: ₹{activeOrder.subtotal}</div>
-                {Number(activeOrder.discount_amount) > 0 && <div>Discount: -₹{activeOrder.discount_amount} ({activeOrder.discount_reason})</div>}
-                <div>CGST: ₹{activeOrder.cgst_amount} · SGST: ₹{activeOrder.sgst_amount}</div>
-                <div><strong>Total: ₹{activeOrder.total_amount}</strong></div>
-                {activeOrder.status !== 'PAID' && activeOrder.status !== 'CANCELLED' && (
-                  <>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      <select value={transferTableId} onChange={(e) => setTransferTableId(e.target.value)}>
-                        <option value="">Transfer Table...</option>
-                        {tables.map((t) => <option key={t.id} value={t.id}>{t.code} ({t.status})</option>)}
-                      </select>
-                      <button type="button" className="pos-tab-btn" onClick={transferTable} disabled={!transferTableId}>Transfer</button>
-                    </div>
-                    <input
-                      placeholder="Reason (required for Void / Cancel)"
-                      value={orderActionReason}
-                      onChange={(e) => setOrderActionReason(e.target.value)}
-                    />
-                    <form onSubmit={applyDiscount} style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      <input type="number" step="0.01" placeholder="Discount ₹" value={discountAmount} onChange={(e) => setDiscountAmount(e.target.value)} style={{ width: 96 }} required />
-                      <input placeholder="Discount reason" value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} required />
-                      <button type="submit" className="pos-tab-btn">Apply Discount</button>
-                    </form>
-                    <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
-                      <input type="checkbox" checked={splitEnabled} onChange={(e) => setSplitEnabled(e.target.checked)} />
-                      Split Payment (Cash + UPI)
-                    </label>
-                    {splitEnabled && (
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <input type="number" step="0.01" placeholder="Cash ₹" value={splitCash} onChange={(e) => setSplitCash(e.target.value)} />
-                        <input type="number" step="0.01" placeholder="UPI ₹" value={splitUpi} onChange={(e) => setSplitUpi(e.target.value)} />
+
+                  <div className="pos-bill-summary">
+                    <div className="pos-bill-line"><span>Subtotal</span><span>₹{activeOrder.subtotal}</span></div>
+                    {Number(activeOrder.discount_amount) > 0 && (
+                      <div className="pos-bill-line" style={{ color: 'var(--status-success)' }}>
+                        <span>Discount ({activeOrder.discount_reason})</span>
+                        <span>-₹{activeOrder.discount_amount}</span>
                       </div>
                     )}
-                  </>
-                )}
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {!splitEnabled && (
-                    <select value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)}>
-                      <option value="UPI">UPI</option>
-                      <option value="CASH">Cash</option>
-                      <option value="CARD">Card</option>
-                      <option value="RAZORPAY">Razorpay</option>
-                      <option value="ROOM_FOLIO">Room Folio</option>
-                      <option value="AGGREGATOR">Swiggy/Zomato Prepaid</option>
-                    </select>
-                  )}
+                    <div className="pos-bill-line"><span>CGST + SGST</span><span>₹{activeOrder.cgst_amount} + ₹{activeOrder.sgst_amount}</span></div>
+                    <div className="pos-bill-total"><span>Grand Total</span><span>₹{activeOrder.total_amount}</span></div>
+                  </div>
+
                   {activeOrder.status !== 'PAID' && activeOrder.status !== 'CANCELLED' && (
                     <>
-                      <button type="button" className="pos-tab-btn active" onClick={settleActiveOrder}>Settle & Close</button>
-                      <button type="button" className="pos-tab-btn" onClick={cancelActiveOrder}>Cancel Order</button>
+                      <button
+                        type="button"
+                        className="pos-btn pos-btn-sm"
+                        onClick={() => setShowMoreActions((s) => !s)}
+                      >
+                        {showMoreActions ? 'Hide Discount / Transfer / Void Tools' : 'Discount / Transfer Table / Void Tools'}
+                      </button>
+
+                      {showMoreActions && (
+                        <div style={{ display: 'grid', gap: 8, padding: 10, borderRadius: 8, background: 'var(--bg-raised)' }}>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <select className="pos-select" value={transferTableId} onChange={(e) => setTransferTableId(e.target.value)}>
+                              <option value="">Transfer Table...</option>
+                              {tables.map((t) => <option key={t.id} value={t.id}>{t.code} ({t.status})</option>)}
+                            </select>
+                            <button type="button" className="pos-btn pos-btn-sm" onClick={transferTable} disabled={!transferTableId}>Move</button>
+                          </div>
+                          <input
+                            className="pos-input"
+                            placeholder="Reason (required for Void / Cancel)"
+                            value={orderActionReason}
+                            onChange={(e) => setOrderActionReason(e.target.value)}
+                          />
+                          <form onSubmit={applyDiscount} style={{ display: 'grid', gridTemplateColumns: '90px 1fr auto', gap: 6 }}>
+                            <input className="pos-input" type="number" step="0.01" placeholder="Disc ₹" value={discountAmount} onChange={(e) => setDiscountAmount(e.target.value)} required />
+                            <input className="pos-input" placeholder="Discount reason" value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} required />
+                            <button type="submit" className="pos-btn pos-btn-sm">Apply</button>
+                          </form>
+                          <button type="button" className="pos-btn pos-btn-sm pos-btn-danger-outline" onClick={cancelActiveOrder}>
+                            Cancel Entire Order
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="pos-channel-pills">
+                        {['UPI', 'CASH', 'CARD', 'RAZORPAY', 'ROOM_FOLIO', 'AGGREGATOR'].map((pm) => (
+                          <button
+                            key={pm}
+                            type="button"
+                            className={`pos-pill-btn ${!splitEnabled && paymentMode === pm ? 'active' : ''}`}
+                            onClick={() => { setSplitEnabled(false); setPaymentMode(pm); }}
+                          >
+                            {pm.replace('_', ' ')}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          className={`pos-pill-btn ${splitEnabled ? 'active' : ''}`}
+                          onClick={() => setSplitEnabled((s) => !s)}
+                        >
+                          Split Cash+UPI
+                        </button>
+                      </div>
+
+                      {splitEnabled && (
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                          <input className="pos-input" type="number" step="0.01" placeholder="Cash ₹" value={splitCash} onChange={(e) => setSplitCash(e.target.value)} />
+                          <input className="pos-input" type="number" step="0.01" placeholder="UPI ₹" value={splitUpi} onChange={(e) => setSplitUpi(e.target.value)} />
+                        </div>
+                      )}
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                        <button type="button" className="pos-btn pos-btn-success" onClick={() => settleActiveOrder(false)}>
+                          Settle & Close
+                        </button>
+                        <button type="button" className="pos-btn pos-btn-primary" onClick={() => settleActiveOrder(true)}>
+                          Settle & Print
+                        </button>
+                      </div>
                     </>
                   )}
-                  <button type="button" className="pos-tab-btn" onClick={() => triggerThermalPrint('KOT')}>Print KOT</button>
-                  <button type="button" className="pos-tab-btn" onClick={() => triggerThermalPrint('BILL')}>Print GST Bill</button>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <button type="button" className="pos-btn pos-btn-sm" onClick={() => triggerThermalPrint('KOT')}>Print KOT</button>
+                    <button type="button" className="pos-btn pos-btn-sm" onClick={() => triggerThermalPrint('BILL')}>Print GST Bill</button>
+                  </div>
+                </div>
+              )}
+            </aside>
+          </div>
+        </div>
+      )}
+
+      {/* Variants & Add-ons Modal */}
+      {pickerItem && (
+        <div className="pos-modal-backdrop" role="dialog" aria-modal="true" aria-label={`Customize ${pickerItem.name}`}>
+          <div className="pos-modal">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <DietDot type={pickerItem.dietary_type} />
+                <strong style={{ fontSize: '1.05rem' }}>{pickerItem.name}</strong>
+              </div>
+              <button type="button" className="pos-btn pos-btn-sm" onClick={() => setPickerItem(null)}>✕</button>
+            </div>
+
+            {(pickerItem.variants || []).length > 0 && (
+              <div style={{ display: 'grid', gap: 6 }}>
+                <div className="pos-section-label">Choose Portion / Variant</div>
+                <div className="pos-channel-pills">
+                  {pickerItem.variants.map((v) => (
+                    <button
+                      key={v.name}
+                      type="button"
+                      className={`pos-pill-btn ${pickerVariant === v.name ? 'active' : ''}`}
+                      onClick={() => setPickerVariant(v.name)}
+                    >
+                      {v.name} · ₹{v.price}
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
+
+            {(pickerItem.addons || []).length > 0 && (
+              <div style={{ display: 'grid', gap: 6 }}>
+                <div className="pos-section-label">Add-ons</div>
+                <div style={{ display: 'grid', gap: 6 }}>
+                  {pickerItem.addons.map((a) => (
+                    <label key={a.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 10px', borderRadius: 8, border: '1px solid var(--border-hairline)', cursor: 'pointer' }}>
+                      <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        <input
+                          type="checkbox"
+                          checked={pickerAddons.includes(a.name)}
+                          onChange={(e) => {
+                            if (e.target.checked) setPickerAddons([...pickerAddons, a.name]);
+                            else setPickerAddons(pickerAddons.filter((x) => x !== a.name));
+                          }}
+                        />
+                        {a.name}
+                      </span>
+                      <span style={{ fontWeight: 600 }}>+₹{a.price}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, borderTop: '1px solid var(--border-hairline)' }}>
+              <strong>Total: ₹{computeEffectivePrice(pickerItem, pickerVariant, pickerAddons).toFixed(2)}</strong>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="pos-btn" onClick={() => setPickerItem(null)}>Cancel</button>
+                <button
+                  type="button"
+                  className="pos-btn pos-btn-primary"
+                  onClick={() => {
+                    pushCartEntry(pickerItem, pickerVariant, pickerAddons);
+                    setPickerItem(null);
+                  }}
+                >
+                  Add to KOT
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
 
       {tab === 'kds' && (
         <div className="pos-kds-grid">
-          {kdsTickets.map((k) => (
-            <div key={k.id} className="pos-kds-ticket">
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <strong>{k.kot_number} · {k.order_type}</strong>
-                <span>{k.status}</span>
-              </div>
-              <small>{k.order_number}{k.table_code ? ` · Table ${k.table_code}` : ''}{k.external_order_id ? ` · #${k.external_order_id}` : ''}</small>
-              <ul style={{ margin: 0, paddingLeft: 16 }}>
-                {k.items.filter((i) => !i.is_voided).map((i, idx) => (
-                  <li key={idx}>{i.quantity} × {i.name} {i.notes ? `(${i.notes})` : ''}</li>
-                ))}
-              </ul>
-              <div style={{ display: 'flex', gap: 6 }}>
-                {k.status === 'NEW' && <button type="button" className="pos-tab-btn active" onClick={() => advanceKOT(k.id, 'PREPARING')}>Start</button>}
-                {k.status === 'PREPARING' && <button type="button" className="pos-tab-btn active" onClick={() => advanceKOT(k.id, 'READY')}>Ready</button>}
-                {k.status === 'READY' && <button type="button" className="pos-tab-btn active" onClick={() => advanceKOT(k.id, 'SERVED')}>Served</button>}
-              </div>
+          {kdsTickets.length === 0 && (
+            <div className="pos-card" style={{ color: 'var(--text-muted)' }}>
+              Kitchen Display is clear. No pending KOT tickets.
             </div>
-          ))}
+          )}
+          {kdsTickets.map((k) => {
+            const mins = getElapsedMinutes(k.created_at);
+            const statusClass = String(k.status || 'NEW').toLowerCase();
+            return (
+              <div key={k.id} className="pos-kds-ticket">
+                <div className={`pos-kds-head ${statusClass}`}>
+                  <span>{k.kot_number} · {k.table_code ? `Table ${k.table_code}` : k.order_type.replace('_', ' ')}</span>
+                  <span>{mins !== null ? `${mins}m` : k.status}</span>
+                </div>
+                <div className="pos-kds-body">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-muted)' }}>
+                    <span>{k.order_number}{k.external_order_id ? ` · #${k.external_order_id}` : ''}</span>
+                    <strong>{k.status}</strong>
+                  </div>
+                  <ul className="pos-kds-items">
+                    {k.items.filter((i) => !i.is_voided).map((i, idx) => (
+                      <li key={idx}>
+                        {i.quantity} × {i.name} {i.notes ? <small style={{ color: 'var(--text-muted)' }}>({i.notes})</small> : ''}
+                      </li>
+                    ))}
+                  </ul>
+                  <div style={{ display: 'grid', gap: 6 }}>
+                    {k.status === 'NEW' && (
+                      <button type="button" className="pos-btn pos-btn-primary" onClick={() => advanceKOT(k.id, 'PREPARING')}>
+                        Start Cooking
+                      </button>
+                    )}
+                    {k.status === 'PREPARING' && (
+                      <button type="button" className="pos-btn pos-btn-success" onClick={() => advanceKOT(k.id, 'READY')}>
+                        Mark Ready
+                      </button>
+                    )}
+                    {k.status === 'READY' && (
+                      <button type="button" className="pos-btn" onClick={() => advanceKOT(k.id, 'SERVED')}>
+                        Serve & Clear
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
       {tab === 'history' && (
-        <div className="pos-card" style={{ display: 'grid', gap: 10 }}>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <div className="pos-card" style={{ display: 'grid', gap: 12 }}>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
             <h3 style={{ margin: 0 }}>Order History & Reprint</h3>
-            <input placeholder="Search order #, phone, name..." value={historySearch} onChange={(e) => setHistorySearch(e.target.value)} />
+            <div style={{ width: 280 }}>
+              <input
+                className="pos-input"
+                placeholder="Search order #, phone, name..."
+                value={historySearch}
+                onChange={(e) => setHistorySearch(e.target.value)}
+              />
+            </div>
           </div>
           {orders.map((o) => (
-            <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: 8, gap: 8, flexWrap: 'wrap' }}>
+            <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-hairline)', paddingBottom: 10, gap: 8, flexWrap: 'wrap' }}>
               <div>
-                <strong>{o.order_number}</strong> · {o.order_type}{o.table_code ? ` (${o.table_code})` : ''} · {o.status}
-                <div style={{ fontSize: 12, color: 'var(--text-muted, #64748b)' }}>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <strong>{o.order_number}</strong>
+                  <span className="pos-item-tag">{o.order_type}{o.table_code ? ` · ${o.table_code}` : ''}</span>
+                  <span className="pos-item-tag">{o.status}</span>
+                </div>
+                <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 3 }}>
                   ₹{o.total_amount} · {o.payment_mode || 'Unpaid'}
                   {o.customer_name ? ` · ${o.customer_name}` : ''}
                   {o.customer_phone ? ` (${o.customer_phone})` : ''}
                   {o.customer_gstin ? ` · GSTIN ${o.customer_gstin}` : ''}
                 </div>
               </div>
-              <button type="button" className="pos-tab-btn" onClick={() => triggerThermalPrint('BILL', o)}>Reprint GST Bill</button>
+              <button type="button" className="pos-btn pos-btn-sm" onClick={() => triggerThermalPrint('BILL', o)}>
+                Reprint GST Bill
+              </button>
             </div>
           ))}
         </div>
@@ -668,54 +1064,87 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
 
       {tab === 'menu' && (
         <div style={{ display: 'grid', gap: 16 }}>
-          <div className="pos-grid">
-            <form className="pos-card" onSubmit={async (e) => { e.preventDefault(); await api.post('pos/menu/', { society_id: societyId || undefined, kind: 'category', name: newCatName }); setNewCatName(''); await loadAll(); }}>
-              <h3 style={{ marginTop: 0 }}>Add Category</h3>
-              <input placeholder="Category name" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} required />
-              <button type="submit" className="pos-tab-btn active" style={{ marginTop: 8 }}>Add Category</button>
+          <div className="pos-grid-2">
+            <form
+              className="pos-card"
+              style={{ display: 'grid', gap: 8, alignContent: 'start' }}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await api.post('pos/menu/', { society_id: societyId || undefined, kind: 'category', name: newCatName });
+                setNewCatName('');
+                setNotice('Category added.');
+                await loadAll();
+              }}
+            >
+              <h3 style={{ margin: 0 }}>Add Category</h3>
+              <input className="pos-input" placeholder="Category name (e.g. Starters, Main Course)" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} required />
+              <button type="submit" className="pos-btn pos-btn-primary">Add Category</button>
             </form>
-            <form className="pos-card" onSubmit={saveMenuItem} style={{ display: 'grid', gap: 8 }}>
-              <h3 style={{ marginTop: 0 }}>{editingItemId ? 'Edit Menu Item' : 'Add Menu Item'}</h3>
-              <input placeholder="Item name" value={newItem.name} onChange={(e) => setNewItem({ ...newItem, name: e.target.value })} required />
-              <input placeholder="Base Price (INR)" type="number" step="0.01" value={newItem.price} onChange={(e) => setNewItem({ ...newItem, price: e.target.value })} required />
-              <select value={newItem.gst_rate} onChange={(e) => setNewItem({ ...newItem, gst_rate: e.target.value })}>
-                <option value="5.00">5% GST</option>
-                <option value="12.00">12% GST</option>
-                <option value="18.00">18% GST</option>
-                <option value="0.00">0% GST</option>
-              </select>
-              <input placeholder="Variants (e.g. Half:150, Full:260)" value={newItem.variantsText} onChange={(e) => setNewItem({ ...newItem, variantsText: e.target.value })} />
-              <input placeholder="Add-ons (e.g. Extra Cheese:40, Butter:20)" value={newItem.addonsText} onChange={(e) => setNewItem({ ...newItem, addonsText: e.target.value })} />
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button type="submit" className="pos-tab-btn active">{editingItemId ? 'Update Item' : 'Save Item'}</button>
-                {editingItemId && (
-                  <button type="button" className="pos-tab-btn" onClick={() => { setEditingItemId(''); setNewItem({ name: '', price: '', gst_rate: '5.00', dietary_type: 'VEG', category_id: '', variantsText: '', addonsText: '' }); }}>Cancel</button>
-                )}
+
+            <form className="pos-card" style={{ display: 'grid', gap: 8, alignContent: 'start' }} onSubmit={createTable}>
+              <h3 style={{ margin: 0 }}>Add Dining Table</h3>
+              <input className="pos-input" placeholder="Section (e.g. Main Hall, Patio)" value={newTable.section} onChange={(e) => setNewTable({ ...newTable, section: e.target.value })} />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <input className="pos-input" placeholder="Table code (e.g. T1)" value={newTable.code} onChange={(e) => setNewTable({ ...newTable, code: e.target.value })} required />
+                <input className="pos-input" type="number" min="1" placeholder="Capacity" value={newTable.capacity} onChange={(e) => setNewTable({ ...newTable, capacity: Number(e.target.value) })} />
               </div>
-            </form>
-            <form className="pos-card" onSubmit={createTable} style={{ display: 'grid', gap: 8 }}>
-              <h3 style={{ marginTop: 0 }}>Add Table</h3>
-              <input placeholder="Section (e.g. Main Hall)" value={newTable.section} onChange={(e) => setNewTable({ ...newTable, section: e.target.value })} />
-              <input placeholder="Table code (e.g. T1)" value={newTable.code} onChange={(e) => setNewTable({ ...newTable, code: e.target.value })} required />
-              <input type="number" min="1" placeholder="Capacity" value={newTable.capacity} onChange={(e) => setNewTable({ ...newTable, capacity: Number(e.target.value) })} />
-              <button type="submit" className="pos-tab-btn active">Add Table</button>
+              <button type="submit" className="pos-btn pos-btn-primary">Add Table</button>
             </form>
           </div>
-          <div className="pos-card" style={{ display: 'grid', gap: 8 }}>
-            <h3 style={{ marginTop: 0 }}>Menu & Stock Control</h3>
+
+          <form className="pos-card" onSubmit={saveMenuItem} style={{ display: 'grid', gap: 10 }}>
+            <h3 style={{ margin: 0 }}>{editingItemId ? 'Edit Menu Item' : 'Add Menu Item'}</h3>
+            <div className="pos-grid-2">
+              <input className="pos-input" placeholder="Dish / Item name" value={newItem.name} onChange={(e) => setNewItem({ ...newItem, name: e.target.value })} required />
+              <input className="pos-input" placeholder="Base Price (INR)" type="number" step="0.01" value={newItem.price} onChange={(e) => setNewItem({ ...newItem, price: e.target.value })} required />
+              <select className="pos-select" value={newItem.category_id} onChange={(e) => setNewItem({ ...newItem, category_id: e.target.value })}>
+                <option value="">Default Category</option>
+                {(menu.categories || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <select className="pos-select" value={newItem.dietary_type} onChange={(e) => setNewItem({ ...newItem, dietary_type: e.target.value })}>
+                  <option value="VEG">Veg</option>
+                  <option value="NON_VEG">Non-Veg</option>
+                  <option value="EGG">Egg</option>
+                </select>
+                <select className="pos-select" value={newItem.gst_rate} onChange={(e) => setNewItem({ ...newItem, gst_rate: e.target.value })}>
+                  <option value="5.00">5% GST</option>
+                  <option value="12.00">12% GST</option>
+                  <option value="18.00">18% GST</option>
+                  <option value="0.00">0% GST</option>
+                </select>
+              </div>
+              <input className="pos-input" placeholder="Variants (e.g. Half:150, Full:260)" value={newItem.variantsText} onChange={(e) => setNewItem({ ...newItem, variantsText: e.target.value })} />
+              <input className="pos-input" placeholder="Add-ons (e.g. Extra Cheese:40, Butter:20)" value={newItem.addonsText} onChange={(e) => setNewItem({ ...newItem, addonsText: e.target.value })} />
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="submit" className="pos-btn pos-btn-primary">{editingItemId ? 'Update Item' : 'Save Item'}</button>
+              {editingItemId && (
+                <button type="button" className="pos-btn" onClick={() => { setEditingItemId(''); setNewItem({ name: '', price: '', gst_rate: '5.00', dietary_type: 'VEG', category_id: '', variantsText: '', addonsText: '' }); }}>
+                  Cancel
+                </button>
+              )}
+            </div>
+          </form>
+
+          <div className="pos-card" style={{ display: 'grid', gap: 10 }}>
+            <h3 style={{ margin: 0 }}>Menu & Stock Control ({(menu.items || []).length})</h3>
             {(menu.items || []).map((item) => (
-              <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>
-                  {item.name} · ₹{item.price}
-                  {(item.variants || []).length > 0 ? ` · Variants: ${formatOptionPairs(item.variants)}` : ''}
-                </span>
+              <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', paddingBottom: 8, borderBottom: '1px solid var(--border-hairline)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <DietDot type={item.dietary_type} />
+                  <span>
+                    <strong>{item.name}</strong> · ₹{item.price}
+                    {(item.variants || []).length > 0 ? ` · Variants: ${formatOptionPairs(item.variants)}` : ''}
+                  </span>
+                </div>
                 <div style={{ display: 'flex', gap: 6 }}>
-                  <button type="button" className="pos-tab-btn" onClick={() => toggleStock(item.id)}>
+                  <button type="button" className="pos-btn pos-btn-sm" onClick={() => toggleStock(item.id)}>
                     {item.in_stock ? 'Mark Out of Stock' : 'Mark In Stock'}
                   </button>
                   <button
                     type="button"
-                    className="pos-tab-btn"
+                    className="pos-btn pos-btn-sm"
                     onClick={() => {
                       setEditingItemId(item.id);
                       setNewItem({
@@ -731,7 +1160,7 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
                   >
                     Edit
                   </button>
-                  <button type="button" className="pos-tab-btn" onClick={() => deleteMenuItem(item.id)}>Delete</button>
+                  <button type="button" className="pos-btn pos-btn-sm pos-btn-danger-outline" onClick={() => deleteMenuItem(item.id)}>Delete</button>
                 </div>
               </div>
             ))}
@@ -740,16 +1169,66 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
       )}
 
       {tab === 'zreport' && zReport && (
-        <div className="pos-card" style={{ display: 'grid', gap: 8 }}>
-          <h3 style={{ marginTop: 0 }}>Day-End Z-Report ({zReport.date})</h3>
-          <div>Paid Orders: {zReport.paid_orders_count}</div>
-          <div>Gross Subtotal: ₹{zReport.gross_subtotal}</div>
-          <div>Discounts: ₹{zReport.discount_total}</div>
-          <div>CGST: ₹{zReport.cgst_total} · SGST: ₹{zReport.sgst_total}</div>
-          <div><strong>Net Collected: ₹{zReport.net_total}</strong></div>
-          <div>Voided Items: {zReport.voided_items_count}</div>
-          <div>By Payment Mode: {JSON.stringify(zReport.by_payment_mode)}</div>
-          <div>By Channel: {JSON.stringify(zReport.by_order_type)}</div>
+        <div style={{ display: 'grid', gap: 14 }}>
+          <div className="pos-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h3 style={{ margin: 0 }}>Day-End Z-Report</h3>
+            <span className="pos-item-tag">{zReport.date}</span>
+          </div>
+
+          <div className="pos-kpi-grid">
+            <div className="pos-kpi-card">
+              <span className="pos-kpi-label">Net Collected</span>
+              <span className="pos-kpi-value" style={{ color: 'var(--status-success)' }}>₹{zReport.net_total}</span>
+            </div>
+            <div className="pos-kpi-card">
+              <span className="pos-kpi-label">Paid Orders</span>
+              <span className="pos-kpi-value">{zReport.paid_orders_count}</span>
+            </div>
+            <div className="pos-kpi-card">
+              <span className="pos-kpi-label">Gross Subtotal</span>
+              <span className="pos-kpi-value">₹{zReport.gross_subtotal}</span>
+            </div>
+            <div className="pos-kpi-card">
+              <span className="pos-kpi-label">CGST + SGST</span>
+              <span className="pos-kpi-value">₹{zReport.cgst_total} + ₹{zReport.sgst_total}</span>
+            </div>
+            <div className="pos-kpi-card">
+              <span className="pos-kpi-label">Discounts</span>
+              <span className="pos-kpi-value">₹{zReport.discount_total}</span>
+            </div>
+            <div className="pos-kpi-card">
+              <span className="pos-kpi-label">Voided Items</span>
+              <span className="pos-kpi-value">{zReport.voided_items_count}</span>
+            </div>
+          </div>
+
+          <div className="pos-grid-2">
+            <div className="pos-card" style={{ display: 'grid', gap: 8 }}>
+              <h4 style={{ margin: 0 }}>By Payment Mode</h4>
+              {Object.keys(zReport.by_payment_mode || {}).length === 0 && (
+                <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>No settled payments yet.</div>
+              )}
+              {Object.entries(zReport.by_payment_mode || {}).map(([mode, amount]) => (
+                <div key={mode} className="pos-bill-line">
+                  <span>{mode}</span>
+                  <strong>₹{amount}</strong>
+                </div>
+              ))}
+            </div>
+
+            <div className="pos-card" style={{ display: 'grid', gap: 8 }}>
+              <h4 style={{ margin: 0 }}>By Order Channel</h4>
+              {Object.keys(zReport.by_order_type || {}).length === 0 && (
+                <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>No orders settled yet.</div>
+              )}
+              {Object.entries(zReport.by_order_type || {}).map(([ch, amount]) => (
+                <div key={ch} className="pos-bill-line">
+                  <span>{ch.replace('_', ' ')}</span>
+                  <strong>₹{amount}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
