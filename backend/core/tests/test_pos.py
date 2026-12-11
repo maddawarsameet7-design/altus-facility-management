@@ -334,3 +334,51 @@ def test_aggregator_live_autosync_store_id_sku_masking_and_cancel(settings):
     assert sim.json()['order_type'] == 'ZOMATO'
 
 
+@pytest.mark.django_db
+def test_short_code_and_merge_table(settings):
+    settings.HOSPITALITY_POS_ENABLED = True
+    soc, admin, _ = _setup_outlet('Dilz Express', 'dilz_merge_admin')
+    client = APIClient()
+    client.force_authenticate(user=admin)
+
+    cat = client.post('/api/pos/menu/', {'society_id': soc.id, 'kind': 'category', 'name': 'Breads'}, format='json').json()
+    item = client.post('/api/pos/menu/', {
+        'society_id': soc.id,
+        'category_id': cat['id'],
+        'name': 'Butter Naan',
+        'short_code': 'bn1',
+        'price': '50.00',
+        'gst_rate': '5.00',
+    }, format='json').json()
+
+    menu_res = client.get(f'/api/pos/menu/?society_id={soc.id}').json()
+    assert menu_res['items'][0]['short_code'] == 'BN1'
+
+    t1 = client.post('/api/pos/tables/', {'society_id': soc.id, 'code': 'T1', 'capacity': 4}, format='json').json()
+    t2 = client.post('/api/pos/tables/', {'society_id': soc.id, 'code': 'T2', 'capacity': 4}, format='json').json()
+
+    o1 = client.post('/api/pos/orders/', {
+        'society_id': soc.id,
+        'order_type': 'DINE_IN',
+        'table_id': t1['id'],
+        'items': [{'menu_item_id': item['id'], 'quantity': 2}],
+    }, format='json').json()
+    o2 = client.post('/api/pos/orders/', {
+        'society_id': soc.id,
+        'order_type': 'DINE_IN',
+        'table_id': t2['id'],
+        'items': [{'menu_item_id': item['id'], 'quantity': 1}],
+    }, format='json').json()
+
+    merged = client.post(f"/api/pos/orders/{o1['id']}/", {
+        'society_id': soc.id,
+        'action': 'merge_table',
+        'source_table_id': t2['id'],
+    }, format='json')
+    assert merged.status_code == 200
+    assert merged.json()['subtotal'] == '150.00'
+    assert DiningTable.objects.get(pk=t2['id']).status == 'VACANT'
+    assert POSOrder.objects.get(pk=o2['id']).status == 'CANCELLED'
+
+
+

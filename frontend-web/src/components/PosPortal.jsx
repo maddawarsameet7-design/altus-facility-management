@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import api, { resolveApiBaseUrl } from '../utils/api';
 import './PosPortal.css';
 
@@ -61,7 +61,9 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
   const [splitCash, setSplitCash] = useState('');
   const [splitUpi, setSplitUpi] = useState('');
   const [transferTableId, setTransferTableId] = useState('');
+  const [mergeTableId, setMergeTableId] = useState('');
   const [showMoreActions, setShowMoreActions] = useState(false);
+  const searchInputRef = useRef(null);
   const [printMode, setPrintMode] = useState('BILL');
 
   // Variant / Add-on picker modal
@@ -76,7 +78,7 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
   const [newCatName, setNewCatName] = useState('');
   const [editingItemId, setEditingItemId] = useState('');
   const [newItem, setNewItem] = useState({
-    name: '', price: '', gst_rate: '5.00', dietary_type: 'VEG', category_id: '', variantsText: '', addonsText: '',
+    name: '', short_code: '', price: '', gst_rate: '5.00', dietary_type: 'VEG', category_id: '', variantsText: '', addonsText: '',
   });
   const [newTable, setNewTable] = useState({ section: 'Main Hall', code: '', capacity: 4 });
   const [discountAmount, setDiscountAmount] = useState('');
@@ -175,6 +177,49 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     }
   }, [orderType, selectedTableId, cart]);
 
+  useEffect(() => {
+    if (tab !== 'billing') return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (pickerItem) setPickerItem(null);
+        else if (document.activeElement === searchInputRef.current) searchInputRef.current.blur();
+        return;
+      }
+      if (e.key === 'F2') {
+        e.preventDefault();
+        if (cart.length > 0) fireKOT(false);
+        return;
+      }
+      if (e.key === 'F4') {
+        e.preventDefault();
+        if (activeOrder && activeOrder.status !== 'PAID' && activeOrder.status !== 'CANCELLED') {
+          settleActiveOrder(true);
+        }
+        return;
+      }
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (e.key === '/' && tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  function handleSearchKeyDown(e) {
+    if (e.key !== 'Enter') return;
+    const q = search.trim().toLowerCase();
+    if (!q) return;
+    const exact = (menu.items || []).find((i) => i.in_stock && (i.short_code || '').toLowerCase() === q);
+    const target = exact || (filteredItems.length === 1 && filteredItems[0].in_stock ? filteredItems[0] : null);
+    if (target) {
+      e.preventDefault();
+      handleMenuClick(target);
+      setSearch('');
+    }
+  }
+
   const categoryCounts = useMemo(() => {
     const map = {};
     (menu.items || []).forEach((it) => {
@@ -184,10 +229,15 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
   }, [menu.items]);
 
   const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return (menu.items || []).filter((item) => {
       if (selectedCategory && item.category_id !== selectedCategory) return false;
       if (dietFilter !== 'ALL' && (item.dietary_type || 'VEG') !== dietFilter) return false;
-      if (search && !item.name.toLowerCase().includes(search.toLowerCase())) return false;
+      if (q) {
+        const nameMatch = item.name.toLowerCase().includes(q);
+        const codeMatch = (item.short_code || '').toLowerCase().includes(q);
+        if (!nameMatch && !codeMatch) return false;
+      }
       return true;
     });
   }, [menu.items, selectedCategory, dietFilter, search]);
@@ -359,6 +409,79 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     }
   }
 
+  async function mergeTable() {
+    if (!activeOrder || !mergeTableId) return;
+    setError('');
+    try {
+      const { data } = await api.post(`pos/orders/${activeOrder.id}/`, {
+        society_id: societyId || undefined,
+        action: 'merge_table',
+        source_table_id: mergeTableId,
+      });
+      setActiveOrder(data);
+      setMergeTableId('');
+      setNotice(`Tables merged into ${data.order_number}.`);
+      await loadAll();
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Table merge failed.');
+    }
+  }
+
+  function downloadCsv(filename, rows) {
+    const csv = rows
+      .map((r) => r.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function exportZReportCsv() {
+    if (!zReport) return;
+    const rows = [
+      ['Metric', 'Value'],
+      ['Date', zReport.date],
+      ['Paid Orders', zReport.paid_orders_count],
+      ['Gross Subtotal (INR)', zReport.gross_subtotal],
+      ['Discounts (INR)', zReport.discount_total],
+      ['CGST (INR)', zReport.cgst_total],
+      ['SGST (INR)', zReport.sgst_total],
+      ['Net Collected (INR)', zReport.net_total],
+      ['Voided Items', zReport.voided_items_count],
+      ...Object.entries(zReport.by_payment_mode || {}).map(([k, v]) => [`Payment: ${k}`, v]),
+      ...Object.entries(zReport.by_order_type || {}).map(([k, v]) => [`Channel: ${k}`, v]),
+    ];
+    downloadCsv(`z-report-${zReport.date}.csv`, rows);
+  }
+
+  function exportOrdersGstCsv() {
+    const rows = [
+      ['Order #', 'Channel', 'Table', 'Customer', 'Phone', 'GSTIN', 'Status', 'Payment Mode', 'Subtotal', 'Discount', 'CGST', 'SGST', 'Total'],
+      ...orders.map((o) => [
+        o.order_number,
+        o.order_type,
+        o.table_code || '',
+        o.customer_name || '',
+        o.customer_phone || '',
+        o.customer_gstin || '',
+        o.status,
+        o.payment_mode || '',
+        o.subtotal,
+        o.discount_amount,
+        o.cgst_amount,
+        o.sgst_amount,
+        o.total_amount,
+      ]),
+    ];
+    downloadCsv(`gst-orders-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  }
+
   function triggerThermalPrint(mode, orderOverride = null) {
     if (orderOverride) setActiveOrder(orderOverride);
     setPrintMode(mode);
@@ -378,6 +501,7 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
       kind: editingItemId ? 'edit_item' : 'item',
       item_id: editingItemId || undefined,
       name: newItem.name,
+      short_code: newItem.short_code || '',
       price: newItem.price,
       gst_rate: newItem.gst_rate,
       dietary_type: newItem.dietary_type,
@@ -387,7 +511,7 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     };
     await api.post('pos/menu/', payload);
     setEditingItemId('');
-    setNewItem({ name: '', price: '', gst_rate: '5.00', dietary_type: 'VEG', category_id: '', variantsText: '', addonsText: '' });
+    setNewItem({ name: '', short_code: '', price: '', gst_rate: '5.00', dietary_type: 'VEG', category_id: '', variantsText: '', addonsText: '' });
     setNotice(editingItemId ? 'Menu item updated.' : 'Menu item added.');
     await loadAll();
   }
@@ -745,10 +869,12 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
               <div className="pos-menu-toolbar">
                 <div style={{ flex: '1 1 200px' }}>
                   <input
+                    ref={searchInputRef}
                     className="pos-input"
-                    placeholder="Search dishes, beverages..."
+                    placeholder="Search dish or short code (press / , Enter to add)..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
+                    onKeyDown={handleSearchKeyDown}
                   />
                 </div>
                 <div className="pos-channel-pills">
@@ -780,7 +906,10 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
                     onClick={() => handleMenuClick(item)}
                   >
                     <div className="pos-item-top">
-                      <span className="pos-item-name">{item.name}</span>
+                      <span className="pos-item-name">
+                        {item.short_code && <span style={{ color: 'var(--text-muted)', fontSize: '0.76rem', marginRight: 5 }}>#{item.short_code}</span>}
+                        {item.name}
+                      </span>
                       <DietDot type={item.dietary_type} />
                     </div>
                     <div className="pos-item-footer">
@@ -865,11 +994,14 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 8 }}>
                   <button type="button" className="pos-btn pos-btn-primary" onClick={() => fireKOT(false)} disabled={cart.length === 0}>
-                    Fire KOT
+                    Fire KOT (F2)
                   </button>
                   <button type="button" className="pos-btn" onClick={() => fireKOT(true)} disabled={cart.length === 0}>
                     KOT & Print
                   </button>
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6, textAlign: 'center' }}>
+                  Shortcuts: / Search · Enter Quick Add · F2 Fire KOT · F4 Settle & Print
                 </div>
               </div>
 
@@ -923,6 +1055,15 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
                               {tables.map((t) => <option key={t.id} value={t.id}>{t.code} ({t.status})</option>)}
                             </select>
                             <button type="button" className="pos-btn pos-btn-sm" onClick={transferTable} disabled={!transferTableId}>Move</button>
+                          </div>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <select className="pos-select" value={mergeTableId} onChange={(e) => setMergeTableId(e.target.value)}>
+                              <option value="">Merge Occupied Table into this...</option>
+                              {tables.filter((t) => t.status !== 'VACANT' && t.id !== activeOrder.table_id).map((t) => (
+                                <option key={t.id} value={t.id}>{t.code} ({t.status})</option>
+                              ))}
+                            </select>
+                            <button type="button" className="pos-btn pos-btn-sm" onClick={mergeTable} disabled={!mergeTableId}>Merge</button>
                           </div>
                           <input
                             className="pos-input"
@@ -1332,7 +1473,10 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
             <h3 style={{ margin: 0 }}>{editingItemId ? 'Edit Menu Item' : 'Add Menu Item'}</h3>
             <div className="pos-grid-2">
               <input className="pos-input" placeholder="Dish / Item name" value={newItem.name} onChange={(e) => setNewItem({ ...newItem, name: e.target.value })} required />
-              <input className="pos-input" placeholder="Base Price (INR)" type="number" step="0.01" value={newItem.price} onChange={(e) => setNewItem({ ...newItem, price: e.target.value })} required />
+              <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: 8 }}>
+                <input className="pos-input" placeholder="Code (e.g. 101)" value={newItem.short_code || ''} onChange={(e) => setNewItem({ ...newItem, short_code: e.target.value.toUpperCase() })} />
+                <input className="pos-input" placeholder="Base Price (INR)" type="number" step="0.01" value={newItem.price} onChange={(e) => setNewItem({ ...newItem, price: e.target.value })} required />
+              </div>
               <select className="pos-select" value={newItem.category_id} onChange={(e) => setNewItem({ ...newItem, category_id: e.target.value })}>
                 <option value="">Default Category</option>
                 {(menu.categories || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -1356,7 +1500,7 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="submit" className="pos-btn pos-btn-primary">{editingItemId ? 'Update Item' : 'Save Item'}</button>
               {editingItemId && (
-                <button type="button" className="pos-btn" onClick={() => { setEditingItemId(''); setNewItem({ name: '', price: '', gst_rate: '5.00', dietary_type: 'VEG', category_id: '', variantsText: '', addonsText: '' }); }}>
+                <button type="button" className="pos-btn" onClick={() => { setEditingItemId(''); setNewItem({ name: '', short_code: '', price: '', gst_rate: '5.00', dietary_type: 'VEG', category_id: '', variantsText: '', addonsText: '' }); }}>
                   Cancel
                 </button>
               )}
@@ -1385,6 +1529,7 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
                       setEditingItemId(item.id);
                       setNewItem({
                         name: item.name,
+                        short_code: item.short_code || '',
                         price: item.price,
                         gst_rate: item.gst_rate,
                         dietary_type: item.dietary_type,
@@ -1406,9 +1551,19 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
 
       {tab === 'zreport' && zReport && (
         <div style={{ display: 'grid', gap: 14 }}>
-          <div className="pos-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ margin: 0 }}>Day-End Z-Report</h3>
-            <span className="pos-item-tag">{zReport.date}</span>
+          <div className="pos-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <h3 style={{ margin: 0 }}>Day-End Z-Report</h3>
+              <span className="pos-item-tag">{zReport.date}</span>
+            </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="pos-btn pos-btn-sm" onClick={exportZReportCsv}>
+                Export Z-Report CSV
+              </button>
+              <button type="button" className="pos-btn pos-btn-sm pos-btn-primary" onClick={exportOrdersGstCsv}>
+                Export GST Orders CSV
+              </button>
+            </div>
           </div>
 
           <div className="pos-kpi-grid">

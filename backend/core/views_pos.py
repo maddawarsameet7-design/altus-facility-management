@@ -248,6 +248,7 @@ class POSMenuView(APIView):
                     'category_id': str(i.category_id),
                     'category_name': i.category.name,
                     'name': i.name,
+                    'short_code': i.short_code,
                     'description': i.description,
                     'price': str(i.price),
                     'gst_rate': str(i.gst_rate),
@@ -285,6 +286,8 @@ class POSMenuView(APIView):
             item = get_object_or_404(MenuItem, pk=request.data.get('item_id'), society=society, is_active=True)
             if request.data.get('name'):
                 item.name = str(request.data['name']).strip()[:160]
+            if 'short_code' in request.data:
+                item.short_code = str(request.data.get('short_code') or '').strip().upper()[:24]
             if 'price' in request.data and request.data['price'] != '':
                 item.price = _q2(Decimal(str(request.data['price'])))
             if 'gst_rate' in request.data and request.data['gst_rate'] != '':
@@ -313,6 +316,7 @@ class POSMenuView(APIView):
             society=society,
             category=cat,
             name=(request.data.get('name') or '').strip(),
+            short_code=str(request.data.get('short_code') or '').strip().upper()[:24],
             description=(request.data.get('description') or '')[:255],
             price=_q2(Decimal(str(request.data.get('price') or '0.00'))),
             gst_rate=_q2(Decimal(str(request.data.get('gst_rate') or '5.00'))),
@@ -498,6 +502,31 @@ class POSOrderActionView(APIView):
             target.status = 'BILLED' if order.status == 'BILLED' else 'OCCUPIED'
             target.save(update_fields=['status'])
             _log_pos_audit(request, 'POS_TABLE_TRANSFERRED', 'POSOrder', order.id, details={'table_code': target.code})
+            return Response(_serialize_order(order))
+
+        if action == 'merge_table':
+            if order.status in ('PAID', 'CANCELLED'):
+                return Response({'detail': 'Cannot merge into a closed order.'}, status=status.HTTP_400_BAD_REQUEST)
+            src_order = None
+            if request.data.get('source_order_id'):
+                src_order = POSOrder.objects.filter(pk=request.data.get('source_order_id'), society=society).first()
+            elif request.data.get('source_table_id'):
+                src_order = POSOrder.objects.filter(
+                    society=society, table_id=request.data.get('source_table_id'), status__in=('OPEN', 'BILLED')
+                ).first()
+            if not src_order or src_order.id == order.id:
+                return Response({'detail': 'Valid source table or order is required to merge.'}, status=status.HTTP_400_BAD_REQUEST)
+            with transaction.atomic():
+                src_order.items.filter(is_voided=False).update(order=order)
+                src_order.kots.update(order=order)
+                src_table = src_order.table
+                src_order.status = 'CANCELLED'
+                src_order.save(update_fields=['status'])
+                if src_table and (not order.table_id or src_table.id != order.table_id):
+                    src_table.status = 'VACANT'
+                    src_table.save(update_fields=['status'])
+                _recalculate_order_totals(order)
+            _log_pos_audit(request, 'POS_TABLE_MERGED', 'POSOrder', order.id, details={'merged_from': src_order.order_number})
             return Response(_serialize_order(order))
 
         if action == 'settle':

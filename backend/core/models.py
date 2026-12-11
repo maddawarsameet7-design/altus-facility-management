@@ -1715,6 +1715,7 @@ class MenuItem(models.Model):
     society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='pos_menu_items')
     category = models.ForeignKey(MenuCategory, on_delete=models.CASCADE, related_name='items')
     name = models.CharField(max_length=160)
+    short_code = models.CharField(max_length=24, blank=True, default='', db_index=True)
     description = models.CharField(max_length=255, blank=True, default='')
     price = models.DecimalField(max_digits=10, decimal_places=2)
     gst_rate = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('5.00'))
