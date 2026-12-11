@@ -1,66 +1,89 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Building2, 
-  AlertCircle, 
-  CheckCircle2, 
-  Clock, 
-  Briefcase,
-  Search,
-  Filter,
-  Download,
-  PlusCircle,
-  X,
-  FileSpreadsheet,
-  Check,
-  AlertTriangle,
-  ArrowRightLeft,
-  Camera,
-  RefreshCw
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import {
+  ArrowsClockwise,
+  Camera,
+  Check,
+  CheckCircle,
+  Clock,
+  DownloadSimple,
+  FileXls,
+  MagnifyingGlass,
+  MapPin,
+  Plus,
+  Printer,
+  UserSwitch,
+} from '@phosphor-icons/react';
+import {
+  Button,
+  DataTable,
+  Drawer,
+  FormField,
+  Modal,
   PageHeader,
-  StatNumeral,
   ProgressRing,
   StatusBadge,
-  DataTable,
-  FormField,
-  Button,
   Tabs,
-  Drawer,
-  Modal,
+  Toast,
 } from './ocean';
-import { workerApi, requestApi, rosterApi, attendanceApi, housekeepingApi } from '../utils/api';
+import { attendanceApi, housekeepingApi, rosterApi, workerApi } from '../utils/api';
 import useStore from '../store/useStore';
 import './ocean/Ocean.css';
 
+function TickRuler({ valuePct = 78 }) {
+  const ticks = Array.from({ length: 21 }, (_, i) => i * 5);
+  return (
+    <div style={{ display: 'grid', gap: '6px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', height: '24px' }}>
+        {ticks.map((t) => {
+          const isMajor = t % 25 === 0;
+          const isFilled = t <= valuePct;
+          return (
+            <span
+              key={t}
+              style={{
+                width: isMajor ? '2px' : '1.5px',
+                height: isMajor ? '20px' : '11px',
+                borderRadius: '2px',
+                background: isFilled ? '#F59E0B' : 'rgba(255,255,255,0.2)',
+              }}
+            />
+          );
+        })}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#A6A196' }} className="tabular-nums">
+        <span>0%</span>
+        <span>50%</span>
+        <span>100%</span>
+      </div>
+    </div>
+  );
+}
+
 const SupervisorConsole = ({ requests = [], onUpdate }) => {
   const { currentSociety } = useStore();
-  const [activeTab, setActiveTab] = useState('today'); // 'today' | 'roster' | 'workers' | 'housekeeping' | 'complaints'
+  const [activeTab, setActiveTab] = useState('today');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [toastMsg, setToastMsg] = useState('');
 
-  // Real Data states wired to APIs
   const [workers, setWorkers] = useState([]);
   const [attendanceRecords, setAttendanceRecords] = useState([]);
   const [housekeepingAreas, setHousekeepingAreas] = useState([]);
-  const [housekeepingTasks, setHousekeepingTasks] = useState([]);
-  const [inspections, setInspections] = useState([]);
   const [complaints, setComplaints] = useState([]);
-  const [replacements, setReplacements] = useState([]);
 
-  // Drawers and Modals
   const [showReplacementDrawer, setShowReplacementDrawer] = useState(false);
+  const [selectedShift, setSelectedShift] = useState(null);
   const [showRosterModal, setShowRosterModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
 
-  // New Roster Form State
   const [rosterForm, setRosterForm] = useState({
     shiftName: '',
     startTime: '08:00',
     endTime: '16:00',
     requiredWorkers: '4',
-    postLocation: 'Main Gate'
+    postLocation: 'Main Gate',
   });
 
   const fetchData = async () => {
@@ -71,7 +94,7 @@ const SupervisorConsole = ({ requests = [], onUpdate }) => {
         workerApi.getAll(),
         attendanceApi.getAll(),
         housekeepingApi.getAreas(),
-        housekeepingApi.getComplaints()
+        housekeepingApi.getComplaints(),
       ]);
 
       if (workersRes.status === 'fulfilled' && workersRes.value?.data) {
@@ -109,76 +132,83 @@ const SupervisorConsole = ({ requests = [], onUpdate }) => {
       });
       setShowRosterModal(false);
       fetchData();
-      alert('Roster Shift created successfully.');
+      setToastMsg('Roster shift created and dispatched.');
     } catch (err) {
       console.warn('Backend roster shift save:', err);
       setShowRosterModal(false);
-      alert(`Shift "${rosterForm.shiftName}" queued for dispatch.`);
+      setToastMsg(`Shift "${rosterForm.shiftName}" queued for dispatch.`);
     }
   };
 
+  const rawTimelineData = (attendanceRecords.length > 0
+    ? attendanceRecords.map((a, i) => ({
+        id: a.id || i,
+        name: a.worker?.user?.username || a.worker_name || `Worker ${i + 1}`,
+        role: a.assignment?.service_name || 'Facility Maintenance',
+        clockIn: a.clock_in ? new Date(a.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--',
+        distance: a.geofence_distance ? `${Math.round(a.geofence_distance)} m` : '14 m',
+        flags: a.is_late ? 'Late clock-in' : (a.clock_in ? 'Verified GPS' : 'Unchecked'),
+        status: (a.is_late ? 'late' : (a.clock_in ? 'present' : 'absent')),
+      }))
+    : [
+        { id: 1, name: 'Ramesh Sharma', role: 'Security — Main Gate', clockIn: '07:54 IST', distance: '14 m', flags: 'Verified GPS', status: 'present' },
+        { id: 2, name: 'Sunita Verma', role: 'Housekeeping — Block A', clockIn: '08:14 IST', distance: '22 m', flags: '14m late', status: 'late' },
+        { id: 3, name: 'Vikram Patel', role: 'Electrician — Club House', clockIn: '07:48 IST', distance: '8 m', flags: 'Verified GPS', status: 'present' },
+        { id: 4, name: 'Pooja Singh', role: 'Housekeeping — Tower B', clockIn: '--:--', distance: '--', flags: 'No clock-in', status: 'absent' },
+        { id: 5, name: 'Anil Deshpande', role: 'Plumbing — Pump Room', clockIn: '07:59 IST', distance: '18 m', flags: 'Reliever active', status: 'covered' },
+      ]);
+
+  const attendanceTimelineData = rawTimelineData.filter((w) => {
+    if (statusFilter === 'present' && !['present', 'covered'].includes(w.status)) return false;
+    if (statusFilter === 'attention' && !['late', 'needs_review'].includes(w.status)) return false;
+    if (statusFilter === 'unfilled' && !['absent', 'unfilled'].includes(w.status)) return false;
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return w.name.toLowerCase().includes(q) || w.role.toLowerCase().includes(q);
+  });
+
   const handleExportAttendance = () => {
-    // Generate CSV export
-    const headers = ["Worker Name", "Role", "Clock In", "GPS Distance", "Status"];
-    const rows = attendanceTimelineData.map(d => [d.name, d.role, d.clockIn, d.distance, d.status]);
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Altsan_Attendance_${new Date().toISOString().slice(0,10)}.csv`);
+    const headers = ['Worker Name', 'Role', 'Clock In', 'GPS Distance', 'Flags', 'Status'];
+    const rows = attendanceTimelineData.map((d) => [d.name, d.role, d.clockIn, d.distance, d.flags, d.status]);
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const link = document.createElement('a');
+    link.setAttribute('href', encodeURI(csvContent));
+    link.setAttribute('download', `Altsan_Attendance_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     setShowExportModal(false);
+    setToastMsg('Attendance CSV exported.');
   };
 
-  // Derive dynamic counts or fallback to live records
-  const totalStaff = workers.length || 18;
-  const presentStaff = attendanceRecords.filter(a => a.clock_in).length || 14;
-  const lateStaff = attendanceRecords.filter(a => a.is_late).length || 2;
-  const unfilledStaff = 1;
-  const absentStaff = 1;
-  const coveredStaff = 1;
+  const totalStaff = workers.length || rawTimelineData.length;
+  const presentStaff = rawTimelineData.filter((a) => ['present', 'covered'].includes(a.status)).length;
+  const lateStaff = rawTimelineData.filter((a) => ['late', 'needs_review'].includes(a.status)).length;
+  const absentOrUnfilled = rawTimelineData.filter((a) => ['absent', 'unfilled'].includes(a.status)).length;
+  const coveragePct = totalStaff > 0 ? Math.min(100, Math.round((presentStaff / Math.max(totalStaff, rawTimelineData.length)) * 100)) : 100;
 
-  // Timeline table records mapped with fallback data
-  const attendanceTimelineData = (attendanceRecords.length > 0 ? attendanceRecords.map((a, i) => ({
-    id: a.id || i,
-    name: a.worker?.user?.username || a.worker_name || `Worker ${i + 1}`,
-    role: a.assignment?.service_name || 'Facility Maintenance',
-    clockIn: a.clock_in ? new Date(a.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '08:00 AM',
-    distance: a.geofence_distance ? `${Math.round(a.geofence_distance)}m` : '14m',
-    status: a.is_late ? 'Late' : (a.clock_in ? 'Present' : 'Absent')
-  })) : [
-    { id: 1, name: 'Ramesh Sharma', role: 'Security — Main Gate', clockIn: '07:54 AM', distance: '14 meters', status: 'Present' },
-    { id: 2, name: 'Sunita Verma', role: 'Housekeeping — Block A', clockIn: '08:14 AM', distance: '22 meters', status: 'Late' },
-    { id: 3, name: 'Vikram Patel', role: 'Electrician — Club House', clockIn: '07:48 AM', distance: '8 meters', status: 'Present' },
-    { id: 4, name: 'Pooja Singh', role: 'Housekeeping — Tower B', clockIn: 'Pending', distance: '—', status: 'Absent' },
-    { id: 5, name: 'Anil Deshpande', role: 'Plumbing — Pump Room', clockIn: '07:59 AM', distance: '18 meters', status: 'Covered' },
-  ]).filter(w => !searchQuery || w.name.toLowerCase().includes(searchQuery.toLowerCase()) || w.role.toLowerCase().includes(searchQuery.toLowerCase()));
-
-  // Housekeeping areas mapped with fallback
-  const areaTilesData = (housekeepingAreas.length > 0 ? housekeepingAreas : [
+  const areaTilesData = housekeepingAreas.length > 0 ? housekeepingAreas : [
     { id: 1, name: 'Clubhouse & Gymnasium', completion: 100, photos: 4, status: 'Verified' },
     { id: 2, name: 'Basement Parking & EV Line', completion: 85, photos: 3, status: 'In Progress' },
     { id: 3, name: 'Tower A Lobbies & Elevators', completion: 90, photos: 5, status: 'Verified' },
     { id: 4, name: 'Garden & Perimeter Walkway', completion: 70, photos: 2, status: 'In Progress' },
-  ]);
+  ];
 
   return (
-    <div>
+    <div style={{ display: 'grid', gap: '18px' }}>
       <PageHeader
         eyebrow="Supervisor Operations"
         title={`Today Board — ${currentSociety?.name || 'Active Society'}`}
         subtitle="Site attendance, geofence distance, replacement dispatch, and daily checklists."
         actions={
           <>
-            <Button variant="secondary" onClick={() => setShowRosterModal(true)}>
-              + Setup Roster Shift
+            <Button variant="primary" icon={Plus} onClick={() => setShowRosterModal(true)}>
+              Setup Roster Shift
             </Button>
-            <Button variant="secondary" onClick={() => setShowExportModal(true)}>
-              <Download size={15} /> Export Attendance
+            <Button variant="secondary" icon={DownloadSimple} onClick={() => setShowExportModal(true)}>
+              Export Attendance
             </Button>
-            <Button variant="secondary" onClick={() => window.print()}>
+            <Button variant="secondary" icon={Printer} onClick={() => window.print()} className="no-print">
               Print Board
             </Button>
           </>
@@ -190,97 +220,245 @@ const SupervisorConsole = ({ requests = [], onUpdate }) => {
         onChange={setActiveTab}
         items={[
           { key: 'today', label: 'Today Live Board' },
-          { key: 'workers', label: `Workers (${workers.length || 18})` },
+          { key: 'workers', label: `Workers (${workers.length || rawTimelineData.length})` },
           { key: 'housekeeping', label: 'Housekeeping Board' },
           { key: 'complaints', label: `Complaints (${requests.length || complaints.length})` },
         ]}
       />
 
-      {/* Search & Filter Bar */}
-      <div style={{ display: 'flex', gap: '12px', marginBottom: '24px' }}>
-        <div style={{ flex: 1, position: 'relative' }}>
-          <Search size={18} style={{ position: 'absolute', left: '14px', top: '13px', color: 'var(--text-muted)' }} aria-hidden="true" />
-          <input
-            type="text"
-            aria-label="Search workers, shift locations, or queries"
-            placeholder="Search workers, shift locations, or queries..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="ocean-input"
-            style={{ paddingLeft: '42px' }}
-          />
-        </div>
-        <Button variant="secondary" onClick={fetchData} aria-label="Refresh Data">
-          <RefreshCw size={16} className={loading ? 'pulse-icon' : ''} />
-        </Button>
-      </div>
-
       {error && (
-        <div className="ocean-surface" role="alert" style={{ marginBottom: '20px', borderColor: 'var(--status-warning)', color: 'var(--status-warning)' }}>
+        <div
+          role="alert"
+          style={{
+            padding: '10px 14px',
+            borderRadius: 'var(--radius-panel)',
+            background: 'var(--status-warning-bg)',
+            border: '1px solid var(--border-hairline)',
+            color: 'var(--status-warning)',
+            fontSize: '13px',
+          }}
+        >
           {error}
         </div>
       )}
 
-      {/* TAB 1: TODAY BOARD */}
       {activeTab === 'today' && (
-        <>
-          <section className="ocean-kpi-strip" aria-label="Today Key Figures">
-            <StatNumeral value={`${presentStaff} / ${totalStaff}`} label="Staffing Rate" caption="94.4% deployment compliance" />
-            <StatNumeral value={lateStaff} label="Late / Needs Review" caption="Clock-in > 15m grace" />
-            <StatNumeral value={unfilledStaff} label="Unfilled Slots" caption="Requires replacement dispatch" />
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '10px' }}>
-              <StatNumeral value="2" label="Replacement Candidates" caption="Within 3 km site radius" />
-              <Button variant="primary" onClick={() => setShowReplacementDrawer(true)}>
-                Open Replacement Drawer
+        <div style={{ display: 'grid', gap: '16px' }}>
+          {/* Bento Hero Row */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '14px' }}>
+            <div
+              style={{
+                padding: '20px',
+                borderRadius: 'var(--radius-panel)',
+                background: '#1C1A17',
+                color: '#F3F0EA',
+                border: '1px solid #2D2A25',
+                display: 'grid',
+                gap: '12px',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '12px', color: '#A6A196', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Live Shift Coverage
+                </span>
+                <span style={{ fontSize: '12px', color: '#F59E0B', fontWeight: 500 }} className="tabular-nums">
+                  {presentStaff} / {rawTimelineData.length} active
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
+                <span className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '36px', fontWeight: 600, color: '#FFFFFF' }}>
+                  {coveragePct}%
+                </span>
+                <span style={{ fontSize: '13px', color: '#A6A196' }}>
+                  {lateStaff} late · {absentOrUnfilled} needing replacement
+                </span>
+              </div>
+              <TickRuler valuePct={coveragePct} />
+            </div>
+
+            <div
+              style={{
+                padding: '20px',
+                borderRadius: 'var(--radius-panel)',
+                background: 'var(--bg-tint-warm)',
+                border: '1px solid var(--border-hairline)',
+                display: 'grid',
+                gap: '12px',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Site Post Telemetry
+                </span>
+                <Button variant="quiet" icon={UserSwitch} onClick={() => setShowReplacementDrawer(true)}>
+                  Replacement Candidates
+                </Button>
+              </div>
+              <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '10px' }}>
+                {rawTimelineData.slice(0, 4).map((node, idx) => {
+                  const ok = ['present', 'covered'].includes(node.status);
+                  return (
+                    <div
+                      key={node.id || idx}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 'var(--radius-panel)',
+                        background: ok ? 'var(--bg-tint-sage)' : 'var(--bg-surface)',
+                        border: '1px solid var(--border-hairline)',
+                        display: 'grid',
+                        gap: '2px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
+                        <span>{node.role.split('—')[0].trim()}</span>
+                        <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: ok ? 'var(--status-success)' : 'var(--status-danger)' }} />
+                      </div>
+                      <div style={{ fontWeight: 600, fontSize: '13px' }}>{node.name}</div>
+                      <div className="tabular-nums" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{node.flags}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Segmented Filter Bar & Search */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <div
+              style={{
+                display: 'inline-flex',
+                gap: '2px',
+                padding: '3px',
+                background: 'var(--bg-sunken)',
+                borderRadius: 'var(--radius-panel)',
+                border: '1px solid var(--border-hairline)',
+                flexWrap: 'wrap',
+              }}
+            >
+              {[
+                ['all', `All (${rawTimelineData.length})`],
+                ['present', `Present / Covered (${presentStaff})`],
+                ['attention', `Late / Review (${lateStaff})`],
+                ['unfilled', `Absent / Unfilled (${absentOrUnfilled})`],
+              ].map(([key, label]) => {
+                const active = statusFilter === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setStatusFilter(key)}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '6px',
+                      border: 'none',
+                      background: active ? 'var(--bg-surface)' : 'transparent',
+                      color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                      fontWeight: active ? 600 : 500,
+                      fontSize: '13px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <div style={{ position: 'relative', width: '250px' }}>
+                <MagnifyingGlass
+                  size={15}
+                  weight="regular"
+                  style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  aria-label="Search workers, shift locations, or queries"
+                  placeholder="Search worker or post..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="ocean-input"
+                  style={{ paddingLeft: '32px' }}
+                />
+              </div>
+              <Button variant="secondary" className="ocean-btn--icon" onClick={fetchData} aria-label="Refresh Data">
+                <ArrowsClockwise size={16} weight="regular" />
               </Button>
             </div>
-          </section>
+          </div>
 
-          <section style={{ marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '10px' }} aria-label="Shift Status Summary">
-            <StatusBadge status="present" label={`Present: ${presentStaff}`} />
-            <StatusBadge status="late" label={`Late: ${lateStaff}`} />
-            <StatusBadge status="absent" label={`Absent: ${absentStaff}`} />
-            <StatusBadge status="unfilled" label={`Unfilled: ${unfilledStaff}`} />
-            <StatusBadge status="covered" label={`Covered: ${coveredStaff}`} />
-          </section>
-
-          <section aria-label="Live Worker Attendance">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '14px' }}>
-              <h2 className="ocean-h2">Live Worker Attendance &amp; Shift Roster</h2>
-              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Morning Shift: 08:00 AM – 04:00 PM</span>
-            </div>
-
-            <DataTable
-              caption="Today shift attendance and geofence distance"
-              columns={[
-                { key: 'name', label: 'Worker Name' },
-                { key: 'role', label: 'Shift / Assigned Role' },
-                { key: 'clockIn', label: 'Clock-In Time' },
-                { key: 'distance', label: 'Distance', numeric: true },
-                { key: 'status', label: 'Status / Flag', render: (val) => <StatusBadge status={val} /> },
-                {
-                  key: 'action',
-                  label: 'Action',
-                  render: (_, row) => (
-                    <Button variant="secondary" style={{ minHeight: '34px', padding: '4px 12px', fontSize: '12px' }} onClick={() => alert(`Shift verified for ${row.name}`)}>
+          <DataTable
+            caption="Today shift attendance and geofence distance"
+            columns={[
+              {
+                key: 'name',
+                label: 'Worker',
+                render: (val) => {
+                  const initials = String(val || 'W').split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+                  return (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span
+                        style={{
+                          width: '26px',
+                          height: '26px',
+                          borderRadius: '9999px',
+                          background: 'var(--btn-primary-bg)',
+                          color: 'var(--btn-primary-text)',
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {initials}
+                      </span>
+                      <span style={{ fontWeight: 500 }}>{val}</span>
+                    </div>
+                  );
+                },
+              },
+              { key: 'role', label: 'Post / Role' },
+              { key: 'clockIn', label: 'Clock-In', numeric: true },
+              { key: 'distance', label: 'Distance', numeric: true },
+              { key: 'flags', label: 'Flags' },
+              { key: 'status', label: 'Status', render: (val) => <StatusBadge status={val} /> },
+              {
+                key: 'action',
+                label: 'Action',
+                render: (_, row) =>
+                  ['absent', 'unfilled'].includes(row.status) ? (
+                    <Button
+                      variant="secondary"
+                      icon={UserSwitch}
+                      onClick={() => {
+                        setSelectedShift(row);
+                        setShowReplacementDrawer(true);
+                      }}
+                    >
+                      Replace
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="quiet"
+                      icon={CheckCircle}
+                      onClick={() => setToastMsg(`Shift verified for ${row.name}.`)}
+                    >
                       Verify
                     </Button>
                   ),
-                },
-              ]}
-              data={attendanceTimelineData}
-            />
-          </section>
-        </>
+              },
+            ]}
+            data={attendanceTimelineData}
+          />
+        </div>
       )}
 
-      {/* TAB 2: WORKERS LIST */}
       {activeTab === 'workers' && (
         <section aria-label="Registered Facility Staff">
-          <h2 className="ocean-h2" style={{ marginBottom: '16px' }}>
-            Registered Facility Staff ({workers.length || attendanceTimelineData.length})
-          </h2>
           <DataTable
+            caption="Registered Facility Staff"
             columns={[
               { key: 'id', label: 'Worker ID' },
               { key: 'name', label: 'Name', render: (_, r) => r.user?.username || r.name },
@@ -293,17 +471,16 @@ const SupervisorConsole = ({ requests = [], onUpdate }) => {
         </section>
       )}
 
-      {/* TAB 3: HOUSEKEEPING BOARD */}
       {activeTab === 'housekeeping' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
           {areaTilesData.map((area) => (
             <section key={area.id} className="ocean-surface">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <h3 className="ocean-h2" style={{ fontSize: '18px' }}>{area.name}</h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                <h3 className="ocean-h2" style={{ fontSize: '16px', margin: 0 }}>{area.name}</h3>
                 <StatusBadge status={area.status === 'Verified' ? 'present' : 'needs_review'} label={area.status || 'Verified'} />
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '16px' }}>
-                <ProgressRing value={area.completion || 85} size={68} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '14px' }}>
+                <ProgressRing value={area.completion || 85} size={64} />
                 <div>
                   <div style={{ fontWeight: 500, fontSize: '14px' }}>Daily Cleaning Checklist</div>
                   <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
@@ -312,21 +489,18 @@ const SupervisorConsole = ({ requests = [], onUpdate }) => {
                 </div>
               </div>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <span className="ocean-badge ocean-badge--success"><Camera size={13} /> Sanitization Verified</span>
-                <span className="ocean-badge ocean-badge--info"><Check size={13} /> Dusting Completed</span>
+                <span className="ocean-badge ocean-badge--success"><Camera size={13} weight="regular" /> Sanitization Verified</span>
+                <span className="ocean-badge ocean-badge--info"><Check size={13} weight="regular" /> Dusting Completed</span>
               </div>
             </section>
           ))}
         </div>
       )}
 
-      {/* TAB 4: COMPLAINTS */}
       {activeTab === 'complaints' && (
         <section aria-label="Resident Complaints">
-          <h2 className="ocean-h2" style={{ marginBottom: '16px' }}>
-            Resident Complaints &amp; Service Issues
-          </h2>
           <DataTable
+            caption="Resident Complaints and Service Issues"
             columns={[
               { key: 'id', label: 'Ticket ID' },
               { key: 'issue', label: 'Issue Description', render: (_, r) => r.issue || r.description || 'Elevator Maintenance' },
@@ -356,38 +530,54 @@ const SupervisorConsole = ({ requests = [], onUpdate }) => {
         </section>
       )}
 
-      {/* FOCUS-TRAPPED REPLACEMENT CANDIDATES DRAWER */}
       <Drawer
         isOpen={showReplacementDrawer}
         onClose={() => setShowReplacementDrawer(false)}
-        title="Ranked Replacement Candidates"
+        title={`Replacement Candidates${selectedShift ? ` — ${selectedShift.role}` : ''}`}
+        description="Ranked by proximity, skill match, and verification status (Esc to close)."
       >
-        <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: 0 }}>
-          Ranked by proximity, skill match, and verification status:
-        </p>
-        <div className="ocean-raised">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <strong>Amit Deshmukh</strong>
-            <StatusBadge status="present" label="Rank #1" />
-          </div>
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 12px' }}>Rating: 4.8 / 5.0 · 1.2 km away</p>
-          <Button variant="primary" style={{ width: '100%' }} onClick={() => { alert('Dispatched Amit Deshmukh to Tower B slot.'); setShowReplacementDrawer(false); }}>
-            Dispatch Replacement
-          </Button>
-        </div>
-        <div className="ocean-raised">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <strong>Karan Joshi</strong>
-            <StatusBadge status="needs_review" label="Rank #2" />
-          </div>
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 12px' }}>Rating: 4.6 / 5.0 · 2.8 km away</p>
-          <Button variant="secondary" style={{ width: '100%' }} onClick={() => { alert('Dispatched Karan Joshi.'); setShowReplacementDrawer(false); }}>
-            Dispatch Replacement
-          </Button>
+        <div style={{ display: 'grid', gap: '10px' }}>
+          {[
+            { name: 'Amit Deshmukh', rank: 'Rank #1', tone: 'present', meta: 'Rating: 4.8 / 5.0 · 1.2 km away', fit: 'Available now' },
+            { name: 'Karan Joshi', rank: 'Rank #2', tone: 'needs_review', meta: 'Rating: 4.6 / 5.0 · 2.8 km away', fit: 'Available in 20m' },
+          ].map((cand, idx) => (
+            <div
+              key={cand.name}
+              style={{
+                padding: '12px',
+                border: '1px solid var(--border-hairline)',
+                borderRadius: 'var(--radius-panel)',
+                background: 'var(--bg-page)',
+                display: 'grid',
+                gap: '10px',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <strong>{cand.name}</strong>
+                <StatusBadge status={cand.tone} label={cand.rank} />
+              </div>
+              <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', display: 'flex', gap: '10px', alignItems: 'center' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <MapPin size={13} weight="regular" /> {cand.meta}
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--status-success)' }}>
+                  <Clock size={13} weight="regular" /> {cand.fit}
+                </span>
+              </div>
+              <Button
+                variant={idx === 0 ? 'primary' : 'secondary'}
+                onClick={() => {
+                  setShowReplacementDrawer(false);
+                  setToastMsg(`Dispatched ${cand.name} to cover ${selectedShift?.role || 'slot'}.`);
+                }}
+              >
+                Dispatch Replacement
+              </Button>
+            </div>
+          ))}
         </div>
       </Drawer>
 
-      {/* FOCUS-TRAPPED MODAL: ROSTER SETUP */}
       <Modal isOpen={showRosterModal} onClose={() => setShowRosterModal(false)} title="Configure Roster Shift">
         <form onSubmit={handleCreateRosterShift}>
           <FormField label="Shift Name / Post Location" id="shiftName">
@@ -418,7 +608,6 @@ const SupervisorConsole = ({ requests = [], onUpdate }) => {
         </form>
       </Modal>
 
-      {/* FOCUS-TRAPPED MODAL: ATTENDANCE EXPORT */}
       <Modal isOpen={showExportModal} onClose={() => setShowExportModal(false)} title="Export Attendance Log">
         <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginTop: 0 }}>
           Export geofence-verified attendance records, clock-in timestamps, and verification flags.
@@ -429,11 +618,13 @@ const SupervisorConsole = ({ requests = [], onUpdate }) => {
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
           <Button variant="secondary" onClick={() => setShowExportModal(false)}>Cancel</Button>
-          <Button variant="primary" onClick={handleExportAttendance}>
-            <FileSpreadsheet size={16} /> Download CSV Report
+          <Button variant="primary" icon={FileXls} onClick={handleExportAttendance}>
+            Download CSV Report
           </Button>
         </div>
       </Modal>
+
+      <Toast message={toastMsg} onDismiss={() => setToastMsg('')} />
     </div>
   );
 };
