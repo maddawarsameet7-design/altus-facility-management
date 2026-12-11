@@ -45,22 +45,15 @@ const LoginRegistration = ({ onLoginSuccess }) => {
         localStorage.setItem('altsan_token', access);
         localStorage.setItem('altsan_refresh', refresh);
         
-        // Step 2: Determine active portal role
-        const targetRole = formData.role || 'SUPERVISOR';
+        // Step 2: Fetch server-authoritative profile & delegate routing to App context loader
         try {
           const profileResponse = await userApi.me();
-          const serverRole = profileResponse.data.role && profileResponse.data.role !== 'MEMBER'
-            ? profileResponse.data.role
-            : targetRole;
           onLoginSuccess({
             username: profileResponse.data.username || formData.username,
-            role: serverRole
           });
         } catch (profileErr) {
-          console.warn("Could not fetch profile, using selected portal role:", profileErr);
           onLoginSuccess({
             username: formData.username,
-            role: targetRole
           });
         }
       } else {
@@ -299,19 +292,20 @@ const LoginRegistration = ({ onLoginSuccess }) => {
               />
             </FormField>
 
-            <FormField label={isLogin ? 'Target Portal View' : 'Account Role'} id="auth-role">
-              <select
-                id="auth-role"
-                value={formData.role}
-                onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                className="ocean-select"
-              >
-                <option value="SUPERVISOR">Supervisor (Today Board)</option>
-                <option value="CHAIRMAN">Chairman (Overview)</option>
-                <option value="MEMBER">Resident Console</option>
-                <option value="WORKER">Field Worker</option>
-              </select>
-            </FormField>
+            {!isLogin && (
+              <FormField label="Account Role" id="auth-role">
+                <select
+                  id="auth-role"
+                  value={formData.role}
+                  onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                  className="ocean-select"
+                >
+                  <option value="MEMBER">Resident</option>
+                  <option value="CHAIRMAN">Chairman</option>
+                  <option value="SUPERVISOR">Supervisor</option>
+                </select>
+              </FormField>
+            )}
 
             <Button type="submit" variant="primary" disabled={loading} style={{ width: '100%', marginTop: '8px' }}>
               {loading ? 'Authenticating...' : (isLogin ? 'Sign In' : 'Complete Registration')}

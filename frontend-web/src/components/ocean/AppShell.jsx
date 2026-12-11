@@ -132,23 +132,6 @@ export const AppShell = ({
                 </button>
               )}
             </div>
-
-            {onRoleChange && (
-              <div className="ocean-pill-control">
-                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>View:</span>
-                <select
-                  className="ocean-pill-select"
-                  value={currentRole.toLowerCase()}
-                  onChange={(e) => onRoleChange(e.target.value)}
-                  aria-label="Switch Portal View"
-                >
-                  <option value="supervisor">Supervisor</option>
-                  <option value="chairman">Chairman</option>
-                  <option value="member">Resident</option>
-                  <option value="worker">Worker</option>
-                </select>
-              </div>
-            )}
           </div>
 
           <div className="ocean-topbar-group">
