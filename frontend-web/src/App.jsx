@@ -35,6 +35,7 @@ const AuditorPortal = lazy(() => import('./components/AuditorPortal'));
 const CoverageFloorBoard = lazy(() => import('./components/CoverageFloorBoard'));
 const PosPortal = lazy(() => import('./components/PosPortal'));
 const OrgPortal = lazy(() => import('./components/OrgPortal'));
+const DesignPreview = import.meta.env.DEV ? lazy(() => import('./components/DesignPreview')) : null;
 import { getTerms } from './utils/terminology';
 const JoinSocietyModal = lazy(() => import('./components/JoinSocietyModal'));
 const ReviewModal = lazy(() => import('./components/ReviewModal'));
@@ -315,6 +316,16 @@ const MainLayout = () => {
     }
   };
 
+  const location = useLocation();
+
+  if (import.meta.env.DEV && location.pathname === '/design-preview' && DesignPreview) {
+    return (
+      <Suspense fallback={<div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>Loading design preview...</div>}>
+        <DesignPreview />
+      </Suspense>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <Routes>
@@ -323,7 +334,6 @@ const MainLayout = () => {
     );
   }
 
-  const location = useLocation();
   const terms = getTerms(currentSociety?.client_type || 'SOCIETY', 'en');
 
   const getNavItemsForRole = (role) => {
