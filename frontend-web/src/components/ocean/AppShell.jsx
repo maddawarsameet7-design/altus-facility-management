@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import {
   Bell,
-  Building2,
-  ChevronLeft,
-  ChevronRight,
-  LogOut,
+  Buildings,
+  CaretLeft,
+  CaretRight,
   Moon,
+  SignOut,
   Sun,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import altsanLogo from '../../assets/altsan-logo.png';
 import './Ocean.css';
 
@@ -46,7 +46,7 @@ export const AppShell = ({
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+            {collapsed ? <CaretRight size={16} weight="regular" /> : <CaretLeft size={16} weight="regular" />}
           </button>
         </div>
 
@@ -65,7 +65,7 @@ export const AppShell = ({
                 title={collapsed ? item.label : undefined}
               >
                 {isActive && <span className="ocean-nav-coral-bar" aria-hidden="true" />}
-                {Icon && <Icon size={18} aria-hidden="true" />}
+                {Icon && <Icon size={18} weight="regular" aria-hidden="true" />}
                 {!collapsed && <span>{item.label}</span>}
               </button>
             );
@@ -112,7 +112,7 @@ export const AppShell = ({
             </div>
             {societies.length > 1 && (
               <div className="ocean-pill-control">
-                <Building2 size={14} aria-hidden="true" />
+                <Buildings size={14} weight="regular" aria-hidden="true" />
                 <select
                   className="ocean-pill-select"
                   value={currentSociety?.id || ''}
@@ -147,7 +147,7 @@ export const AppShell = ({
               title={isDark ? 'Switch to Light mode' : 'Switch to Dark mode'}
               aria-label={isDark ? 'Switch to Sand light theme' : 'Switch to Deep Ocean dark theme'}
             >
-              {isDark ? <Sun size={15} /> : <Moon size={15} />}
+              {isDark ? <Sun size={16} weight="regular" /> : <Moon size={16} weight="regular" />}
             </button>
             <button
               type="button"
@@ -155,7 +155,7 @@ export const AppShell = ({
               title="Notifications"
               aria-label="Notifications"
             >
-              <Bell size={15} />
+              <Bell size={16} weight="regular" />
             </button>
             {onSignOut && (
               <button
@@ -165,7 +165,7 @@ export const AppShell = ({
                 title="Sign Out"
                 aria-label="Sign Out"
               >
-                <LogOut size={15} />
+                <SignOut size={16} weight="regular" />
               </button>
             )}
           </div>

@@ -1,60 +1,21 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
+import * as RadixDialog from '@radix-ui/react-dialog';
+import * as RadixSelect from '@radix-ui/react-select';
+import * as RadixTabs from '@radix-ui/react-tabs';
+import * as RadixToast from '@radix-ui/react-toast';
+import * as RadixTooltip from '@radix-ui/react-tooltip';
 import {
-  AlertTriangle,
-  ArrowLeftRight,
+  ArrowsLeftRight,
+  CaretDown,
+  Check,
   Circle,
   CircleDashed,
   Clock,
   Eye,
+  Warning,
   X,
   XSquare,
-} from 'lucide-react';
-import { TideLine, ContourTexture, HummingbirdWatermark, CoralSunDisc } from './SignatureSvgs';
-
-/* ── Focus Trap Hook for Modals & Drawers ───────────────────────────────── */
-function useFocusTrap(isOpen, onClose) {
-  const containerRef = useRef(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const prevFocused = document.activeElement;
-    const node = containerRef.current;
-
-    const focusables = node?.querySelectorAll(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    if (focusables && focusables.length > 0) {
-      focusables[0].focus();
-    }
-
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && onClose) {
-        onClose();
-        return;
-      }
-      if (e.key !== 'Tab' || !focusables || focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      if (prevFocused && typeof prevFocused.focus === 'function') {
-        prevFocused.focus();
-      }
-    };
-  }, [isOpen, onClose]);
-
-  return containerRef;
-}
+} from '@phosphor-icons/react';
 
 /* ── 1. PageHeader ──────────────────────────────────────────────────────── */
 export const PageHeader = ({ eyebrow, title, subtitle, actions }) => (
@@ -65,28 +26,25 @@ export const PageHeader = ({ eyebrow, title, subtitle, actions }) => (
         <h1 className="ocean-h1">{title}</h1>
         {subtitle && <p className="ocean-subtitle">{subtitle}</p>}
       </div>
-      {actions && <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>{actions}</div>}
+      {actions && <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>{actions}</div>}
     </div>
-    <TideLine />
   </header>
 );
 
 /* ── 2. StatNumeral ─────────────────────────────────────────────────────── */
-export const StatNumeral = ({ value, label, caption, showSunDisc = false }) => (
+export const StatNumeral = ({ value, label, caption }) => (
   <div className="ocean-stat">
     <div className="ocean-stat-value-wrap">
-      {showSunDisc && <CoralSunDisc />}
-      <span className="ocean-stat-numeral">{value}</span>
+      <span className="ocean-stat-numeral tabular-nums">{value}</span>
     </div>
     {label && <span className="ocean-stat-label">{label}</span>}
-    {caption && <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{caption}</span>}
+    {caption && <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{caption}</span>}
   </div>
 );
 
-/* ── 3. HeroPanel ───────────────────────────────────────────────────────── */
+/* ── 3. HeroPanel (Flat Tonal Panel, no gradients or blur) ──────────────── */
 export const HeroPanel = ({ front, contextItems = [] }) => (
   <section className="ocean-hero-stage" aria-label="Overview Highlight">
-    <ContourTexture />
     <div className="ocean-hero-grid">
       <div className="ocean-hero-front">{front}</div>
       {contextItems.length > 0 && (
@@ -103,73 +61,75 @@ export const HeroPanel = ({ front, contextItems = [] }) => (
 );
 
 /* ── 4. Button ──────────────────────────────────────────────────────────── */
-export const Button = ({
+export const Button = React.forwardRef(({
   children,
   variant = 'primary',
   icon: Icon,
   className = '',
   type = 'button',
   ...props
-}) => {
+}, ref) => {
   const isDestructive = variant === 'destructive';
-  const EffectiveIcon = Icon || (isDestructive ? AlertTriangle : null);
+  const EffectiveIcon = Icon || (isDestructive ? Warning : null);
   return (
     <button
+      ref={ref}
       type={type}
       className={`ocean-btn ocean-btn--${variant} ${className}`}
       {...props}
     >
-      {EffectiveIcon && <EffectiveIcon size={16} aria-hidden="true" />}
+      {EffectiveIcon && <EffectiveIcon size={16} weight="regular" aria-hidden="true" />}
       {children}
     </button>
   );
-};
+});
+Button.displayName = 'Button';
 
-/* ── 5. StatusBadge (Never colour alone) ────────────────────────────────── */
+/* ── 5. StatusBadge (Icon + Label + Shape, never colour alone) ──────────── */
 const STATUS_MAP = {
-  present:      { tone: 'success', icon: 'filled-circle', label: 'Present' },
-  late:         { tone: 'warning', icon: 'triangle',      label: 'Late' },
-  absent:       { tone: 'danger',  icon: 'cross-square',  label: 'Absent' },
-  unfilled:     { tone: 'muted',   icon: 'dashed-circle', label: 'Unfilled' },
-  covered:      { tone: 'info',    icon: 'swap',          label: 'Covered' },
-  needs_review: { tone: 'warning', icon: 'eye',           label: 'Needs Review' },
-  pending_sync: { tone: 'muted',   icon: 'clock',         label: 'Pending Sync' },
+  present:      { tone: 'success', shape: 'pill',   icon: 'filled-circle', label: 'Present' },
+  late:         { tone: 'warning', shape: 'square', icon: 'triangle',      label: 'Late' },
+  absent:       { tone: 'danger',  shape: 'square', icon: 'cross-square',  label: 'Absent' },
+  unfilled:     { tone: 'muted',   shape: 'dashed', icon: 'dashed-circle', label: 'Unfilled' },
+  covered:      { tone: 'info',    shape: 'pill',   icon: 'swap',          label: 'Covered' },
+  needs_review: { tone: 'warning', shape: 'dashed', icon: 'eye',           label: 'Needs review' },
+  pending_sync: { tone: 'muted',   shape: 'square', icon: 'clock',         label: 'Pending sync' },
 };
 
 const renderStatusIcon = (iconType) => {
   switch (iconType) {
     case 'filled-circle':
-      return <Circle size={12} fill="currentColor" aria-hidden="true" />;
+      return <Circle size={14} weight="fill" aria-hidden="true" />;
     case 'triangle':
-      return <AlertTriangle size={13} aria-hidden="true" />;
+      return <Warning size={14} weight="regular" aria-hidden="true" />;
     case 'cross-square':
-      return <XSquare size={13} aria-hidden="true" />;
+      return <XSquare size={14} weight="regular" aria-hidden="true" />;
     case 'dashed-circle':
-      return <CircleDashed size={13} aria-hidden="true" />;
+      return <CircleDashed size={14} weight="regular" aria-hidden="true" />;
     case 'swap':
-      return <ArrowLeftRight size={13} aria-hidden="true" />;
+      return <ArrowsLeftRight size={14} weight="regular" aria-hidden="true" />;
     case 'eye':
-      return <Eye size={13} aria-hidden="true" />;
+      return <Eye size={14} weight="regular" aria-hidden="true" />;
     case 'clock':
-      return <Clock size={13} aria-hidden="true" />;
+      return <Clock size={14} weight="regular" aria-hidden="true" />;
     default:
-      return <Circle size={10} fill="currentColor" aria-hidden="true" />;
+      return <Circle size={12} weight="fill" aria-hidden="true" />;
   }
 };
 
 export const StatusBadge = ({ status = 'present', label }) => {
   const key = String(status).toLowerCase().replace(/[\s-]+/g, '_');
-  const config = STATUS_MAP[key] || { tone: 'info', icon: 'filled-circle', label: status };
+  const config = STATUS_MAP[key] || { tone: 'info', shape: 'pill', icon: 'filled-circle', label: status };
   return (
-    <span className={`ocean-badge ocean-badge--${config.tone}`}>
+    <span className={`ocean-badge ocean-badge--${config.tone} ocean-badge--${config.shape}`}>
       {renderStatusIcon(config.icon)}
       <span>{label || config.label}</span>
     </span>
   );
 };
 
-/* ── 6. DataTable (Solid surface, sticky header, right-aligned numbers) ── */
-export const DataTable = ({ columns = [], data = [], emptyState = null, caption }) => {
+/* ── 6. DataTable (Dense 36-40px rows, 1px hairlines, tabular numerals) ── */
+export const DataTable = ({ columns = [], data = [], emptyState = null, caption, onRowClick }) => {
   if (!data || data.length === 0) {
     return emptyState || <EmptyState title="No records yet" description="Items will appear here once recorded." />;
   }
@@ -189,9 +149,15 @@ export const DataTable = ({ columns = [], data = [], emptyState = null, caption 
         </thead>
         <tbody>
           {data.map((row, idx) => (
-            <tr key={row.id || idx}>
+            <tr
+              key={row.id || idx}
+              onClick={onRowClick ? () => onRowClick(row) : undefined}
+              tabIndex={onRowClick ? 0 : undefined}
+              onKeyDown={onRowClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRowClick(row); } } : undefined}
+              className={onRowClick ? 'ocean-table-row-interactive' : ''}
+            >
               {columns.map((col) => (
-                <td key={col.key} className={col.numeric ? 'num-col' : ''}>
+                <td key={col.key} className={col.numeric ? 'num-col tabular-nums' : ''}>
                   {col.render ? col.render(row[col.key], row) : row[col.key]}
                 </td>
               ))}
@@ -212,132 +178,165 @@ export const FormField = ({ label, id, error, children }) => (
       </label>
     )}
     {children}
-    {error && <span className="ocean-field-error">{error}</span>}
+    {error && (
+      <span className="ocean-field-error" role="alert">
+        <Warning size={14} weight="regular" aria-hidden="true" />
+        <span>{error}</span>
+      </span>
+    )}
   </div>
 );
 
-/* ── 8. Drawer (Focus-trapped) ──────────────────────────────────────────── */
-export const Drawer = ({ isOpen, onClose, title, children }) => {
-  const ref = useFocusTrap(isOpen, onClose);
-  if (!isOpen) return null;
+/* ── 8. Select (Radix UI Primitive) ─────────────────────────────────────── */
+export const Select = ({ value, onValueChange, options = [], placeholder = 'Select...', id, ariaLabel }) => (
+  <RadixSelect.Root value={value} onValueChange={onValueChange}>
+    <RadixSelect.Trigger id={id} className="ocean-select-trigger" aria-label={ariaLabel || placeholder}>
+      <RadixSelect.Value placeholder={placeholder} />
+      <RadixSelect.Icon>
+        <CaretDown size={16} weight="regular" aria-hidden="true" />
+      </RadixSelect.Icon>
+    </RadixSelect.Trigger>
+    <RadixSelect.Portal>
+      <RadixSelect.Content className="ocean-select-content" position="popper" sideOffset={4}>
+        <RadixSelect.Viewport className="ocean-select-viewport">
+          {options.map((opt) => (
+            <RadixSelect.Item key={opt.value} value={opt.value} className="ocean-select-item">
+              <RadixSelect.ItemText>{opt.label}</RadixSelect.ItemText>
+              <RadixSelect.ItemIndicator className="ocean-select-indicator">
+                <Check size={14} weight="regular" aria-hidden="true" />
+              </RadixSelect.ItemIndicator>
+            </RadixSelect.Item>
+          ))}
+        </RadixSelect.Viewport>
+      </RadixSelect.Content>
+    </RadixSelect.Portal>
+  </RadixSelect.Root>
+);
 
-  return (
-    <div className="ocean-drawer-backdrop" onClick={onClose}>
-      <aside
-        ref={ref}
-        className="ocean-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-hairline)', paddingBottom: '12px' }}>
-          <h2 className="ocean-h2">{title}</h2>
-          <Button variant="quiet" className="ocean-btn--icon" onClick={onClose} aria-label="Close drawer">
-            <X size={18} />
-          </Button>
+/* ── 9. Drawer (Radix Dialog Primitive) ─────────────────────────────────── */
+export const Drawer = ({ isOpen, onClose, title, description, children }) => (
+  <RadixDialog.Root open={Boolean(isOpen)} onOpenChange={(open) => { if (!open && onClose) onClose(); }}>
+    <RadixDialog.Portal>
+      <RadixDialog.Overlay className="ocean-drawer-backdrop" />
+      <RadixDialog.Content className="ocean-drawer" aria-describedby={description ? undefined : undefined}>
+        <div className="ocean-drawer-header">
+          <div>
+            <RadixDialog.Title className="ocean-h2">{title}</RadixDialog.Title>
+            {description && (
+              <RadixDialog.Description style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                {description}
+              </RadixDialog.Description>
+            )}
+          </div>
+          <RadixDialog.Close asChild>
+            <Button variant="quiet" className="ocean-btn--icon" aria-label="Close drawer">
+              <X size={16} weight="regular" />
+            </Button>
+          </RadixDialog.Close>
         </div>
         {children}
-      </aside>
-    </div>
-  );
-};
+      </RadixDialog.Content>
+    </RadixDialog.Portal>
+  </RadixDialog.Root>
+);
 
-/* ── 9. Modal (Focus-trapped) ───────────────────────────────────────────── */
-export const Modal = ({ isOpen, onClose, title, children }) => {
-  const ref = useFocusTrap(isOpen, onClose);
-  if (!isOpen) return null;
-
-  return (
-    <div className="ocean-backdrop" onClick={onClose}>
-      <div
-        ref={ref}
-        className="ocean-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid var(--border-hairline)' }}>
-          <h2 className="ocean-h2">{title}</h2>
-          <Button variant="quiet" className="ocean-btn--icon" onClick={onClose} aria-label="Close modal">
-            <X size={18} />
-          </Button>
+/* ── 10. Dialog / Modal (Radix Dialog Primitive) ────────────────────────── */
+export const Dialog = ({ isOpen, onClose, title, description, children }) => (
+  <RadixDialog.Root open={Boolean(isOpen)} onOpenChange={(open) => { if (!open && onClose) onClose(); }}>
+    <RadixDialog.Portal>
+      <RadixDialog.Overlay className="ocean-backdrop" />
+      <RadixDialog.Content className="ocean-modal">
+        <div className="ocean-modal-header">
+          <div>
+            <RadixDialog.Title className="ocean-h2">{title}</RadixDialog.Title>
+            {description && (
+              <RadixDialog.Description style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                {description}
+              </RadixDialog.Description>
+            )}
+          </div>
+          <RadixDialog.Close asChild>
+            <Button variant="quiet" className="ocean-btn--icon" aria-label="Close dialog">
+              <X size={16} weight="regular" />
+            </Button>
+          </RadixDialog.Close>
         </div>
         {children}
-      </div>
-    </div>
-  );
-};
+      </RadixDialog.Content>
+    </RadixDialog.Portal>
+  </RadixDialog.Root>
+);
 
-/* ── 10. Tabs ───────────────────────────────────────────────────────────── */
+export const Modal = Dialog;
+
+/* ── 11. Tabs (Radix Tabs Primitive) ────────────────────────────────────── */
 export const Tabs = ({ items = [], activeKey, onChange }) => (
-  <div className="ocean-tabs" role="tablist">
-    {items.map((tab) => {
-      const isActive = tab.key === activeKey;
-      return (
-        <button
-          key={tab.key}
-          type="button"
-          role="tab"
-          aria-selected={isActive}
-          className={`ocean-tab ${isActive ? 'active' : ''}`}
-          onClick={() => onChange(tab.key)}
-        >
+  <RadixTabs.Root value={activeKey} onValueChange={onChange}>
+    <RadixTabs.List className="ocean-tabs">
+      {items.map((tab) => (
+        <RadixTabs.Trigger key={tab.key} value={tab.key} className="ocean-tab">
           {tab.label}
-        </button>
-      );
-    })}
-  </div>
+        </RadixTabs.Trigger>
+      ))}
+    </RadixTabs.List>
+  </RadixTabs.Root>
 );
 
-/* ── 11. Toast ──────────────────────────────────────────────────────────── */
-export const Toast = ({ message, onDismiss }) => {
-  if (!message) return null;
-  return (
-    <div className="ocean-toast" role="status" aria-live="polite">
-      <span style={{ fontSize: '14px' }}>{message}</span>
-      {onDismiss && (
-        <Button variant="quiet" onClick={onDismiss} aria-label="Dismiss notification">
-          <X size={14} />
-        </Button>
-      )}
-    </div>
-  );
-};
-
-/* ── 12. EmptyState ─────────────────────────────────────────────────────── */
-export const EmptyState = ({ title, description, action }) => (
-  <div className="ocean-empty">
-    <ContourTexture />
-    <div style={{ position: 'relative', zIndex: 2 }}>
-      <HummingbirdWatermark />
-      <h3 className="ocean-h2" style={{ marginBottom: '8px' }}>{title}</h3>
-      {description && <p style={{ color: 'var(--text-muted)', margin: '0 auto 16px', maxWidth: '420px' }}>{description}</p>}
-      <TideLine opacity={0.22} />
-      {action && <div style={{ marginTop: '16px' }}>{action}</div>}
-    </div>
-  </div>
-);
-
-/* ── 13. Tooltip ────────────────────────────────────────────────────────── */
-export const Tooltip = ({ text, children }) => {
-  const [open, setOpen] = useState(false);
-  return (
-    <span
-      className="ocean-tooltip-wrap"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
-      onBlur={() => setOpen(false)}
+/* ── 12. Toast (Radix Toast Primitive) ──────────────────────────────────── */
+export const Toast = ({ message, onDismiss }) => (
+  <RadixToast.Provider swipeDirection="right" duration={4000}>
+    <RadixToast.Root
+      open={Boolean(message)}
+      onOpenChange={(open) => { if (!open && onDismiss) onDismiss(); }}
+      className="ocean-toast"
     >
-      {children}
-      {open && <span className="ocean-tooltip" role="tooltip">{text}</span>}
-    </span>
-  );
-};
+      <RadixToast.Description style={{ fontSize: '14px' }}>{message}</RadixToast.Description>
+      {onDismiss && (
+        <RadixToast.Close asChild>
+          <Button variant="quiet" className="ocean-btn--icon" aria-label="Dismiss notification">
+            <X size={16} weight="regular" />
+          </Button>
+        </RadixToast.Close>
+      )}
+    </RadixToast.Root>
+    <RadixToast.Viewport className="ocean-toast-viewport" />
+  </RadixToast.Provider>
+);
 
-/* ── 14. ProgressRing ───────────────────────────────────────────────────── */
+/* ── 13. EmptyState (Typographic, left-aligned, zero AI illustrations) ──── */
+export const EmptyState = ({ title, description, action, icon: Icon }) => (
+  <div className="ocean-empty">
+    {Icon && (
+      <div style={{ color: 'var(--text-muted)', marginBottom: '8px' }}>
+        <Icon size={24} weight="regular" aria-hidden="true" />
+      </div>
+    )}
+    <h3 className="ocean-h2" style={{ marginBottom: '4px' }}>{title}</h3>
+    {description && (
+      <p style={{ color: 'var(--text-muted)', margin: '0 0 16px', maxWidth: '480px', fontSize: '14px' }}>
+        {description}
+      </p>
+    )}
+    {action && <div>{action}</div>}
+  </div>
+);
+
+/* ── 14. Tooltip (Radix Tooltip Primitive) ──────────────────────────────── */
+export const Tooltip = ({ text, children }) => (
+  <RadixTooltip.Provider delayDuration={200}>
+    <RadixTooltip.Root>
+      <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
+      <RadixTooltip.Portal>
+        <RadixTooltip.Content className="ocean-tooltip" sideOffset={6}>
+          {text}
+          <RadixTooltip.Arrow className="ocean-tooltip-arrow" />
+        </RadixTooltip.Content>
+      </RadixTooltip.Portal>
+    </RadixTooltip.Root>
+  </RadixTooltip.Provider>
+);
+
+/* ── 15. ProgressRing ───────────────────────────────────────────────────── */
 export const ProgressRing = ({ value = 0, size = 76, stroke = 6, label }) => {
   const radius = (size - stroke) / 2;
   const circ = 2 * Math.PI * radius;
@@ -361,11 +360,11 @@ export const ProgressRing = ({ value = 0, size = 76, stroke = 6, label }) => {
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="var(--coral-500)"
+            stroke="var(--accent)"
             strokeWidth={stroke}
             strokeDasharray={circ}
             strokeDashoffset={offset}
-            strokeLinecap="round"
+            strokeLinecap="butt"
           />
         </svg>
         <span
@@ -378,7 +377,7 @@ export const ProgressRing = ({ value = 0, size = 76, stroke = 6, label }) => {
             justifyContent: 'center',
             fontFamily: 'var(--font-display)',
             fontWeight: 600,
-            fontSize: '18px',
+            fontSize: '16px',
           }}
         >
           {clamped}%
@@ -388,4 +387,3 @@ export const ProgressRing = ({ value = 0, size = 76, stroke = 6, label }) => {
     </div>
   );
 };
-

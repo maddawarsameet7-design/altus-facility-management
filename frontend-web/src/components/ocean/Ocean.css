@@ -86,10 +86,16 @@ body {
   color: var(--sand-100);
 }
 
-/* Sidebar Variant B: Follows active theme */
 .ocean-rail--themed {
-  background: var(--bg-surface);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px) saturate(150%);
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
   color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .ocean-rail--themed,
+.theme-ocean .ocean-rail--themed {
+  background: rgba(30, 28, 25, 0.78);
 }
 
 .ocean-rail-brand {
@@ -156,9 +162,11 @@ body {
 }
 
 .ocean-nav-item.active {
-  background: var(--selected-bg);
-  color: var(--selected-text);
-  font-weight: 500;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(28, 26, 23, 0.06);
+  border: 1px solid var(--border-hairline);
 }
 
 .ocean-nav-coral-bar {
@@ -180,10 +188,14 @@ body {
 
 /* Slim Top Bar (Navbar.gallery / Linear style) */
 .ocean-topbar {
+  /* Crisp Translucent Topbar (eliminates dark card smudge underneath) */
   height: 56px;
   padding: 0 var(--space-5);
   border-bottom: 1px solid var(--border-hairline);
-  background: var(--bg-surface);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: inset 0 -1px 0 var(--border-hairline);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -498,21 +510,29 @@ body {
   margin-bottom: var(--space-5);
 }
 
-/* ── Buttons ────────────────────────────────────────────────────────────── */
+/* ── Buttons (4px control radius, 36px desktop / 44px touch) ────────────── */
 .ocean-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 10px 18px;
-  border-radius: var(--radius-md);
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: var(--radius-control, 4px);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
+  transition: background-color var(--duration-fast, 120ms) var(--ease-ocean), border-color var(--duration-fast, 120ms) var(--ease-ocean);
+}
+
+@media (max-width: 900px) {
+  .ocean-btn {
+    min-height: 44px;
+    padding: 10px 16px;
+    font-size: 14px;
+  }
 }
 
 .ocean-btn:disabled {
@@ -561,18 +581,27 @@ body {
 }
 
 .ocean-btn--icon {
-  min-width: 44px;
+  min-width: 36px;
+  min-height: 36px;
   padding: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control, 4px);
 }
 
-/* ── DataTable (SOLID surface, sticky header, hairline rows, tabular right) ─ */
+@media (max-width: 900px) {
+  .ocean-btn--icon {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* ── DataTable (36-40px dense rows, 1px hairlines, tabular right) ───────── */
 .ocean-table-wrap {
   width: 100%;
   overflow-x: auto;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-panel, 8px);
+  box-shadow: 0 1px 2px rgba(20, 20, 19, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
 .ocean-table {
@@ -585,20 +614,21 @@ body {
 .ocean-table thead th {
   position: sticky;
   top: 0;
-  background: var(--bg-raised);
+  background: var(--bg-sunken, var(--bg-raised));
   color: var(--text-muted);
-  font-size: var(--text-caption);
+  font-size: var(--text-xs, 12px);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   text-align: left;
-  padding: 12px 16px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border-hairline);
   white-space: nowrap;
 }
 
 .ocean-table tbody td {
-  padding: 14px 16px;
+  height: 38px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--border-hairline);
   color: var(--text-primary);
   vertical-align: middle;
@@ -609,7 +639,11 @@ body {
 }
 
 .ocean-table tbody tr:hover td {
-  background: var(--bg-raised);
+  background: var(--bg-sunken, var(--bg-raised));
+}
+
+.ocean-table-row-interactive {
+  cursor: pointer;
 }
 
 .ocean-table .num-col {
@@ -617,27 +651,32 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Status Badges (Never colour alone: icon + label) ────────────────────── */
+/* ── Status Badges (Icon + Label + Shape, never colour alone) ────────────── */
 .ocean-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-control, 4px);
   border: 1px solid var(--border-hairline);
-  background: var(--bg-raised);
+  background: var(--bg-sunken, var(--bg-raised));
   font-size: 12px;
   font-weight: 500;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
-.ocean-badge--success { color: var(--status-success); border-color: var(--status-success); }
-.ocean-badge--warning { color: var(--status-warning); border-color: var(--status-warning); }
-.ocean-badge--danger  { color: var(--status-danger);  border-color: var(--status-danger); }
-.ocean-badge--info    { color: var(--status-info);    border-color: var(--status-info); }
-.ocean-badge--muted   { color: var(--text-muted);     border-color: var(--border-control); }
+.ocean-badge--pill   { border-radius: 9999px; }
+.ocean-badge--square { border-radius: 4px; }
+.ocean-badge--dashed { border-radius: 4px; border-style: dashed; }
 
-/* ── Forms (Solid surfaces) ─────────────────────────────────────────────── */
+.ocean-badge--success { color: var(--status-success); border-color: rgba(22, 101, 52, 0.22); background: var(--status-success-bg, var(--bg-raised)); }
+.ocean-badge--warning { color: var(--status-warning); border-color: rgba(146, 64, 14, 0.24); background: var(--status-warning-bg, var(--bg-raised)); }
+.ocean-badge--danger  { color: var(--status-danger);  border-color: rgba(153, 27, 27, 0.24); background: var(--status-danger-bg, var(--bg-raised)); }
+.ocean-badge--info    { color: var(--status-info);    border-color: rgba(15, 118, 110, 0.24); background: var(--status-info-bg, var(--bg-raised)); }
+.ocean-badge--muted   { color: var(--text-muted);     border-color: var(--border-hairline); background: var(--bg-sunken, var(--bg-raised)); }
+
+/* ── Forms & Radix Select ───────────────────────────────────────────────── */
 .ocean-field {
   display: flex;
   flex-direction: column;
@@ -653,29 +692,85 @@ body {
 
 .ocean-input,
 .ocean-select,
-.ocean-textarea {
+.ocean-textarea,
+.ocean-select-trigger {
   width: 100%;
-  min-height: 44px;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: var(--radius-control, 4px);
   border: 1px solid var(--border-control);
   background: var(--bg-surface);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .ocean-input,
+  .ocean-select,
+  .ocean-textarea,
+  .ocean-select-trigger {
+    min-height: 44px;
+    font-size: 15px;
+  }
+}
+
+.ocean-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.ocean-select-content {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong, var(--border-hairline));
+  border-radius: var(--radius-panel, 8px);
+  box-shadow: var(--shadow-overlay);
+  z-index: var(--z-tooltip);
+  overflow: hidden;
+  min-width: var(--radix-select-trigger-width);
+}
+
+.ocean-select-viewport {
+  padding: 4px;
+}
+
+.ocean-select-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: var(--radius-control, 4px);
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+  outline: none;
+}
+
+.ocean-select-item[data-highlighted] {
+  background: var(--bg-sunken, var(--bg-raised));
+}
+
+.ocean-select-indicator {
+  color: var(--accent);
 }
 
 .ocean-textarea {
-  min-height: 96px;
+  min-height: 88px;
   resize: vertical;
 }
 
 .ocean-field-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
   color: var(--status-danger);
 }
 
-/* ── Tabs ───────────────────────────────────────────────────────────────── */
+/* ── Radix Tabs ─────────────────────────────────────────────────────────── */
 .ocean-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -685,8 +780,8 @@ body {
 }
 
 .ocean-tab {
-  min-height: 44px;
-  padding: 10px 16px;
+  min-height: 40px;
+  padding: 8px 14px;
   border: none;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -697,63 +792,107 @@ body {
   cursor: pointer;
 }
 
+.ocean-tab[data-state="active"],
 .ocean-tab.active {
   color: var(--text-primary);
-  border-bottom-color: var(--coral-500);
+  border-bottom-color: var(--accent, var(--coral-500));
 }
 
-/* ── Drawer & Modal (Focus-trapped, Solid surfaces) ─────────────────────── */
+/* ── Radix Drawer & Dialog (Focus-trapped, single overlay elevation) ────── */
 .ocean-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(6, 27, 34, 0.72);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-4);
+  background: rgba(27, 25, 22, 0.56);
   z-index: var(--z-modal);
 }
 
 .ocean-drawer-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(6, 27, 34, 0.65);
-  display: flex;
-  justify-content: flex-end;
+  background: rgba(27, 25, 22, 0.52);
   z-index: var(--z-drawer);
 }
 
 .ocean-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
   width: 100%;
-  max-width: 440px;
+  max-width: 460px;
   height: 100%;
-  background: var(--bg-surface);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
   border-left: 1px solid var(--border-hairline);
   padding: var(--space-6);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
+  box-shadow: var(--shadow-overlay), inset 1px 0 0 rgba(255, 255, 255, 0.75);
+  z-index: calc(var(--z-drawer) + 1);
+}
+
+:root[data-theme="dark"] .ocean-topbar,
+.theme-ocean .ocean-topbar {
+  background: rgba(25, 25, 24, 0.82);
+}
+
+:root[data-theme="dark"] .ocean-drawer,
+.theme-ocean .ocean-drawer {
+  background: rgba(25, 25, 24, 0.92);
+}
+
+.ocean-drawer-header,
+.ocean-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .ocean-modal {
-  width: 100%;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(100% - 32px);
   max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-dialog, 12px);
   padding: var(--space-6);
-  box-shadow: var(--shadow-offset);
+  box-shadow: var(--shadow-overlay);
+  z-index: calc(var(--z-modal) + 1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
-/* ── Empty State ────────────────────────────────────────────────────────── */
+.ocean-toast-viewport {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 380px;
+  z-index: var(--z-toast);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* ── Empty State (Left-aligned, typographic, zero AI illustration) ──────── */
 .ocean-empty {
-  position: relative;
-  overflow: hidden;
-  text-align: center;
-  padding: var(--space-8) var(--space-5);
+  text-align: left;
+  padding: var(--space-6);
   border: 1px dashed var(--border-control);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-panel, 8px);
   background: var(--bg-surface);
 }
 

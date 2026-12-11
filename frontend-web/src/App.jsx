@@ -6,20 +6,20 @@ import { fetchAndApplyConfigBundle } from './utils/configBundle';
 import { isRouteAllowed, resolvePostLoginRoute } from './utils/loginRouting';
 import { ChooseWorkspacePage, NoAccessPage, NotAvailablePage } from './components/RoutingPages';
 import useStore from './store/useStore';
-import { 
-  Home,
+import {
   Briefcase,
-  UserCircle,
-  BarChart3,
-  LogOut,
-  PlusCircle,
+  ChartBar,
+  Drop,
   FileText,
-  Zap,
-  Droplets,
-  Trash2,
-  Shield,
-  Sparkles
-} from 'lucide-react';
+  House,
+  Lightning,
+  PlusCircle,
+  ShieldCheck,
+  SignOut,
+  Sparkle,
+  Trash,
+  UserCircle,
+} from '@phosphor-icons/react';
 
 const Dashboard = lazy(() => import('./components/Dashboard'));
 const MemberTickets = lazy(() => import('./components/MemberTickets'));
@@ -35,6 +35,7 @@ const AuditorPortal = lazy(() => import('./components/AuditorPortal'));
 const CoverageFloorBoard = lazy(() => import('./components/CoverageFloorBoard'));
 const PosPortal = lazy(() => import('./components/PosPortal'));
 const OrgPortal = lazy(() => import('./components/OrgPortal'));
+const DesignPreview = import.meta.env.DEV ? lazy(() => import('./components/DesignPreview')) : null;
 import { getTerms } from './utils/terminology';
 const JoinSocietyModal = lazy(() => import('./components/JoinSocietyModal'));
 const ReviewModal = lazy(() => import('./components/ReviewModal'));
@@ -45,7 +46,7 @@ const NotificationCenter = lazy(() => import('./components/NotificationCenter'))
 const ProductTour = lazy(() => import('./components/ProductTour'));
 import { AppShell } from './components/ocean/AppShell';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
-import { Bell, Sun, Moon, Building2 } from 'lucide-react';
+import { Bell, Sun, Moon, Buildings } from '@phosphor-icons/react';
 import altsanLogo from './assets/altsan-logo.png';
 import './tokens/tokens.css';
 import './components/ocean/Ocean.css';
@@ -74,13 +75,13 @@ const BottomNavLink = ({ to, icon: Icon, onClick }) => {
 
 const getIconForCategory = (name) => {
   const map = {
-    'Housekeeping': { icon: Sparkles, color: 'var(--accent-green)' },
-    'Security Guard': { icon: Shield, color: 'var(--accent-blue)' },
-    'Electrician': { icon: Zap, color: 'var(--accent-orange)' },
-    'Plumber': { icon: Droplets, color: 'var(--accent-blue)' },
-    'Gardening': { icon: Sparkles, color: 'var(--accent-green)' }
+    'Housekeeping': { icon: Sparkle, color: 'var(--accent)' },
+    'Security Guard': { icon: ShieldCheck, color: 'var(--secondary)' },
+    'Electrician': { icon: Lightning, color: 'var(--status-warning)' },
+    'Plumber': { icon: Drop, color: 'var(--secondary)' },
+    'Gardening': { icon: Sparkle, color: 'var(--accent)' }
   };
-  return map[name] || { icon: FileText, color: '#666' };
+  return map[name] || { icon: FileText, color: 'var(--text-muted)' };
 };
 
 const MainLayout = () => {
@@ -315,6 +316,16 @@ const MainLayout = () => {
     }
   };
 
+  const location = useLocation();
+
+  if (import.meta.env.DEV && location.pathname === '/design-preview' && DesignPreview) {
+    return (
+      <Suspense fallback={<div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>Loading design preview...</div>}>
+        <DesignPreview />
+      </Suspense>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <Routes>
@@ -323,24 +334,23 @@ const MainLayout = () => {
     );
   }
 
-  const location = useLocation();
   const terms = getTerms(currentSociety?.client_type || 'SOCIETY', 'en');
 
   const getNavItemsForRole = (role) => {
     const ct = String(currentSociety?.client_type || 'SOCIETY').toUpperCase();
     if (ct === 'RESTAURANT' || ct === 'HOTEL') {
       if (role === 'kitchen') {
-        return [{ path: '/pos/kds', label: 'Kitchen Display (KDS)', icon: BarChart3 }];
+        return [{ path: '/pos/kds', label: 'Kitchen Display (KDS)', icon: ChartBar }];
       }
       return [
-        { path: '/pos', label: 'POS Billing & Tables', icon: Home },
-        { path: '/pos/kds', label: 'Kitchen Display (KDS)', icon: BarChart3 },
+        { path: '/pos', label: 'POS Billing & Tables', icon: House },
+        { path: '/pos/kds', label: 'Kitchen Display (KDS)', icon: ChartBar },
       ];
     }
     if (ct === 'HOSPITAL' || ct === 'OFFICE') {
       const orgItems = [
-        { path: '/org', label: `${terms.client} Overview`, icon: Shield },
-        { path: '/board', label: terms.coverage_board, icon: BarChart3 },
+        { path: '/org', label: `${terms.client} Overview`, icon: ShieldCheck },
+        { path: '/board', label: terms.coverage_board, icon: ChartBar },
         { path: '/tickets', label: terms.complaint, icon: FileText },
         { path: '/book', label: 'Request Service', icon: PlusCircle },
       ];
@@ -352,26 +362,26 @@ const MainLayout = () => {
     switch (role) {
       case 'supervisor':
         return [
-          { path: '/supervisor', label: 'Today Board', icon: Home },
-          { path: '/board', label: terms.coverage_board, icon: BarChart3 },
+          { path: '/supervisor', label: 'Today Board', icon: House },
+          { path: '/board', label: terms.coverage_board, icon: ChartBar },
           { path: '/admin/verification', label: 'Staff Verification', icon: UserCircle },
-          { path: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+          { path: '/admin/analytics', label: 'Analytics', icon: ChartBar },
           { path: '/tracking', label: 'Site Tracking', icon: Briefcase }
         ];
       case 'chairman':
       case 'client_admin':
         return [
-          { path: '/chairman', label: `${terms.client} Overview`, icon: Shield },
-          { path: '/board', label: terms.coverage_board, icon: BarChart3 },
+          { path: '/chairman', label: `${terms.client} Overview`, icon: ShieldCheck },
+          { path: '/board', label: terms.coverage_board, icon: ChartBar },
           { path: '/billing', label: 'Billing & Cost Centres', icon: FileText },
           { path: '/auditor', label: terms.report, icon: FileText },
-          { path: '/', label: 'Operations Feed', icon: Home },
+          { path: '/', label: 'Operations Feed', icon: House },
           { path: '/tickets', label: terms.complaint, icon: FileText }
         ];
       case 'site_manager':
         return [
-          { path: '/board', label: terms.coverage_board, icon: BarChart3 },
-          { path: '/', label: 'Operations Feed', icon: Home },
+          { path: '/board', label: terms.coverage_board, icon: ChartBar },
+          { path: '/', label: 'Operations Feed', icon: House },
           { path: '/tickets', label: terms.complaint, icon: FileText }
         ];
       case 'billing_contact':
@@ -381,18 +391,18 @@ const MainLayout = () => {
       case 'auditor':
         return [
           { path: '/auditor', label: terms.report, icon: FileText },
-          { path: '/board', label: terms.coverage_board, icon: BarChart3 }
+          { path: '/board', label: terms.coverage_board, icon: ChartBar }
         ];
       case 'worker':
         return [
           { path: '/worker', label: 'Active Tasks', icon: Briefcase },
-          { path: '/tracking', label: 'Site Location', icon: Home }
+          { path: '/tracking', label: 'Site Location', icon: House }
         ];
       case 'department_head':
       case 'member':
       default:
         return [
-          { path: '/', label: `${terms.requester} Home`, icon: Home },
+          { path: '/', label: `${terms.requester} Home`, icon: House },
           { path: '/book', label: 'Book Service', icon: PlusCircle },
           { path: '/tickets', label: terms.complaint, icon: FileText }
         ];
