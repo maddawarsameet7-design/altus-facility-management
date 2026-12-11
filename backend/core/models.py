@@ -1763,6 +1763,7 @@ class POSOrder(models.Model):
         ('RAZORPAY', 'Razorpay'),
         ('ROOM_FOLIO', 'Room Folio'),
         ('AGGREGATOR', 'Aggregator Prepaid'),
+        ('SPLIT', 'Split Payment'),
     ]
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='pos_orders')
@@ -1771,6 +1772,9 @@ class POSOrder(models.Model):
     table = models.ForeignKey(DiningTable, null=True, blank=True, on_delete=models.SET_NULL, related_name='orders')
     room_number = models.CharField(max_length=24, blank=True, default='')
     external_order_id = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    customer_name = models.CharField(max_length=120, blank=True, default='')
+    customer_phone = models.CharField(max_length=24, blank=True, default='')
+    customer_gstin = models.CharField(max_length=20, blank=True, default='')
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='OPEN', db_index=True)
     subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
     cgst_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
@@ -1779,6 +1783,7 @@ class POSOrder(models.Model):
     discount_reason = models.CharField(max_length=255, blank=True, default='')
     total_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
     payment_mode = models.CharField(max_length=20, choices=PAYMENT_CHOICES, blank=True, default='')
+    payment_splits = models.JSONField(default=list, blank=True)
     payment_reference = models.CharField(max_length=128, blank=True, default='')
     created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='pos_orders_created')
     billed_at = models.DateTimeField(null=True, blank=True)
