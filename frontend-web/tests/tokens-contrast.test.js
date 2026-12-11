@@ -1,5 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const tokens = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../src/tokens/tokens.json'), 'utf8'));
 
 function hexToRgb(hex) {
   const clean = hex.replace('#', '');
@@ -18,109 +24,89 @@ function relativeLuminance(rgb) {
   return 0.2126 * srgb[0] + 0.7152 * srgb[1] + 0.0722 * srgb[2];
 }
 
-function contrastRatio(rgb1, rgb2) {
-  const l1 = relativeLuminance(rgb1);
-  const l2 = relativeLuminance(rgb2);
+function contrastRatio(hex1, hex2) {
+  const l1 = relativeLuminance(hexToRgb(hex1));
+  const l2 = relativeLuminance(hexToRgb(hex2));
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
-// Light Mode (Slate + Royal Blue)
-const SLATE_50  = hexToRgb('#F8FAFC');
-const WHITE     = hexToRgb('#FFFFFF');
-const SLATE_100 = hexToRgb('#F1F5F9');
-const SLATE_500 = hexToRgb('#64748B');
-const SLATE_600 = hexToRgb('#475569');
-const SLATE_900 = hexToRgb('#0F172A');
-
-// Dark Mode (Zinc + Royal Blue)
-const ZINC_950  = hexToRgb('#09090B');
-const ZINC_900  = hexToRgb('#18181B');
-const ZINC_800  = hexToRgb('#27272A');
-const ZINC_500  = hexToRgb('#71717A');
-const ZINC_400  = hexToRgb('#A1A1AA');
-const ZINC_50   = hexToRgb('#FAFAFA');
-
-// Brand Accent
-const BLUE_600  = hexToRgb('#2563EB');
-const BLUE_700  = hexToRgb('#1D4ED8');
-const BLUE_400  = hexToRgb('#60A5FA');
-
-// Semantic tones (AA >= 4.5:1)
-const DARK_SUCCESS = hexToRgb('#4ADE80');
-const DARK_WARNING = hexToRgb('#FBBF24');
-const DARK_DANGER  = hexToRgb('#F87171');
-
-const LIGHT_SUCCESS = hexToRgb('#15803D');
-const LIGHT_WARNING = hexToRgb('#B45309');
-const LIGHT_DANGER  = hexToRgb('#B91C1C');
-
-describe('Crisp Modern SaaS — WCAG 2.1 AA Contrast Verification', () => {
-  it('Light Mode (Slate): all text/background pairs >= 4.5:1', () => {
+describe('Altsan Warm Stone & Night — WCAG 2.1 AA Contrast Verification', () => {
+  it('Light Theme: all text/background pairs >= 4.5:1', () => {
+    const L = tokens.themes.light;
     const pairs = [
-      ['Slate-900 text on Slate-50 page', SLATE_900, SLATE_50],
-      ['Slate-900 text on White card', SLATE_900, WHITE],
-      ['Slate-900 text on Slate-100 raised', SLATE_900, SLATE_100],
-      ['Slate-600 muted on Slate-50 page', SLATE_600, SLATE_50],
-      ['Slate-600 muted on White card', SLATE_600, WHITE],
-      ['Slate-600 muted on Slate-100 raised', SLATE_600, SLATE_100],
-      ['Blue-600 link on White card', BLUE_600, WHITE],
-      ['Blue-700 link on Slate-50 page', BLUE_700, SLATE_50],
-      ['White text on Blue-600 primary button', WHITE, BLUE_600],
-      ['White text on Blue-700 primary hover', WHITE, BLUE_700],
-      ['Light success on White card', LIGHT_SUCCESS, WHITE],
-      ['Light warning on White card', LIGHT_WARNING, WHITE],
-      ['Light danger on White card', LIGHT_DANGER, WHITE],
+      ['Light textPrimary on bgPage', L.textPrimary, L.bgPage],
+      ['Light textPrimary on bgSurface', L.textPrimary, L.bgSurface],
+      ['Light textPrimary on bgSunken', L.textPrimary, L.bgSunken],
+      ['Light textMuted on bgPage', L.textMuted, L.bgPage],
+      ['Light textMuted on bgSurface', L.textMuted, L.bgSurface],
+      ['Light textMuted on bgSunken', L.textMuted, L.bgSunken],
+      ['Light accent on bgSurface', L.accent, L.bgSurface],
+      ['Light bgSurface text on accent btn', L.bgSurface, L.accent],
+      ['Light bgSurface text on accentHover btn', L.bgSurface, L.accentHover],
+      ['Light accentTextSubtle on accentSubtle', L.accentTextSubtle, L.accentSubtle],
+      ['Light secondary on bgSurface', L.secondary, L.bgSurface],
+      ['Light secondary on secondarySubtle', L.secondary, L.secondarySubtle],
+      ['Light success on bgSurface', L.success, L.bgSurface],
+      ['Light success on successBg', L.success, L.successBg],
+      ['Light warning on bgSurface', L.warning, L.bgSurface],
+      ['Light warning on warningBg', L.warning, L.warningBg],
+      ['Light danger on bgSurface', L.danger, L.bgSurface],
+      ['Light danger on dangerBg', L.danger, L.dangerBg],
     ];
-
     for (const [label, fg, bg] of pairs) {
       const ratio = contrastRatio(fg, bg);
       assert.ok(ratio >= 4.5, `${label} failed AA (${ratio.toFixed(2)}:1 < 4.5:1)`);
     }
   });
 
-  it('Light Mode (Slate): UI borders, icons & focus rings >= 3.0:1', () => {
+  it('Light Theme: interactive borders, icons & focus rings >= 3.0:1', () => {
+    const L = tokens.themes.light;
     const pairs = [
-      ['Control border (Slate-500) on White card', SLATE_500, WHITE],
-      ['Control border (Slate-500) on Slate-50 page', SLATE_500, SLATE_50],
-      ['Blue-600 focus ring on White card', BLUE_600, WHITE],
-      ['Blue-600 focus ring on Slate-50 page', BLUE_600, SLATE_50],
+      ['Light borderControl on bgSurface', L.borderControl, L.bgSurface],
+      ['Light borderControl on bgPage', L.borderControl, L.bgPage],
+      ['Light accent focus ring on bgSurface', L.accent, L.bgSurface],
+      ['Light accent focus ring on bgPage', L.accent, L.bgPage],
     ];
-
     for (const [label, fg, bg] of pairs) {
       const ratio = contrastRatio(fg, bg);
       assert.ok(ratio >= 3.0, `${label} failed UI 3:1 (${ratio.toFixed(2)}:1 < 3.0:1)`);
     }
   });
 
-  it('Dark Mode (Zinc): all text/background pairs >= 4.5:1', () => {
+  it('Night Theme: all text/background pairs >= 4.5:1', () => {
+    const N = tokens.themes.dark || tokens.themes.night;
     const pairs = [
-      ['Zinc-50 text on Zinc-950 page', ZINC_50, ZINC_950],
-      ['Zinc-50 text on Zinc-900 card', ZINC_50, ZINC_900],
-      ['Zinc-50 text on Zinc-800 raised', ZINC_50, ZINC_800],
-      ['Zinc-400 muted on Zinc-950 page', ZINC_400, ZINC_950],
-      ['Zinc-400 muted on Zinc-900 card', ZINC_400, ZINC_900],
-      ['Zinc-400 muted on Zinc-800 raised', ZINC_400, ZINC_800],
-      ['Blue-400 link on Zinc-900 card', BLUE_400, ZINC_900],
-      ['White text on Blue-600 primary button', WHITE, BLUE_600],
-      ['Dark success on Zinc-900 card', DARK_SUCCESS, ZINC_900],
-      ['Dark warning on Zinc-900 card', DARK_WARNING, ZINC_900],
-      ['Dark danger on Zinc-900 card', DARK_DANGER, ZINC_900],
+      ['Night textPrimary on bgPage', N.textPrimary, N.bgPage],
+      ['Night textPrimary on bgSurface', N.textPrimary, N.bgSurface],
+      ['Night textPrimary on bgRaised', N.textPrimary, N.bgRaised],
+      ['Night textMuted on bgPage', N.textMuted, N.bgPage],
+      ['Night textMuted on bgSurface', N.textMuted, N.bgSurface],
+      ['Night accent on bgSurface', N.accent, N.bgSurface],
+      ['Night bgPage text on accent btn', N.bgPage, N.accent],
+      ['Night accentTextSubtle on accentSubtle', N.accentTextSubtle, N.accentSubtle],
+      ['Night secondary on bgSurface', N.secondary, N.bgSurface],
+      ['Night secondary on secondarySubtle', N.secondary, N.secondarySubtle],
+      ['Night success on bgSurface', N.success, N.bgSurface],
+      ['Night success on successBg', N.success, N.successBg],
+      ['Night warning on bgSurface', N.warning, N.bgSurface],
+      ['Night warning on warningBg', N.warning, N.warningBg],
+      ['Night danger on bgSurface', N.danger, N.bgSurface],
+      ['Night danger on dangerBg', N.danger, N.dangerBg],
     ];
-
     for (const [label, fg, bg] of pairs) {
       const ratio = contrastRatio(fg, bg);
       assert.ok(ratio >= 4.5, `${label} failed AA (${ratio.toFixed(2)}:1 < 4.5:1)`);
     }
   });
 
-  it('Dark Mode (Zinc): UI borders, icons & focus rings >= 3.0:1', () => {
+  it('Night Theme: interactive borders, icons & focus rings >= 3.0:1', () => {
+    const N = tokens.themes.night;
     const pairs = [
-      ['Control border (Zinc-500) on Zinc-900 card', ZINC_500, ZINC_900],
-      ['Control border (Zinc-500) on Zinc-950 page', ZINC_500, ZINC_950],
-      ['Blue-400 focus ring on Zinc-900 card', BLUE_400, ZINC_900],
-      ['Blue-400 focus ring on Zinc-950 page', BLUE_400, ZINC_950],
+      ['Night borderControl on bgSurface', N.borderControl, N.bgSurface],
+      ['Night borderControl on bgPage', N.borderControl, N.bgPage],
+      ['Night accent focus ring on bgSurface', N.accent, N.bgSurface],
+      ['Night accent focus ring on bgPage', N.accent, N.bgPage],
     ];
-
     for (const [label, fg, bg] of pairs) {
       const ratio = contrastRatio(fg, bg);
       assert.ok(ratio >= 3.0, `${label} failed UI 3:1 (${ratio.toFixed(2)}:1 < 3.0:1)`);

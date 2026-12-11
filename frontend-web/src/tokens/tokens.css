@@ -1,7 +1,40 @@
 /* ==========================================================================
-   ALTSAN — CRISP MODERN SAAS DESIGN TOKENS
-   Clean Slate/Zinc + Royal Blue (#2563EB) with Inter typography.
+   ALTSAN DESIGN SYSTEM — DESIGN TOKENS (LIGHT & NIGHT THEMES)
+   Flat tonal surfaces, warm stone neutrals, OKLCH-derived scales.
+   No gradients, no blur, no glow, no pure #000000 or #FFFFFF.
    ========================================================================== */
+
+@font-face {
+  font-family: 'Sora';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/sora-latin-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Work Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/work-sans-latin-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Work Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/work-sans-latin-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Work Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/work-sans-latin-600.woff2') format('woff2');
+}
 
 @font-face {
   font-family: 'Inter';
@@ -36,16 +69,29 @@
 }
 
 :root {
-  --font-display: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-sans: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Typography (Pairing A default; Pairing B selectable via data-font-pairing) */
+  --font-display: 'Sora', 'Noto Sans Devanagari', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --font-tabular: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
 
-  --text-numeral: 1.875rem; /* 30px crisp SaaS KPI */
-  --text-h1: 1.5rem;        /* 24px */
-  --text-h2: 1.125rem;      /* 18px */
-  --text-body: 0.9375rem;   /* 15px */
-  --text-table: 0.875rem;   /* 14px */
-  --text-caption: 0.75rem;  /* 12px */
+  /* Strict Type Scale: 12, 13, 14, 16, 20, 28, 40 */
+  --text-xs: 0.75rem;       /* 12px */
+  --text-sm: 0.8125rem;     /* 13px */
+  --text-base: 0.875rem;    /* 14px */
+  --text-md: 1rem;          /* 16px */
+  --text-lg: 1.25rem;       /* 20px */
+  --text-xl: 1.75rem;       /* 28px */
+  --text-2xl: 2.5rem;       /* 40px */
 
+  /* Compatibility aliases */
+  --text-numeral: var(--text-2xl);
+  --text-h1: var(--text-xl);
+  --text-h2: var(--text-lg);
+  --text-body: var(--text-base);
+  --text-table: var(--text-sm);
+  --text-caption: var(--text-xs);
+
+  /* 4px Spacing Scale */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -54,16 +100,25 @@
   --space-6: 24px;
   --space-7: 32px;
   --space-8: 40px;
+  --space-12: 48px;
 
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-pill: 9999px;
+  /* Strict Radius System: 4px controls/chips, 8px panels, 12px dialogs */
+  --radius-control: 4px;
+  --radius-panel: 8px;
+  --radius-dialog: 12px;
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-panel);
+  --radius-lg: var(--radius-panel);
+  --radius-pill: var(--radius-control);
 
-  --blur-hero: 8px;
+  /* Functional Motion (120-180ms ease-out) */
+  --duration-fast: 120ms;
+  --duration-enter: 160ms;
+  --duration-slow: 180ms;
   --ease-ocean: cubic-bezier(0.16, 1, 0.3, 1);
-  --duration-enter: 180ms;
+  --blur-hero: 0px;
 
+  /* Z-index Scale */
   --z-base: 1;
   --z-sticky: 20;
   --z-rail: 30;
@@ -72,102 +127,138 @@
   --z-modal: 80;
   --z-toast: 100;
   --z-tooltip: 120;
+}
 
-  /* Compatibility aliases */
-  --coral-500: #C2410C;
-  --ocean-900: #FFFFFF;
-  --ocean-600: #111827;
-  --seafoam-400: #15803D;
-  --sand-100: #F7F6F2;
+/* Optional Pairing B: Work Sans 400/500/600 + Inter tabular */
+:root[data-font-pairing="work-sans"] {
+  --font-display: 'Work Sans', 'Noto Sans Devanagari', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: 'Work Sans', 'Noto Sans Devanagari', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --font-tabular: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
 }
 
 /* ==========================================================================
-   LIGHT THEME (Warm Paper & Deep Ink — Crafted B2B SaaS)
+   LIGHT THEME (Warm Stone & Coral-Red Ink)
    ========================================================================== */
 :root,
 :root[data-theme="light"],
 .theme-sand {
   color-scheme: light;
 
-  --bg-page: #F7F6F2;
-  --bg-surface: #FFFFFF;
-  --bg-raised: #EFEDE8;
-  --bg-hero-glass: #FFFFFF;
+  --bg-page: #F7F5F1;
+  --bg-surface: #FCFBF9;
+  --bg-sunken: #EFECE6;
+  --bg-raised: #EFECE6;
+  --bg-hero-glass: #FCFBF9;
 
-  --text-primary: #111827;
-  --text-muted: #52525B;
-  --text-coral: #C2410C;
-  --text-link: #1D4ED8;
+  --text-primary: #26231F;
+  --text-muted: #6B655B;
+  --text-coral: #C94A2A;
+  --text-link: #1D5C63;
 
-  --border-hairline: #E4E2DC;
-  --border-control: #71717A;
-  --focus-ring: #C2410C;
+  --border-hairline: #E2DED6;
+  --border-strong: #C9C3B8;
+  --border-control: #827B6F;
+  --focus-ring: #C94A2A;
 
-  --btn-primary-bg: #111827;
-  --btn-primary-hover: #1F2937;
-  --btn-primary-text: #FFFFFF;
+  --accent: #C94A2A;
+  --accent-hover: #B24124;
+  --accent-subtle: #FBE9E3;
+  --accent-text-subtle: #9E3719;
 
-  --btn-secondary-bg: #FFFFFF;
-  --btn-secondary-border: #D4D2CC;
-  --btn-secondary-text: #111827;
+  --secondary: #1D5C63;
+  --secondary-subtle: #E1EEEF;
 
-  --selected-bg: #EFEDE8;
-  --selected-text: #111827;
+  --btn-primary-bg: #C94A2A;
+  --btn-primary-hover: #B24124;
+  --btn-primary-text: #FCFBF9;
 
-  --status-success: #15803D;
-  --status-warning: #B45309;
-  --status-danger: #B91C1C;
-  --status-info: #1D4ED8;
+  --btn-secondary-bg: #FCFBF9;
+  --btn-secondary-border: #827B6F;
+  --btn-secondary-text: #26231F;
 
-  --hero-pool-teal: transparent;
-  --hero-pool-coral: transparent;
-  --hero-pool-seafoam: transparent;
+  --selected-bg: #FBE9E3;
+  --selected-text: #9E3719;
 
-  --shadow-offset: 0 4px 16px -2px rgba(17, 24, 39, 0.08);
-  --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.05);
+  --status-success: #286E4E;
+  --status-success-bg: #EAF5EF;
+  --status-warning: #8A5309;
+  --status-warning-bg: #F8ECD3;
+  --status-danger: #B3342B;
+  --status-danger-bg: #F9E1DE;
+  --status-info: #1D5C63;
+  --status-info-bg: #E1EEEF;
+
+  /* Single subtle elevation token for overlays only */
+  --shadow-overlay: 0 8px 24px -4px rgba(38, 35, 31, 0.14);
+  --shadow-offset: var(--shadow-overlay);
+  --shadow-card: none;
+
+  /* Compatibility aliases */
+  --coral-500: #C94A2A;
+  --ocean-900: #FCFBF9;
+  --ocean-600: #1D5C63;
+  --seafoam-400: #2F7A57;
+  --sand-100: #F7F5F1;
 }
 
 /* ==========================================================================
-   DARK THEME (Rich Carbon & Alabaster)
+   NIGHT THEME (Warm Charcoal — Designed Separately, Never Inverted)
    ========================================================================== */
 :root[data-theme="dark"],
 .theme-ocean {
   color-scheme: dark;
 
-  --bg-page: #0C0C0E;
-  --bg-surface: #141417;
-  --bg-raised: #1E1E22;
-  --bg-hero-glass: #141417;
+  --bg-page: #1B1916;
+  --bg-surface: #23201C;
+  --bg-sunken: #151311;
+  --bg-raised: #2C2823;
+  --bg-hero-glass: #23201C;
 
-  --text-primary: #F4F4F5;
-  --text-muted: #A1A1AA;
-  --text-coral: #FB923C;
-  --text-link: #93C5FD;
+  --text-primary: #ECE7DE;
+  --text-muted: #A69F92;
+  --text-coral: #F0714F;
+  --text-link: #64B5BE;
 
-  --border-hairline: #27272A;
-  --border-control: #71717A;
-  --focus-ring: #FB923C;
+  --border-hairline: #3A352E;
+  --border-strong: #524B42;
+  --border-control: #7D756A;
+  --focus-ring: #F0714F;
 
-  --btn-primary-bg: #F4F4F5;
-  --btn-primary-hover: #E4E4E7;
-  --btn-primary-text: #09090B;
+  --accent: #F0714F;
+  --accent-hover: #F3886B;
+  --accent-subtle: #3D241D;
+  --accent-text-subtle: #F7A58E;
 
-  --btn-secondary-bg: #141417;
-  --btn-secondary-border: #3F3F46;
-  --btn-secondary-text: #F4F4F5;
+  --secondary: #64B5BE;
+  --secondary-subtle: #1C3437;
 
-  --selected-bg: rgba(255, 255, 255, 0.08);
-  --selected-text: #FAFAFA;
+  --btn-primary-bg: #F0714F;
+  --btn-primary-hover: #F3886B;
+  --btn-primary-text: #1B1916;
 
-  --status-success: #4ADE80;
-  --status-warning: #FBBF24;
-  --status-danger: #F87171;
-  --status-info: #93C5FD;
+  --btn-secondary-bg: #23201C;
+  --btn-secondary-border: #7D756A;
+  --btn-secondary-text: #ECE7DE;
 
-  --hero-pool-teal: transparent;
-  --hero-pool-coral: transparent;
-  --hero-pool-seafoam: transparent;
+  --selected-bg: #3D241D;
+  --selected-text: #F7A58E;
 
-  --shadow-offset: 0 8px 24px -4px rgba(0, 0, 0, 0.45);
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --status-success: #63B88E;
+  --status-success-bg: #1B3328;
+  --status-warning: #E4A84B;
+  --status-warning-bg: #382A14;
+  --status-danger: #E87A72;
+  --status-danger-bg: #3B1E1C;
+  --status-info: #64B5BE;
+  --status-info-bg: #1C3437;
+
+  --shadow-overlay: 0 12px 32px -4px rgba(10, 9, 8, 0.55);
+  --shadow-offset: var(--shadow-overlay);
+  --shadow-card: none;
+
+  --coral-500: #F0714F;
+  --ocean-900: #1B1916;
+  --ocean-600: #64B5BE;
+  --seafoam-400: #63B88E;
+  --sand-100: #ECE7DE;
 }
