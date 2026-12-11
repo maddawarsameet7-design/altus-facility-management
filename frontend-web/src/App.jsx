@@ -324,6 +324,16 @@ const MainLayout = () => {
   const terms = getTerms(currentSociety?.client_type || 'SOCIETY', 'en');
 
   const getNavItemsForRole = (role) => {
+    const ct = String(currentSociety?.client_type || 'SOCIETY').toUpperCase();
+    if (ct === 'RESTAURANT' || ct === 'HOTEL') {
+      if (role === 'kitchen') {
+        return [{ path: '/pos/kds', label: 'Kitchen Display (KDS)', icon: BarChart3 }];
+      }
+      return [
+        { path: '/pos', label: 'POS Billing & Tables', icon: Home },
+        { path: '/pos/kds', label: 'Kitchen Display (KDS)', icon: BarChart3 },
+      ];
+    }
     switch (role) {
       case 'supervisor':
         return [
@@ -386,6 +396,14 @@ const MainLayout = () => {
       navigate(activeMembership.home_route || '/', { replace: true });
     }
   }, [isAuthenticated, authContext, activeMembership, location.pathname, navigate]);
+
+  if (isAuthenticated && !authContext && !portalBlocked) {
+    return (
+      <div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
+        Loading workspace...
+      </div>
+    );
+  }
 
   return (
     <AppShell
