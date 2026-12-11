@@ -1677,7 +1677,136 @@ class ConfigLoadErrorEvent(models.Model):
         ordering = ['-created_at']
 
 
-class CodeReleaseRecord(models.Model):
+# ─── HOSPITALITY & RESTAURANT POS MODELS ─────────────────────────────────────
+
+class MenuCategory(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='pos_categories')
+    name = models.CharField(max_length=120)
+    sort_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['sort_order', 'name']
+        unique_together = [('society', 'name')]
+
+
+class MenuItem(models.Model):
+    DIETARY_CHOICES = [('VEG', 'Veg'), ('NON_VEG', 'Non-Veg'), ('EGG', 'Egg')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='pos_menu_items')
+    category = models.ForeignKey(MenuCategory, on_delete=models.CASCADE, related_name='items')
+    name = models.CharField(max_length=160)
+    description = models.CharField(max_length=255, blank=True, default='')
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+    gst_rate = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('5.00'))
+    dietary_type = models.CharField(max_length=12, choices=DIETARY_CHOICES, default='VEG')
+    variants = models.JSONField(default=list, blank=True)
+    addons = models.JSONField(default=list, blank=True)
+    in_stock = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['category__sort_order', 'name']
+
+
+class DiningTable(models.Model):
+    STATUS_CHOICES = [('VACANT', 'Vacant'), ('OCCUPIED', 'Occupied'), ('BILLED', 'Billed')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='pos_tables')
+    section = models.CharField(max_length=64, default='Main Hall')
+    code = models.CharField(max_length=24)
+    capacity = models.PositiveIntegerField(default=4)
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='VACANT')
+
+    class Meta:
+        ordering = ['section', 'code']
+        unique_together = [('society', 'code')]
+
+
+class POSOrder(models.Model):
+    ORDER_TYPE_CHOICES = [
+        ('DINE_IN', 'Dine-In'),
+        ('TAKEAWAY', 'Takeaway'),
+        ('ROOM_SERVICE', 'Room Service'),
+        ('SWIGGY', 'Swiggy'),
+        ('ZOMATO', 'Zomato'),
+    ]
+    STATUS_CHOICES = [
+        ('OPEN', 'Open'),
+        ('BILLED', 'Billed'),
+        ('PAID', 'Paid'),
+        ('CANCELLED', 'Cancelled'),
+    ]
+    PAYMENT_CHOICES = [
+        ('CASH', 'Cash'),
+        ('UPI', 'UPI'),
+        ('CARD', 'Card'),
+        ('RAZORPAY', 'Razorpay'),
+        ('ROOM_FOLIO', 'Room Folio'),
+        ('AGGREGATOR', 'Aggregator Prepaid'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='pos_orders')
+    order_number = models.CharField(max_length=32, db_index=True)
+    order_type = models.CharField(max_length=20, choices=ORDER_TYPE_CHOICES, default='DINE_IN')
+    table = models.ForeignKey(DiningTable, null=True, blank=True, on_delete=models.SET_NULL, related_name='orders')
+    room_number = models.CharField(max_length=24, blank=True, default='')
+    external_order_id = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='OPEN', db_index=True)
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    cgst_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    sgst_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    discount_reason = models.CharField(max_length=255, blank=True, default='')
+    total_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    payment_mode = models.CharField(max_length=20, choices=PAYMENT_CHOICES, blank=True, default='')
+    payment_reference = models.CharField(max_length=128, blank=True, default='')
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='pos_orders_created')
+    billed_at = models.DateTimeField(null=True, blank=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class POSKOT(models.Model):
+    STATUS_CHOICES = [
+        ('NEW', 'New'),
+        ('PREPARING', 'Preparing'),
+        ('READY', 'Ready'),
+        ('SERVED', 'Served'),
+        ('VOIDED', 'Voided'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='pos_kots')
+    order = models.ForeignKey(POSOrder, on_delete=models.CASCADE, related_name='kots')
+    kot_number = models.CharField(max_length=32)
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='NEW', db_index=True)
+    void_reason = models.CharField(max_length=255, blank=True, default='')
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='pos_kots_created')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['created_at']
+
+
+class POSOrderItem(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    order = models.ForeignKey(POSOrder, on_delete=models.CASCADE, related_name='items')
+    kot = models.ForeignKey(POSKOT, null=True, blank=True, on_delete=models.SET_NULL, related_name='items')
+    menu_item = models.ForeignKey(MenuItem, on_delete=models.PROTECT, related_name='order_items')
+    item_name = models.CharField(max_length=160)
+    unit_price = models.DecimalField(max_digits=10, decimal_places=2)
+    gst_rate = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('5.00'))
+    quantity = models.PositiveIntegerField(default=1)
+    variant_name = models.CharField(max_length=80, blank=True, default='')
+    addons_snapshot = models.JSONField(default=list, blank=True)
+    notes = models.CharField(max_length=255, blank=True, default='')
+    is_voided = models.BooleanField(default=False)
+    void_reason = models.CharField(max_length=255, blank=True, default='')
     """Governance record linking a GitHub PR, CI result, and SUPER_ADMIN approval (zero deploy tokens)."""
     CI_CHOICES = [('PENDING', 'Pending'), ('PASSED', 'Passed'), ('FAILED', 'Failed')]
     STATUS_CHOICES = [('OPEN', 'Open'), ('APPROVED', 'Approved'), ('MERGED', 'Merged'), ('REJECTED', 'Rejected')]
