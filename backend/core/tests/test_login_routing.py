@@ -57,7 +57,8 @@ def test_auth_context_all_types_excludes_inactive_and_suspended():
     items = {m['name']: m for m in res.json()['memberships']}
     assert set(items.keys()) == {'Green Woods', 'City Care', 'Spice Hub'}
     assert items['Green Woods']['home_route'] == '/chairman'
-    assert items['City Care']['home_route'] == '/not-available?reason=portal_unbuilt'
+    assert items['City Care']['home_route'] == '/org'
+    assert '/org' in items['City Care']['allowed_routes']
     assert items['Spice Hub']['home_route'] == '/pos/kds'
 
     # With HOSPITALITY_POS_ENABLED=False, restaurant goes to module_disabled

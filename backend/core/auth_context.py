@@ -20,7 +20,8 @@ def compute_enabled_modules(society):
         if getattr(settings, 'HOSPITALITY_POS_ENABLED', False):
             return ['pos']
         return []
-    # HOSPITAL / OFFICE organisation portals are not built in this release
+    if ct in ('HOSPITAL', 'OFFICE'):
+        return ['org_portal', 'billing', 'tickets', 'roster']
     return []
 
 
@@ -77,6 +78,20 @@ def compute_allowed_routes(client_type, roles, enabled_modules):
         if 'pos' in mod_set:
             return ['/pos', '/pos/kds', '/not-available']
         return ['/not-available']
+
+    if ct in ('HOSPITAL', 'OFFICE'):
+        if 'org_portal' not in mod_set:
+            return ['/not-available']
+        routes = {'/org', '/board', '/tickets', '/book', '/not-available'}
+        if role_set & {'CHAIRMAN', 'CLIENT_ADMIN', 'SITE_MANAGER'}:
+            routes.update({'/chairman', '/billing', '/supervisor', '/auditor'})
+        elif 'SUPERVISOR' in role_set:
+            routes.add('/supervisor')
+        elif 'BILLING_CONTACT' in role_set:
+            routes.add('/billing')
+        elif 'AUDITOR' in role_set:
+            routes.add('/auditor')
+        return sorted(routes)
 
     if ct == 'SOCIETY':
         routes = {'/', '/tickets', '/book', '/not-available'}

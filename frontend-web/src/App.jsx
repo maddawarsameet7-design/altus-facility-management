@@ -34,6 +34,7 @@ const BillingPortal = lazy(() => import('./components/BillingPortal'));
 const AuditorPortal = lazy(() => import('./components/AuditorPortal'));
 const CoverageFloorBoard = lazy(() => import('./components/CoverageFloorBoard'));
 const PosPortal = lazy(() => import('./components/PosPortal'));
+const OrgPortal = lazy(() => import('./components/OrgPortal'));
 import { getTerms } from './utils/terminology';
 const JoinSocietyModal = lazy(() => import('./components/JoinSocietyModal'));
 const ReviewModal = lazy(() => import('./components/ReviewModal'));
@@ -336,6 +337,18 @@ const MainLayout = () => {
         { path: '/pos/kds', label: 'Kitchen Display (KDS)', icon: BarChart3 },
       ];
     }
+    if (ct === 'HOSPITAL' || ct === 'OFFICE') {
+      const orgItems = [
+        { path: '/org', label: `${terms.client} Overview`, icon: Shield },
+        { path: '/board', label: terms.coverage_board, icon: BarChart3 },
+        { path: '/tickets', label: terms.complaint, icon: FileText },
+        { path: '/book', label: 'Request Service', icon: PlusCircle },
+      ];
+      if (['chairman', 'client_admin', 'billing_contact', 'site_manager'].includes(role)) {
+        orgItems.splice(2, 0, { path: '/billing', label: 'Billing & Cost Centres', icon: FileText });
+      }
+      return orgItems;
+    }
     switch (role) {
       case 'supervisor':
         return [
@@ -469,6 +482,7 @@ const MainLayout = () => {
         <Route path="/billing" element={<BillingPortal />} />
         <Route path="/auditor" element={<AuditorPortal />} />
         <Route path="/board" element={<CoverageFloorBoard />} />
+        <Route path="/org" element={<OrgPortal currentSociety={currentSociety} currentRole={currentRole} />} />
         <Route path="/pos" element={<PosPortal currentSociety={currentSociety} initialTab="billing" />} />
         <Route path="/pos/kds" element={<PosPortal currentSociety={currentSociety} initialTab="kds" />} />
         <Route path="/worker" element={<WorkerPortal requests={globalRequests} onUpdate={updateRequestStatus} currentUser={currentUser} />} />
