@@ -1,17 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Activity,
-  AlertCircle,
-  Building2,
-  ClipboardCheck,
+  ClipboardText,
   FileText,
   PlusCircle,
+  Pulse,
   ShieldCheck,
   Users,
-} from 'lucide-react';
+  WarningCircle,
+} from '@phosphor-icons/react';
 import api from '../utils/api';
 import { getTerms } from '../utils/terminology';
+import { Button, PageHeader, StatusBadge } from './ocean';
 
 export default function OrgPortal({ currentSociety, currentRole = 'client_admin' }) {
   const navigate = useNavigate();
@@ -55,38 +55,30 @@ export default function OrgPortal({ currentSociety, currentRole = 'client_admin'
 
   return (
     <div style={{ display: 'grid', gap: 20 }}>
-      {/* Header */}
-      <div className="ocean-page-header" style={{ marginBottom: 0 }}>
-        <div className="ocean-page-header-top">
-          <div>
-            <p className="ocean-eyebrow">
-              {isHospital ? 'Hospital Facility & Hygiene Command' : 'Corporate Workplace Operations'}
-            </p>
-            <h1 className="ocean-h1">{currentSociety?.name || (isHospital ? 'Hospital Operations' : 'Office Operations')}</h1>
-            <p style={{ margin: '6px 0 0', fontSize: 13.5, color: 'var(--text-muted)' }}>
-              {isHospital
-                ? 'Monitor ward housekeeping coverage, sanitation SLAs, and bio-medical support requests.'
-                : 'Monitor floor-wise facility staffing, meeting room & pantry readiness, and workplace helpdesk.'}
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="ocean-btn ocean-btn--primary" onClick={() => navigate('/book')}>
-              <PlusCircle size={15} />
+      <PageHeader
+        eyebrow={isHospital ? 'Hospital Facility & Hygiene Command' : 'Corporate Workplace Operations'}
+        title={currentSociety?.name || (isHospital ? 'Hospital Operations' : 'Office Operations')}
+        subtitle={
+          isHospital
+            ? 'Monitor ward housekeeping coverage, sanitation SLAs, and bio-medical support requests.'
+            : 'Monitor floor-wise facility staffing, meeting room & pantry readiness, and workplace helpdesk.'
+        }
+        actions={
+          <>
+            <Button variant="primary" icon={PlusCircle} onClick={() => navigate('/book')}>
               {isHospital ? 'Request Ward / Hygiene Service' : 'Request Workplace Service'}
-            </button>
-            <button type="button" className="ocean-btn ocean-btn--secondary" onClick={() => navigate('/board')}>
-              <ClipboardCheck size={15} />
+            </Button>
+            <Button variant="secondary" icon={ClipboardText} onClick={() => navigate('/board')}>
               {terms.coverage_board}
-            </button>
+            </Button>
             {['chairman', 'client_admin', 'billing_contact', 'site_manager'].includes(currentRole) && (
-              <button type="button" className="ocean-btn ocean-btn--secondary" onClick={() => navigate('/billing')}>
-                <FileText size={15} />
-                Billing & Cost Centres
-              </button>
+              <Button variant="secondary" icon={FileText} onClick={() => navigate('/billing')}>
+                Billing &amp; Cost Centres
+              </Button>
             )}
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* KPI Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14 }}>
@@ -104,7 +96,7 @@ export default function OrgPortal({ currentSociety, currentRole = 'client_admin'
         <div className="white-card" style={{ marginBottom: 0, display: 'grid', gap: 6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-muted)', fontSize: 12, fontWeight: 600, textTransform: 'uppercase' }}>
             <span>{isHospital ? 'Active Ward Requests' : 'Open Helpdesk Requests'}</span>
-            <Activity size={15} />
+            <Pulse size={15} weight="regular" />
           </div>
           <div style={{ fontSize: 28, fontWeight: 700 }} className="tabular-nums">{openRequests.length}</div>
           <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
@@ -115,7 +107,7 @@ export default function OrgPortal({ currentSociety, currentRole = 'client_admin'
         <div className="white-card" style={{ marginBottom: 0, display: 'grid', gap: 6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-muted)', fontSize: 12, fontWeight: 600, textTransform: 'uppercase' }}>
             <span>{isHospital ? 'Hygiene & Compliance' : 'Workplace SLA Status'}</span>
-            <ShieldCheck size={15} />
+            <ShieldCheck size={15} weight="regular" />
           </div>
           <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--status-success)' }}>
             {openComplaints.length === 0 ? 'Compliant' : 'Attention'}
@@ -128,7 +120,7 @@ export default function OrgPortal({ currentSociety, currentRole = 'client_admin'
         <div className="white-card" style={{ marginBottom: 0, display: 'grid', gap: 6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-muted)', fontSize: 12, fontWeight: 600, textTransform: 'uppercase' }}>
             <span>{terms.complaint}</span>
-            <AlertCircle size={15} />
+            <WarningCircle size={15} weight="regular" />
           </div>
           <div style={{ fontSize: 28, fontWeight: 700 }} className="tabular-nums">{openComplaints.length}</div>
           <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>

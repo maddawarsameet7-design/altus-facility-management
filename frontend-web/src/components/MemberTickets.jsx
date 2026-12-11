@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Clock } from '@phosphor-icons/react';
 import { PageHeader, StatNumeral, StatusBadge, Button, EmptyState } from './ocean';
 import './ocean/Ocean.css';
 
