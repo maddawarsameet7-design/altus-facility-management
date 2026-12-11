@@ -492,9 +492,20 @@ export default function DesignPreview() {
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                     Site Post Telemetry
                   </span>
-                  <ArrowUpRight size={16} color="var(--text-muted)" aria-hidden="true" />
+                  <span style={{ fontSize: '11.5px', color: 'var(--accent)', fontWeight: 500 }}>4 posts · 2 alerts</span>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
+                <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', alignItems: 'center' }}>
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      left: '12%',
+                      right: '12%',
+                      top: '50%',
+                      borderTop: '1.5px dashed var(--border-strong)',
+                      zIndex: 0,
+                    }}
+                  />
                   {[
                     { code: 'MG-01', name: 'Main Gate', metric: '42m · On time', tone: 'var(--bg-tint-sage)', dot: 'var(--status-success)' },
                     { code: 'TA-02', name: 'Tower A', metric: '18m late', tone: 'var(--bg-surface)', dot: 'var(--status-warning)' },
@@ -504,10 +515,13 @@ export default function DesignPreview() {
                     <div
                       key={node.code}
                       style={{
+                        position: 'relative',
+                        zIndex: 1,
                         padding: '10px 12px',
                         borderRadius: 'var(--radius-panel)',
                         background: node.tone,
                         border: '1px solid var(--border-hairline)',
+                        boxShadow: '0 1px 2px rgba(28, 26, 23, 0.04)',
                         display: 'grid',
                         gap: '2px',
                       }}
@@ -607,42 +621,69 @@ export default function DesignPreview() {
                   <h2 style={{ margin: 0, fontSize: '15px', fontWeight: 600 }}>Dispatch Queue</h2>
                   <ArrowUpRight size={16} color="var(--text-muted)" aria-hidden="true" />
                 </div>
-                {[
-                  { step: '1', title: 'Allocate Reliever · Basement B1', meta: '06:00 - 14:00 IST · Unfilled', active: true },
-                  { step: '2', title: 'Verify Perimeter · Clubhouse', meta: 'Mahesh Pawar · 190m flag', active: false },
-                  { step: '3', title: 'Confirm Replacement · Rear Gate', meta: 'Anil Jadhav · Marked absent', active: false },
-                ].map((item) => (
+                <div style={{ position: 'relative', display: 'grid', gap: '10px' }}>
                   <div
-                    key={item.step}
+                    aria-hidden="true"
                     style={{
-                      padding: '12px',
-                      borderRadius: 'var(--radius-panel)',
-                      border: `1px solid ${item.active ? '#18181B' : 'var(--border-hairline)'}`,
-                      background: item.active ? '#18181B' : 'var(--bg-page)',
-                      color: item.active ? '#F4F4F5' : 'var(--text-primary)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '10px',
+                      position: 'absolute',
+                      left: '17px',
+                      top: '20px',
+                      bottom: '20px',
+                      width: '1.5px',
+                      background: 'var(--border-hairline)',
+                      zIndex: 0,
                     }}
-                  >
-                    <div>
-                      <div style={{ fontSize: '13.5px', fontWeight: 500 }}>{item.title}</div>
-                      <div style={{ fontSize: '12px', color: item.active ? '#A1A1AA' : 'var(--text-muted)', marginTop: '2px' }}>
-                        {item.meta}
-                      </div>
-                    </div>
-                    <Button
-                      variant={item.active ? 'secondary' : 'quiet'}
-                      onClick={() => {
-                        setSelectedShift(SAMPLE_SHIFTS[2]);
-                        setDrawerOpen(true);
+                  />
+                  {[
+                    { step: '1', title: 'Allocate Reliever · Basement B1', meta: '06:00 - 14:00 IST · Unfilled', active: true },
+                    { step: '2', title: 'Verify Perimeter · Clubhouse', meta: 'Mahesh Pawar · 190m flag', active: false },
+                    { step: '3', title: 'Confirm Replacement · Rear Gate', meta: 'Anil Jadhav · Marked absent', active: false },
+                  ].map((item) => (
+                    <div
+                      key={item.step}
+                      style={{
+                        position: 'relative',
+                        zIndex: 1,
+                        padding: '12px',
+                        borderRadius: 'var(--radius-panel)',
+                        border: `1px solid ${item.active ? '#1C1A17' : 'var(--border-hairline)'}`,
+                        background: item.active ? '#1C1A17' : 'var(--bg-page)',
+                        color: item.active ? '#F3F0EA' : 'var(--text-primary)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '10px',
                       }}
                     >
-                      Open
-                    </Button>
-                  </div>
-                ))}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span
+                          style={{
+                            width: '12px',
+                            height: '12px',
+                            borderRadius: '50%',
+                            background: item.active ? '#F59E0B' : 'var(--border-strong)',
+                            flexShrink: 0,
+                          }}
+                        />
+                        <div>
+                          <div style={{ fontSize: '13.5px', fontWeight: 500 }}>{item.title}</div>
+                          <div style={{ fontSize: '12px', color: item.active ? '#A6A196' : 'var(--text-muted)', marginTop: '2px' }}>
+                            {item.meta}
+                          </div>
+                        </div>
+                      </div>
+                      <Button
+                        variant={item.active ? 'secondary' : 'quiet'}
+                        onClick={() => {
+                          setSelectedShift(SAMPLE_SHIFTS[2]);
+                          setDrawerOpen(true);
+                        }}
+                      >
+                        Open
+                      </Button>
+                    </div>
+                  ))}
+                </div>
               </aside>
             </div>
           </div>
