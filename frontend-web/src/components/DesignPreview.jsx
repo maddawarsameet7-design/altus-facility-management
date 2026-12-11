@@ -98,6 +98,8 @@ export default function DesignPreview() {
   const [section, setSection] = useState('day-board');
   const [fontPairing, setFontPairing] = useState('sora');
   const [paletteId, setPaletteId] = useState('obsidian-teal');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [shiftSearch, setShiftSearch] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedShift, setSelectedShift] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -116,6 +118,17 @@ export default function DesignPreview() {
     }
   };
 
+  const filteredShifts = SAMPLE_SHIFTS.filter((s) => {
+    if (statusFilter === 'attention' && !['late', 'needs_review'].includes(s.status)) return false;
+    if (statusFilter === 'unfilled' && !['unfilled', 'absent'].includes(s.status)) return false;
+    if (statusFilter === 'present' && !['present', 'covered'].includes(s.status)) return false;
+    if (shiftSearch.trim()) {
+      const q = shiftSearch.trim().toLowerCase();
+      return s.post.toLowerCase().includes(q) || s.worker.toLowerCase().includes(q);
+    }
+    return true;
+  });
+
   const shiftColumns = [
     {
       key: 'post',
@@ -127,7 +140,35 @@ export default function DesignPreview() {
         </div>
       ),
     },
-    { key: 'worker', label: 'Worker' },
+    {
+      key: 'worker',
+      label: 'Worker',
+      render: (val) => {
+        const initials = val === 'Unassigned' ? '--' : val.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span
+              style={{
+                width: '26px',
+                height: '26px',
+                borderRadius: '9999px',
+                background: val === 'Unassigned' ? 'var(--bg-sunken)' : 'var(--btn-primary-bg)',
+                color: val === 'Unassigned' ? 'var(--text-muted)' : 'var(--btn-primary-text)',
+                fontSize: '11px',
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              {initials}
+            </span>
+            <span>{val}</span>
+          </div>
+        );
+      },
+    },
     { key: 'clockIn', label: 'Clock-in', numeric: true },
     { key: 'distance', label: 'Distance', numeric: true },
     { key: 'flags', label: 'Flags' },
@@ -445,12 +486,53 @@ export default function DesignPreview() {
               ))}
             </div>
 
+            {/* Interactive Filter & Search Toolbar (Apple / Reference 1 style) */}
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '10px',
+                flexWrap: 'wrap',
+                padding: '10px 12px',
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--border-hairline)',
+                borderRadius: 'var(--radius-panel)',
+                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.65)',
+              }}
+            >
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                {[
+                  ['all', 'All (6)'],
+                  ['present', 'Covered / Present (3)'],
+                  ['attention', 'Late / Review (2)'],
+                  ['unfilled', 'Unfilled / Absent (2)'],
+                ].map(([key, label]) => (
+                  <Button
+                    key={key}
+                    variant={statusFilter === key ? 'primary' : 'secondary'}
+                    onClick={() => setStatusFilter(key)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+              <div style={{ width: '240px' }}>
+                <input
+                  className="ocean-input"
+                  placeholder="Search post or worker..."
+                  value={shiftSearch}
+                  onChange={(e) => setShiftSearch(e.target.value)}
+                />
+              </div>
+            </div>
+
             {/* Split Workspace: Dense Shift Table + Live Dispatch Workflow */}
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(280px, 0.9fr)', gap: '16px', alignItems: 'start' }}>
               <DataTable
                 caption="Supervisor Day Board Sample Shifts"
                 columns={shiftColumns}
-                data={SAMPLE_SHIFTS}
+                data={filteredShifts}
               />
 
               {/* Connected Workflow Steps (Inspired by Reference 3) */}
