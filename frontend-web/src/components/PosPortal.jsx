@@ -4,6 +4,22 @@ import './PosPortal.css';
 
 const OFFLINE_DRAFT_KEY = 'altsan_pos_offline_drafts';
 
+function parseOptionPairs(raw) {
+  return String(raw || '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const [name, price] = part.split(':').map((s) => (s || '').trim());
+      return { name, price: price || '0.00' };
+    })
+    .filter((o) => o.name);
+}
+
+function formatOptionPairs(list) {
+  return (list || []).map((o) => `${o.name}:${o.price}`).join(', ');
+}
+
 export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
   const [tab, setTab] = useState(initialTab);
   const [menu, setMenu] = useState({ categories: [], items: [], society_name: '' });
@@ -19,16 +35,34 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
   const [selectedTableId, setSelectedTableId] = useState('');
   const [roomNumber, setRoomNumber] = useState('');
   const [externalOrderId, setExternalOrderId] = useState('');
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerGstin, setCustomerGstin] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState([]);
   const [activeOrder, setActiveOrder] = useState(null);
   const [paymentMode, setPaymentMode] = useState('UPI');
+  const [splitEnabled, setSplitEnabled] = useState(false);
+  const [splitCash, setSplitCash] = useState('');
+  const [splitUpi, setSplitUpi] = useState('');
+  const [transferTableId, setTransferTableId] = useState('');
   const [printMode, setPrintMode] = useState('BILL');
 
-  // Menu & table creation
+  // Variant / Add-on picker
+  const [pickerItem, setPickerItem] = useState(null);
+  const [pickerVariant, setPickerVariant] = useState('');
+  const [pickerAddons, setPickerAddons] = useState([]);
+
+  // History search
+  const [historySearch, setHistorySearch] = useState('');
+
+  // Menu & table creation / edit
   const [newCatName, setNewCatName] = useState('');
-  const [newItem, setNewItem] = useState({ name: '', price: '', gst_rate: '5.00', dietary_type: 'VEG', category_id: '' });
+  const [editingItemId, setEditingItemId] = useState('');
+  const [newItem, setNewItem] = useState({
+    name: '', price: '', gst_rate: '5.00', dietary_type: 'VEG', category_id: '', variantsText: '', addonsText: '',
+  });
   const [newTable, setNewTable] = useState({ section: 'Main Hall', code: '', capacity: 4 });
   const [discountAmount, setDiscountAmount] = useState('');
   const [discountReason, setDiscountReason] = useState('');
@@ -40,10 +74,13 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     setError('');
     try {
       const qs = societyId ? `?society_id=${societyId}` : '';
+      const ordQs = historySearch
+        ? `${qs ? `${qs}&` : '?'}search=${encodeURIComponent(historySearch)}`
+        : qs;
       const [mRes, tRes, oRes, kRes, zRes] = await Promise.all([
         api.get(`pos/menu/${qs}`),
         api.get(`pos/tables/${qs}`),
-        api.get(`pos/orders/${qs}`),
+        api.get(`pos/orders/${ordQs}`),
         api.get(`pos/kds/${qs}`),
         api.get(`pos/reports/z/${qs}`),
       ]);
@@ -59,13 +96,12 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
         setError(err.response?.data?.detail || 'Failed to load POS data.');
       }
     }
-  }, [societyId]);
+  }, [societyId, historySearch]);
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
 
-  // Live KDS WebSocket + polling fallback
   useEffect(() => {
     if (!menu.society_name && !societyId) return undefined;
     const poll = setInterval(() => {
@@ -94,7 +130,6 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     };
   }, [societyId, menu.society_name]);
 
-  // Persist cart draft locally in case Wi-Fi drops
   useEffect(() => {
     try {
       localStorage.setItem(OFFLINE_DRAFT_KEY, JSON.stringify({ orderType, selectedTableId, cart }));
@@ -111,17 +146,39 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     });
   }, [menu.items, selectedCategory, search]);
 
-  function addToCart(item) {
-    if (!item.in_stock) return;
+  function pushCartEntry(item, variantName = '', addons = []) {
+    const key = `${item.id}::${variantName}::${addons.slice().sort().join(',')}`;
     setCart((prev) => {
-      const idx = prev.findIndex((c) => c.menu_item_id === item.id);
+      const idx = prev.findIndex((c) => c.key === key);
       if (idx >= 0) {
         const copy = [...prev];
         copy[idx] = { ...copy[idx], quantity: copy[idx].quantity + 1 };
         return copy;
       }
-      return [...prev, { menu_item_id: item.id, name: item.name, price: item.price, quantity: 1 }];
+      return [
+        ...prev,
+        {
+          key,
+          menu_item_id: item.id,
+          name: variantName ? `${item.name} (${variantName})` : item.name,
+          variant_name: variantName,
+          addons,
+          price: item.price,
+          quantity: 1,
+        },
+      ];
     });
+  }
+
+  function handleMenuClick(item) {
+    if (!item.in_stock) return;
+    if ((item.variants || []).length > 0 || (item.addons || []).length > 0) {
+      setPickerItem(item);
+      setPickerVariant((item.variants || [])[0]?.name || '');
+      setPickerAddons([]);
+      return;
+    }
+    pushCartEntry(item);
   }
 
   async function fireKOT() {
@@ -129,11 +186,17 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     setError('');
     setNotice('');
     try {
+      const itemsPayload = cart.map((c) => ({
+        menu_item_id: c.menu_item_id,
+        quantity: c.quantity,
+        variant_name: c.variant_name || '',
+        addons: c.addons || [],
+      }));
       if (activeOrder && activeOrder.status === 'OPEN') {
         const { data } = await api.post(`pos/orders/${activeOrder.id}/`, {
           society_id: societyId || undefined,
           action: 'add_items',
-          items: cart.map((c) => ({ menu_item_id: c.menu_item_id, quantity: c.quantity })),
+          items: itemsPayload,
         });
         setActiveOrder(data);
       } else {
@@ -143,7 +206,10 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
           table_id: orderType === 'DINE_IN' ? selectedTableId || null : null,
           room_number: orderType === 'ROOM_SERVICE' ? roomNumber : '',
           external_order_id: (orderType === 'SWIGGY' || orderType === 'ZOMATO') ? externalOrderId : '',
-          items: cart.map((c) => ({ menu_item_id: c.menu_item_id, quantity: c.quantity })),
+          customer_name: customerName,
+          customer_phone: customerPhone,
+          customer_gstin: customerGstin,
+          items: itemsPayload,
         });
         setActiveOrder(data);
       }
@@ -160,20 +226,46 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     setError('');
     try {
       await api.post(`pos/orders/${activeOrder.id}/`, { society_id: societyId || undefined, action: 'bill' });
-      const { data } = await api.post(`pos/orders/${activeOrder.id}/`, {
-        society_id: societyId || undefined,
-        action: 'settle',
-        payment_mode: paymentMode,
-      });
+      const payload = { society_id: societyId || undefined, action: 'settle' };
+      if (splitEnabled) {
+        payload.payment_splits = [
+          { mode: 'CASH', amount: splitCash || '0.00' },
+          { mode: 'UPI', amount: splitUpi || '0.00' },
+        ];
+      } else {
+        payload.payment_mode = paymentMode;
+      }
+      const { data } = await api.post(`pos/orders/${activeOrder.id}/`, payload);
       setActiveOrder(data);
-      setNotice(`Order ${data.order_number} settled via ${paymentMode}.`);
+      setSplitEnabled(false);
+      setSplitCash('');
+      setSplitUpi('');
+      setNotice(`Order ${data.order_number} settled (${data.payment_mode}).`);
       await loadAll();
     } catch (err) {
       setError(err.response?.data?.detail || 'Settlement failed.');
     }
   }
 
-  function triggerThermalPrint(mode) {
+  async function transferTable() {
+    if (!activeOrder || !transferTableId) return;
+    setError('');
+    try {
+      const { data } = await api.post(`pos/orders/${activeOrder.id}/`, {
+        society_id: societyId || undefined,
+        action: 'transfer_table',
+        target_table_id: transferTableId,
+      });
+      setActiveOrder(data);
+      setNotice(`Transferred to ${data.table_code}.`);
+      await loadAll();
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Table transfer failed.');
+    }
+  }
+
+  function triggerThermalPrint(mode, orderOverride = null) {
+    if (orderOverride) setActiveOrder(orderOverride);
     setPrintMode(mode);
     setTimeout(() => window.print(), 50);
   }
@@ -183,14 +275,31 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     await loadAll();
   }
 
-  async function createMenuItem(e) {
+  async function saveMenuItem(e) {
     e.preventDefault();
-    await api.post('pos/menu/', {
+    setError('');
+    const payload = {
       society_id: societyId || undefined,
-      ...newItem,
+      kind: editingItemId ? 'edit_item' : 'item',
+      item_id: editingItemId || undefined,
+      name: newItem.name,
+      price: newItem.price,
+      gst_rate: newItem.gst_rate,
+      dietary_type: newItem.dietary_type,
       category_id: newItem.category_id || menu.categories[0]?.id,
-    });
-    setNewItem({ name: '', price: '', gst_rate: '5.00', dietary_type: 'VEG', category_id: '' });
+      variants: parseOptionPairs(newItem.variantsText),
+      addons: parseOptionPairs(newItem.addonsText),
+    };
+    await api.post('pos/menu/', payload);
+    setEditingItemId('');
+    setNewItem({ name: '', price: '', gst_rate: '5.00', dietary_type: 'VEG', category_id: '', variantsText: '', addonsText: '' });
+    setNotice(editingItemId ? 'Menu item updated.' : 'Menu item added.');
+    await loadAll();
+  }
+
+  async function deleteMenuItem(itemId) {
+    await api.post('pos/menu/', { society_id: societyId || undefined, kind: 'delete_item', item_id: itemId });
+    setNotice('Menu item deleted.');
     await loadAll();
   }
 
@@ -281,6 +390,7 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
         {[
           ['billing', 'Billing & Tables'],
           ['kds', `Kitchen Display (${kdsTickets.length})`],
+          ['history', 'Order History & Reprint'],
           ['menu', 'Menu & Stock'],
           ['zreport', 'Day-End Z-Report'],
         ].map(([id, label]) => (
@@ -345,7 +455,55 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
               {(orderType === 'SWIGGY' || orderType === 'ZOMATO') && (
                 <input placeholder={`${orderType} Order ID`} value={externalOrderId} onChange={(e) => setExternalOrderId(e.target.value)} />
               )}
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <input placeholder="Customer Name (optional)" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+                <input placeholder="Phone" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
+                <input placeholder="Customer GSTIN" value={customerGstin} onChange={(e) => setCustomerGstin(e.target.value)} />
+              </div>
             </div>
+
+            {pickerItem && (
+              <div className="pos-card" style={{ borderColor: 'var(--accent, #1d4ed8)', display: 'grid', gap: 8 }}>
+                <strong>Customize: {pickerItem.name}</strong>
+                {(pickerItem.variants || []).length > 0 && (
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {pickerItem.variants.map((v) => (
+                      <button
+                        key={v.name}
+                        type="button"
+                        className={`pos-tab-btn ${pickerVariant === v.name ? 'active' : ''}`}
+                        onClick={() => setPickerVariant(v.name)}
+                      >
+                        {v.name} (₹{v.price})
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {(pickerItem.addons || []).length > 0 && (
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {pickerItem.addons.map((a) => (
+                      <label key={a.name} style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                        <input
+                          type="checkbox"
+                          checked={pickerAddons.includes(a.name)}
+                          onChange={(e) => {
+                            if (e.target.checked) setPickerAddons([...pickerAddons, a.name]);
+                            else setPickerAddons(pickerAddons.filter((x) => x !== a.name));
+                          }}
+                        />
+                        {a.name} (+₹{a.price})
+                      </label>
+                    ))}
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button type="button" className="pos-tab-btn active" onClick={() => { pushCartEntry(pickerItem, pickerVariant, pickerAddons); setPickerItem(null); }}>
+                    Add to Cart
+                  </button>
+                  <button type="button" className="pos-tab-btn" onClick={() => setPickerItem(null)}>Cancel</button>
+                </div>
+              </div>
+            )}
 
             <div className="pos-card" style={{ display: 'grid', gap: 10 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -362,12 +520,12 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
                     type="button"
                     className="pos-item-btn"
                     disabled={!item.in_stock}
-                    onClick={() => addToCart(item)}
+                    onClick={() => handleMenuClick(item)}
                     style={{ opacity: item.in_stock ? 1 : 0.45 }}
                   >
                     <strong>{item.name}</strong>
                     <span>₹{item.price} · GST {item.gst_rate}%</span>
-                    <small>{item.dietary_type}{!item.in_stock ? ' · OUT OF STOCK' : ''}</small>
+                    <small>{item.dietary_type}{(item.variants || []).length ? ` · ${item.variants.length} sizes` : ''}{!item.in_stock ? ' · OUT OF STOCK' : ''}</small>
                   </button>
                 ))}
               </div>
@@ -377,8 +535,8 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
           <div className="pos-card" style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
             <h3 style={{ margin: 0 }}>Current KOT Cart ({cart.length})</h3>
             {cart.map((c, idx) => (
-              <div key={c.menu_item_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>{c.name} × {c.quantity}</span>
+              <div key={c.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>{c.name}{c.addons?.length ? ` + ${c.addons.join(', ')}` : ''} × {c.quantity}</span>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button type="button" onClick={() => setCart((p) => p.map((x, i) => i === idx ? { ...x, quantity: x.quantity + 1 } : x))}>+</button>
                   <button type="button" onClick={() => setCart((p) => p.map((x, i) => i === idx ? { ...x, quantity: x.quantity - 1 } : x).filter((x) => x.quantity > 0))}>-</button>
@@ -391,10 +549,10 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
 
             {activeOrder && (
               <div style={{ borderTop: '1px solid #cbd5e1', paddingTop: 10, display: 'grid', gap: 8 }}>
-                <strong>{activeOrder.order_number} · {activeOrder.status}</strong>
+                <strong>{activeOrder.order_number} · {activeOrder.status}{activeOrder.table_code ? ` (${activeOrder.table_code})` : ''}</strong>
                 {(activeOrder.items || []).filter((i) => !i.is_voided).map((i) => (
                   <div key={i.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
-                    <span>{i.quantity}× {i.item_name} (₹{i.unit_price})</span>
+                    <span>{i.quantity}× {i.item_name}{i.variant_name ? ` (${i.variant_name})` : ''} (₹{i.unit_price})</span>
                     {activeOrder.status === 'OPEN' && (
                       <button type="button" className="pos-tab-btn" onClick={() => voidOrderItem(i.id)}>Void</button>
                     )}
@@ -406,6 +564,13 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
                 <div><strong>Total: ₹{activeOrder.total_amount}</strong></div>
                 {activeOrder.status !== 'PAID' && activeOrder.status !== 'CANCELLED' && (
                   <>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <select value={transferTableId} onChange={(e) => setTransferTableId(e.target.value)}>
+                        <option value="">Transfer Table...</option>
+                        {tables.map((t) => <option key={t.id} value={t.id}>{t.code} ({t.status})</option>)}
+                      </select>
+                      <button type="button" className="pos-tab-btn" onClick={transferTable} disabled={!transferTableId}>Transfer</button>
+                    </div>
                     <input
                       placeholder="Reason (required for Void / Cancel)"
                       value={orderActionReason}
@@ -416,25 +581,33 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
                       <input placeholder="Discount reason" value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} required />
                       <button type="submit" className="pos-tab-btn">Apply Discount</button>
                     </form>
+                    <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
+                      <input type="checkbox" checked={splitEnabled} onChange={(e) => setSplitEnabled(e.target.checked)} />
+                      Split Payment (Cash + UPI)
+                    </label>
+                    {splitEnabled && (
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <input type="number" step="0.01" placeholder="Cash ₹" value={splitCash} onChange={(e) => setSplitCash(e.target.value)} />
+                        <input type="number" step="0.01" placeholder="UPI ₹" value={splitUpi} onChange={(e) => setSplitUpi(e.target.value)} />
+                      </div>
+                    )}
                   </>
                 )}
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <select value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)}>
-                    <option value="UPI">UPI</option>
-                    <option value="CASH">Cash</option>
-                    <option value="CARD">Card</option>
-                    <option value="RAZORPAY">Razorpay</option>
-                    <option value="ROOM_FOLIO">Room Folio</option>
-                    <option value="AGGREGATOR">Swiggy/Zomato Prepaid</option>
-                  </select>
+                  {!splitEnabled && (
+                    <select value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)}>
+                      <option value="UPI">UPI</option>
+                      <option value="CASH">Cash</option>
+                      <option value="CARD">Card</option>
+                      <option value="RAZORPAY">Razorpay</option>
+                      <option value="ROOM_FOLIO">Room Folio</option>
+                      <option value="AGGREGATOR">Swiggy/Zomato Prepaid</option>
+                    </select>
+                  )}
                   {activeOrder.status !== 'PAID' && activeOrder.status !== 'CANCELLED' && (
                     <>
-                      <button type="button" className="pos-tab-btn active" onClick={settleActiveOrder}>
-                        Settle & Close
-                      </button>
-                      <button type="button" className="pos-tab-btn" onClick={cancelActiveOrder}>
-                        Cancel Order
-                      </button>
+                      <button type="button" className="pos-tab-btn active" onClick={settleActiveOrder}>Settle & Close</button>
+                      <button type="button" className="pos-tab-btn" onClick={cancelActiveOrder}>Cancel Order</button>
                     </>
                   )}
                   <button type="button" className="pos-tab-btn" onClick={() => triggerThermalPrint('KOT')}>Print KOT</button>
@@ -470,6 +643,29 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
         </div>
       )}
 
+      {tab === 'history' && (
+        <div className="pos-card" style={{ display: 'grid', gap: 10 }}>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <h3 style={{ margin: 0 }}>Order History & Reprint</h3>
+            <input placeholder="Search order #, phone, name..." value={historySearch} onChange={(e) => setHistorySearch(e.target.value)} />
+          </div>
+          {orders.map((o) => (
+            <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: 8, gap: 8, flexWrap: 'wrap' }}>
+              <div>
+                <strong>{o.order_number}</strong> · {o.order_type}{o.table_code ? ` (${o.table_code})` : ''} · {o.status}
+                <div style={{ fontSize: 12, color: 'var(--text-muted, #64748b)' }}>
+                  ₹{o.total_amount} · {o.payment_mode || 'Unpaid'}
+                  {o.customer_name ? ` · ${o.customer_name}` : ''}
+                  {o.customer_phone ? ` (${o.customer_phone})` : ''}
+                  {o.customer_gstin ? ` · GSTIN ${o.customer_gstin}` : ''}
+                </div>
+              </div>
+              <button type="button" className="pos-tab-btn" onClick={() => triggerThermalPrint('BILL', o)}>Reprint GST Bill</button>
+            </div>
+          ))}
+        </div>
+      )}
+
       {tab === 'menu' && (
         <div style={{ display: 'grid', gap: 16 }}>
           <div className="pos-grid">
@@ -478,17 +674,24 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
               <input placeholder="Category name" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} required />
               <button type="submit" className="pos-tab-btn active" style={{ marginTop: 8 }}>Add Category</button>
             </form>
-            <form className="pos-card" onSubmit={createMenuItem} style={{ display: 'grid', gap: 8 }}>
-              <h3 style={{ marginTop: 0 }}>Add Menu Item</h3>
+            <form className="pos-card" onSubmit={saveMenuItem} style={{ display: 'grid', gap: 8 }}>
+              <h3 style={{ marginTop: 0 }}>{editingItemId ? 'Edit Menu Item' : 'Add Menu Item'}</h3>
               <input placeholder="Item name" value={newItem.name} onChange={(e) => setNewItem({ ...newItem, name: e.target.value })} required />
-              <input placeholder="Price (INR)" type="number" step="0.01" value={newItem.price} onChange={(e) => setNewItem({ ...newItem, price: e.target.value })} required />
+              <input placeholder="Base Price (INR)" type="number" step="0.01" value={newItem.price} onChange={(e) => setNewItem({ ...newItem, price: e.target.value })} required />
               <select value={newItem.gst_rate} onChange={(e) => setNewItem({ ...newItem, gst_rate: e.target.value })}>
                 <option value="5.00">5% GST</option>
                 <option value="12.00">12% GST</option>
                 <option value="18.00">18% GST</option>
                 <option value="0.00">0% GST</option>
               </select>
-              <button type="submit" className="pos-tab-btn active">Save Item</button>
+              <input placeholder="Variants (e.g. Half:150, Full:260)" value={newItem.variantsText} onChange={(e) => setNewItem({ ...newItem, variantsText: e.target.value })} />
+              <input placeholder="Add-ons (e.g. Extra Cheese:40, Butter:20)" value={newItem.addonsText} onChange={(e) => setNewItem({ ...newItem, addonsText: e.target.value })} />
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="submit" className="pos-tab-btn active">{editingItemId ? 'Update Item' : 'Save Item'}</button>
+                {editingItemId && (
+                  <button type="button" className="pos-tab-btn" onClick={() => { setEditingItemId(''); setNewItem({ name: '', price: '', gst_rate: '5.00', dietary_type: 'VEG', category_id: '', variantsText: '', addonsText: '' }); }}>Cancel</button>
+                )}
+              </div>
             </form>
             <form className="pos-card" onSubmit={createTable} style={{ display: 'grid', gap: 8 }}>
               <h3 style={{ marginTop: 0 }}>Add Table</h3>
@@ -499,13 +702,37 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
             </form>
           </div>
           <div className="pos-card" style={{ display: 'grid', gap: 8 }}>
-            <h3 style={{ marginTop: 0 }}>Stock Control</h3>
+            <h3 style={{ marginTop: 0 }}>Menu & Stock Control</h3>
             {(menu.items || []).map((item) => (
-              <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>{item.name} · ₹{item.price}</span>
-                <button type="button" className="pos-tab-btn" onClick={() => toggleStock(item.id)}>
-                  {item.in_stock ? 'Mark Out of Stock' : 'Mark In Stock'}
-                </button>
+              <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span>
+                  {item.name} · ₹{item.price}
+                  {(item.variants || []).length > 0 ? ` · Variants: ${formatOptionPairs(item.variants)}` : ''}
+                </span>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button type="button" className="pos-tab-btn" onClick={() => toggleStock(item.id)}>
+                    {item.in_stock ? 'Mark Out of Stock' : 'Mark In Stock'}
+                  </button>
+                  <button
+                    type="button"
+                    className="pos-tab-btn"
+                    onClick={() => {
+                      setEditingItemId(item.id);
+                      setNewItem({
+                        name: item.name,
+                        price: item.price,
+                        gst_rate: item.gst_rate,
+                        dietary_type: item.dietary_type,
+                        category_id: item.category_id,
+                        variantsText: formatOptionPairs(item.variants),
+                        addonsText: formatOptionPairs(item.addons),
+                      });
+                    }}
+                  >
+                    Edit
+                  </button>
+                  <button type="button" className="pos-tab-btn" onClick={() => deleteMenuItem(item.id)}>Delete</button>
+                </div>
               </div>
             ))}
           </div>
@@ -526,16 +753,17 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
         </div>
       )}
 
-      {/* 58mm/80mm Thermal Receipt Print Container */}
       {activeOrder && (
         <div className="pos-thermal-receipt">
           <div style={{ textAlign: 'center', fontWeight: 'bold' }}>{menu.society_name || 'ALTSAN POS'}</div>
           <div style={{ textAlign: 'center' }}>{printMode === 'KOT' ? 'KITCHEN ORDER TICKET' : 'TAX INVOICE'}</div>
           <div>Order: {activeOrder.order_number} ({activeOrder.order_type})</div>
+          {activeOrder.customer_name && <div>Customer: {activeOrder.customer_name} {activeOrder.customer_phone}</div>}
+          {activeOrder.customer_gstin && <div>GSTIN: {activeOrder.customer_gstin}</div>}
           <hr />
           {(activeOrder.items || []).filter((i) => !i.is_voided).map((i) => (
             <div key={i.id} style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>{i.quantity}x {i.item_name}</span>
+              <span>{i.quantity}x {i.item_name}{i.variant_name ? ` (${i.variant_name})` : ''}</span>
               {printMode === 'BILL' && <span>₹{i.unit_price}</span>}
             </div>
           ))}
@@ -545,6 +773,9 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
               <div>Subtotal: ₹{activeOrder.subtotal}</div>
               <div>CGST: ₹{activeOrder.cgst_amount} | SGST: ₹{activeOrder.sgst_amount}</div>
               <div><strong>TOTAL: ₹{activeOrder.total_amount}</strong></div>
+              {(activeOrder.payment_splits || []).length > 0 && (
+                <div>Paid: {activeOrder.payment_splits.map((s) => `${s.mode} ₹${s.amount}`).join(' + ')}</div>
+              )}
             </>
           )}
         </div>
@@ -552,4 +783,3 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     </div>
   );
 }
-

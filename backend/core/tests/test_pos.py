@@ -169,3 +169,76 @@ def test_swiggy_zomato_webhook_hmac_and_idempotency():
     assert ok2.json()['id'] == ok1.json()['id']
     assert POSOrder.objects.filter(society=soc, external_order_id='SWG-998877').count() == 1
 
+
+@override_settings(HOSPITALITY_POS_ENABLED=True)
+def test_variants_addons_edit_delete_transfer_customer_and_split_payments():
+    soc, _, client = _setup_outlet('Dilz Bistro', 'dilz_ops')
+    cat_id = client.post('/api/pos/menu/', {'society_id': soc.id, 'kind': 'category', 'name': 'Biryani'}, format='json').json()['id']
+
+    item = client.post('/api/pos/menu/', {
+        'society_id': soc.id,
+        'category_id': cat_id,
+        'name': 'Veg Biryani',
+        'price': '180.00',
+        'gst_rate': '5.00',
+        'variants': [{'name': 'Half', 'price': '140.00'}, {'name': 'Full', 'price': '240.00'}],
+        'addons': [{'name': 'Extra Raita', 'price': '30.00'}],
+    }, format='json').json()
+
+    # Edit and soft-delete second item
+    temp = client.post('/api/pos/menu/', {
+        'society_id': soc.id, 'category_id': cat_id, 'name': 'Papad', 'price': '20.00', 'gst_rate': '5.00',
+    }, format='json').json()
+    assert client.post('/api/pos/menu/', {'society_id': soc.id, 'kind': 'edit_item', 'item_id': temp['id'], 'price': '25.00'}, format='json').json()['price'] == '25.00'
+    assert client.post('/api/pos/menu/', {'society_id': soc.id, 'kind': 'delete_item', 'item_id': temp['id']}, format='json').json()['deleted'] is True
+
+    t1 = client.post('/api/pos/tables/', {'society_id': soc.id, 'code': 'T1'}, format='json').json()
+    t2 = client.post('/api/pos/tables/', {'society_id': soc.id, 'code': 'T2'}, format='json').json()
+
+    # Order Full (240) + Extra Raita (30) = 270.00 + 5% GST (13.50 -> 6.75 + 6.75) = 283.50
+    ord_res = client.post('/api/pos/orders/', {
+        'society_id': soc.id,
+        'order_type': 'DINE_IN',
+        'table_id': t1['id'],
+        'customer_name': 'Rahul',
+        'customer_phone': '9876543210',
+        'customer_gstin': '27AABCU9603R1ZM',
+        'items': [{'menu_item_id': item['id'], 'quantity': 1, 'variant_name': 'Full', 'addons': ['Extra Raita']}],
+    }, format='json')
+    assert ord_res.status_code == 201
+    oid = ord_res.json()['id']
+    assert ord_res.json()['total_amount'] == '283.50'
+
+    # Transfer table T1 -> T2
+    tr = client.post(f'/api/pos/orders/{oid}/', {'society_id': soc.id, 'action': 'transfer_table', 'target_table_id': t2['id']}, format='json')
+    assert tr.status_code == 200
+    assert tr.json()['table_code'] == 'T2'
+    assert DiningTable.objects.get(pk=t1['id']).status == 'VACANT'
+    assert DiningTable.objects.get(pk=t2['id']).status == 'OCCUPIED'
+
+    # Reject mismatched split total, accept exact split total (100.00 CASH + 183.50 UPI)
+    bad_split = client.post(f'/api/pos/orders/{oid}/', {
+        'society_id': soc.id,
+        'action': 'settle',
+        'payment_splits': [{'mode': 'CASH', 'amount': '100.00'}, {'mode': 'UPI', 'amount': '100.00'}],
+    }, format='json')
+    assert bad_split.status_code == 400
+
+    ok_split = client.post(f'/api/pos/orders/{oid}/', {
+        'society_id': soc.id,
+        'action': 'settle',
+        'payment_splits': [{'mode': 'CASH', 'amount': '100.00'}, {'mode': 'UPI', 'amount': '183.50'}],
+    }, format='json')
+    assert ok_split.status_code == 200
+    assert ok_split.json()['payment_mode'] == 'SPLIT'
+
+    # Search order history by phone
+    hist = client.get(f'/api/pos/orders/?society_id={soc.id}&search=9876543210').json()['results']
+    assert len(hist) == 1
+    assert hist[0]['customer_gstin'] == '27AABCU9603R1ZM'
+
+    # Z-report splits CASH & UPI accurately
+    z = client.get(f'/api/pos/reports/z/?society_id={soc.id}').json()
+    assert z['by_payment_mode']['CASH'] == '100.00'
+    assert z['by_payment_mode']['UPI'] == '183.50'
+
