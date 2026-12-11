@@ -778,29 +778,89 @@ export default function DesignPreview() {
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>Checklist Completion by Area</h2>
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  <Button variant={areaViewMode === 'bars' ? 'primary' : 'secondary'} onClick={() => setAreaViewMode('bars')}>
-                    Bar View
-                  </Button>
-                  <Button variant={areaViewMode === 'table' ? 'primary' : 'secondary'} onClick={() => setAreaViewMode('table')}>
-                    Table View
-                  </Button>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>Checklist Completion by Area</h2>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    Discrete 10-block verification meters · Updated 08:05 IST
+                  </div>
+                </div>
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    gap: '2px',
+                    padding: '3px',
+                    background: 'var(--bg-sunken)',
+                    borderRadius: 'var(--radius-panel)',
+                    border: '1px solid var(--border-hairline)',
+                  }}
+                >
+                  {[['bars', 'Area Meters'], ['table', 'Table View']].map(([mode, lbl]) => {
+                    const active = areaViewMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setAreaViewMode(mode)}
+                        style={{
+                          padding: '5px 12px',
+                          borderRadius: '6px',
+                          border: 'none',
+                          background: active ? 'var(--bg-surface)' : 'transparent',
+                          color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                          fontWeight: active ? 600 : 500,
+                          fontSize: '12.5px',
+                          cursor: 'pointer',
+                          boxShadow: active ? '0 1px 2px rgba(28, 26, 23, 0.08)' : 'none',
+                        }}
+                      >
+                        {lbl}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
               {areaViewMode === 'bars' ? (
-                <div style={{ display: 'grid', gap: '10px' }}>
-                  {SAMPLE_AREAS.map((a) => (
-                    <div key={a.area} style={{ display: 'grid', gap: '4px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-                        <span>{a.area}</span>
-                        <span className="tabular-nums" style={{ fontWeight: 500 }}>{a.completed}/{a.total} ({a.pct}%)</span>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  {SAMPLE_AREAS.map((a) => {
+                    const filledBlocks = Math.round(a.pct / 10);
+                    const blockColor = a.pct === 100 ? 'var(--accent)' : a.pct >= 85 ? '#1C1A17' : '#D97706';
+                    return (
+                      <div
+                        key={a.area}
+                        style={{
+                          padding: '14px',
+                          borderRadius: 'var(--radius-panel)',
+                          background: a.pct === 100 ? 'var(--bg-tint-sage)' : a.pct < 80 ? 'var(--bg-tint-warm)' : 'var(--bg-page)',
+                          border: '1px solid var(--border-hairline)',
+                          display: 'grid',
+                          gap: '10px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                          <div style={{ fontWeight: 600, fontSize: '13.5px', lineHeight: 1.3 }}>{a.area}</div>
+                          <span className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '20px', fontWeight: 600 }}>
+                            {a.pct}%
+                          </span>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: '4px' }} aria-hidden="true">
+                          {Array.from({ length: 10 }, (_, idx) => (
+                            <span
+                              key={idx}
+                              style={{
+                                height: '14px',
+                                borderRadius: '2px',
+                                background: idx < filledBlocks ? blockColor : 'var(--border-hairline)',
+                              }}
+                            />
+                          ))}
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--text-muted)' }}>
+                          <span>{a.supervisor}</span>
+                          <span className="tabular-nums">{a.completed}/{a.total} verified</span>
+                        </div>
                       </div>
-                      <div style={{ height: '8px', background: 'var(--bg-sunken)', borderRadius: '4px', overflow: 'hidden' }}>
-                        <div style={{ width: `${a.pct}%`, height: '100%', background: 'var(--secondary)' }} />
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <DataTable
