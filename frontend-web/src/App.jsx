@@ -141,6 +141,8 @@ const MainLayout = () => {
         setPortalBlocked(err.response.data);
         setAuthContext({ memberships: [] });
         navigate('/no-access', { replace: true });
+      } else {
+        setAuthContext({ memberships: [], _error: true });
       }
     }
   }, [navigate, setCurrentSociety]);

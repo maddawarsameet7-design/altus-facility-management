@@ -270,6 +270,9 @@ if not DEBUG:
 if RENDER_EXTERNAL_HOSTNAME and f'https://{RENDER_EXTERNAL_HOSTNAME}' not in CORS_ALLOWED_ORIGINS:
     CORS_ALLOWED_ORIGINS.append(f'https://{RENDER_EXTERNAL_HOSTNAME}')
 
+from corsheaders.defaults import default_headers
+CORS_ALLOW_HEADERS = [*default_headers, 'x-society-id', 'x-preview-change-request']
+
 TIME_ZONE = 'UTC'
 USE_TZ = True
 STATIC_URL = 'static/'
