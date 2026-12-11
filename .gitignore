@@ -17,3 +17,6 @@ private_media/
 bin/
 *.apk
 local.properties
+design/references/*
+!design/references/.gitkeep
+!design/references/README.md
