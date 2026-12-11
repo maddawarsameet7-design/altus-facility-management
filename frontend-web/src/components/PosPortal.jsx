@@ -26,9 +26,13 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
   const [paymentMode, setPaymentMode] = useState('UPI');
   const [printMode, setPrintMode] = useState('BILL');
 
-  // Menu creation
+  // Menu & table creation
   const [newCatName, setNewCatName] = useState('');
   const [newItem, setNewItem] = useState({ name: '', price: '', gst_rate: '5.00', dietary_type: 'VEG', category_id: '' });
+  const [newTable, setNewTable] = useState({ section: 'Main Hall', code: '', capacity: 4 });
+  const [discountAmount, setDiscountAmount] = useState('');
+  const [discountReason, setDiscountReason] = useState('');
+  const [orderActionReason, setOrderActionReason] = useState('');
 
   const societyId = currentSociety?.id || '';
 
@@ -190,6 +194,87 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     await loadAll();
   }
 
+  async function toggleStock(itemId) {
+    setError('');
+    await api.post('pos/menu/', { society_id: societyId || undefined, kind: 'toggle_stock', item_id: itemId });
+    await loadAll();
+  }
+
+  async function createTable(e) {
+    e.preventDefault();
+    setError('');
+    await api.post('pos/tables/', { society_id: societyId || undefined, ...newTable });
+    setNewTable({ section: 'Main Hall', code: '', capacity: 4 });
+    setNotice('Table added.');
+    await loadAll();
+  }
+
+  async function applyDiscount(e) {
+    e.preventDefault();
+    if (!activeOrder) return;
+    setError('');
+    try {
+      const { data } = await api.post(`pos/orders/${activeOrder.id}/`, {
+        society_id: societyId || undefined,
+        action: 'apply_discount',
+        amount: discountAmount || '0.00',
+        reason: discountReason,
+      });
+      setActiveOrder(data);
+      setDiscountAmount('');
+      setDiscountReason('');
+      setNotice('Discount applied.');
+      await loadAll();
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Could not apply discount.');
+    }
+  }
+
+  async function voidOrderItem(itemId) {
+    if (!activeOrder) return;
+    if (!orderActionReason.trim()) {
+      setError('Enter a reason below before voiding an item.');
+      return;
+    }
+    setError('');
+    try {
+      const { data } = await api.post(`pos/orders/${activeOrder.id}/`, {
+        society_id: societyId || undefined,
+        action: 'void_item',
+        item_id: itemId,
+        reason: orderActionReason,
+      });
+      setActiveOrder(data);
+      setOrderActionReason('');
+      setNotice('Item voided.');
+      await loadAll();
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Could not void item.');
+    }
+  }
+
+  async function cancelActiveOrder() {
+    if (!activeOrder) return;
+    if (!orderActionReason.trim()) {
+      setError('Enter a reason below before cancelling the order.');
+      return;
+    }
+    setError('');
+    try {
+      const { data } = await api.post(`pos/orders/${activeOrder.id}/`, {
+        society_id: societyId || undefined,
+        action: 'cancel',
+        reason: orderActionReason,
+      });
+      setActiveOrder(data);
+      setOrderActionReason('');
+      setNotice('Order cancelled.');
+      await loadAll();
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Could not cancel order.');
+    }
+  }
+
   return (
     <div className="pos-shell">
       <div className="pos-tabs" role="tablist" aria-label="Restaurant POS Navigation">
@@ -305,11 +390,34 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
             </button>
 
             {activeOrder && (
-              <div style={{ borderTop: '1px solid #cbd5e1', paddingTop: 10, display: 'grid', gap: 6 }}>
+              <div style={{ borderTop: '1px solid #cbd5e1', paddingTop: 10, display: 'grid', gap: 8 }}>
                 <strong>{activeOrder.order_number} · {activeOrder.status}</strong>
+                {(activeOrder.items || []).filter((i) => !i.is_voided).map((i) => (
+                  <div key={i.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
+                    <span>{i.quantity}× {i.item_name} (₹{i.unit_price})</span>
+                    {activeOrder.status === 'OPEN' && (
+                      <button type="button" className="pos-tab-btn" onClick={() => voidOrderItem(i.id)}>Void</button>
+                    )}
+                  </div>
+                ))}
                 <div>Subtotal: ₹{activeOrder.subtotal}</div>
+                {Number(activeOrder.discount_amount) > 0 && <div>Discount: -₹{activeOrder.discount_amount} ({activeOrder.discount_reason})</div>}
                 <div>CGST: ₹{activeOrder.cgst_amount} · SGST: ₹{activeOrder.sgst_amount}</div>
                 <div><strong>Total: ₹{activeOrder.total_amount}</strong></div>
+                {activeOrder.status !== 'PAID' && activeOrder.status !== 'CANCELLED' && (
+                  <>
+                    <input
+                      placeholder="Reason (required for Void / Cancel)"
+                      value={orderActionReason}
+                      onChange={(e) => setOrderActionReason(e.target.value)}
+                    />
+                    <form onSubmit={applyDiscount} style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <input type="number" step="0.01" placeholder="Discount ₹" value={discountAmount} onChange={(e) => setDiscountAmount(e.target.value)} style={{ width: 96 }} required />
+                      <input placeholder="Discount reason" value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} required />
+                      <button type="submit" className="pos-tab-btn">Apply Discount</button>
+                    </form>
+                  </>
+                )}
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <select value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)}>
                     <option value="UPI">UPI</option>
@@ -319,10 +427,15 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
                     <option value="ROOM_FOLIO">Room Folio</option>
                     <option value="AGGREGATOR">Swiggy/Zomato Prepaid</option>
                   </select>
-                  {activeOrder.status !== 'PAID' && (
-                    <button type="button" className="pos-tab-btn active" onClick={settleActiveOrder}>
-                      Settle & Close
-                    </button>
+                  {activeOrder.status !== 'PAID' && activeOrder.status !== 'CANCELLED' && (
+                    <>
+                      <button type="button" className="pos-tab-btn active" onClick={settleActiveOrder}>
+                        Settle & Close
+                      </button>
+                      <button type="button" className="pos-tab-btn" onClick={cancelActiveOrder}>
+                        Cancel Order
+                      </button>
+                    </>
                   )}
                   <button type="button" className="pos-tab-btn" onClick={() => triggerThermalPrint('KOT')}>Print KOT</button>
                   <button type="button" className="pos-tab-btn" onClick={() => triggerThermalPrint('BILL')}>Print GST Bill</button>
@@ -358,24 +471,44 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
       )}
 
       {tab === 'menu' && (
-        <div className="pos-grid">
-          <form className="pos-card" onSubmit={async (e) => { e.preventDefault(); await api.post('pos/menu/', { society_id: societyId || undefined, kind: 'category', name: newCatName }); setNewCatName(''); await loadAll(); }}>
-            <h3 style={{ marginTop: 0 }}>Add Category</h3>
-            <input placeholder="Category name" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} required />
-            <button type="submit" className="pos-tab-btn active" style={{ marginTop: 8 }}>Add Category</button>
-          </form>
-          <form className="pos-card" onSubmit={createMenuItem} style={{ display: 'grid', gap: 8 }}>
-            <h3 style={{ marginTop: 0 }}>Add Menu Item</h3>
-            <input placeholder="Item name" value={newItem.name} onChange={(e) => setNewItem({ ...newItem, name: e.target.value })} required />
-            <input placeholder="Price (INR)" type="number" step="0.01" value={newItem.price} onChange={(e) => setNewItem({ ...newItem, price: e.target.value })} required />
-            <select value={newItem.gst_rate} onChange={(e) => setNewItem({ ...newItem, gst_rate: e.target.value })}>
-              <option value="5.00">5% GST</option>
-              <option value="12.00">12% GST</option>
-              <option value="18.00">18% GST</option>
-              <option value="0.00">0% GST</option>
-            </select>
-            <button type="submit" className="pos-tab-btn active">Save Item</button>
-          </form>
+        <div style={{ display: 'grid', gap: 16 }}>
+          <div className="pos-grid">
+            <form className="pos-card" onSubmit={async (e) => { e.preventDefault(); await api.post('pos/menu/', { society_id: societyId || undefined, kind: 'category', name: newCatName }); setNewCatName(''); await loadAll(); }}>
+              <h3 style={{ marginTop: 0 }}>Add Category</h3>
+              <input placeholder="Category name" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} required />
+              <button type="submit" className="pos-tab-btn active" style={{ marginTop: 8 }}>Add Category</button>
+            </form>
+            <form className="pos-card" onSubmit={createMenuItem} style={{ display: 'grid', gap: 8 }}>
+              <h3 style={{ marginTop: 0 }}>Add Menu Item</h3>
+              <input placeholder="Item name" value={newItem.name} onChange={(e) => setNewItem({ ...newItem, name: e.target.value })} required />
+              <input placeholder="Price (INR)" type="number" step="0.01" value={newItem.price} onChange={(e) => setNewItem({ ...newItem, price: e.target.value })} required />
+              <select value={newItem.gst_rate} onChange={(e) => setNewItem({ ...newItem, gst_rate: e.target.value })}>
+                <option value="5.00">5% GST</option>
+                <option value="12.00">12% GST</option>
+                <option value="18.00">18% GST</option>
+                <option value="0.00">0% GST</option>
+              </select>
+              <button type="submit" className="pos-tab-btn active">Save Item</button>
+            </form>
+            <form className="pos-card" onSubmit={createTable} style={{ display: 'grid', gap: 8 }}>
+              <h3 style={{ marginTop: 0 }}>Add Table</h3>
+              <input placeholder="Section (e.g. Main Hall)" value={newTable.section} onChange={(e) => setNewTable({ ...newTable, section: e.target.value })} />
+              <input placeholder="Table code (e.g. T1)" value={newTable.code} onChange={(e) => setNewTable({ ...newTable, code: e.target.value })} required />
+              <input type="number" min="1" placeholder="Capacity" value={newTable.capacity} onChange={(e) => setNewTable({ ...newTable, capacity: Number(e.target.value) })} />
+              <button type="submit" className="pos-tab-btn active">Add Table</button>
+            </form>
+          </div>
+          <div className="pos-card" style={{ display: 'grid', gap: 8 }}>
+            <h3 style={{ marginTop: 0 }}>Stock Control</h3>
+            {(menu.items || []).map((item) => (
+              <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>{item.name} · ₹{item.price}</span>
+                <button type="button" className="pos-tab-btn" onClick={() => toggleStock(item.id)}>
+                  {item.in_stock ? 'Mark Out of Stock' : 'Mark In Stock'}
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -419,3 +552,4 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     </div>
   );
 }
+
