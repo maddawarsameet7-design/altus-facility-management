@@ -1,0 +1,171 @@
+import hashlib
+import hmac
+import json
+from decimal import Decimal
+import pytest
+from django.contrib.auth import get_user_model
+from django.test import override_settings
+from rest_framework.test import APIClient
+
+from core.models import AuditLog, DiningTable, Membership, MenuCategory, MenuItem, POSKOT, POSOrder, Society
+
+User = get_user_model()
+pytestmark = pytest.mark.django_db
+
+
+def _setup_outlet(name, username, role='CLIENT_ADMIN'):
+    soc = Society.objects.create(name=name, client_type='OFFICE', address='12 MG Road')
+    user = User.objects.create_user(username=username, email=f'{username}@example.com', password='Pw!123456', role=role)
+    Membership.objects.create(user=user, society=soc, role=role, is_active=True)
+    client = APIClient()
+    client.force_authenticate(user=user)
+    return soc, user, client
+
+
+@override_settings(HOSPITALITY_POS_ENABLED=False)
+def test_pos_flag_off_returns_404():
+    soc, _, client = _setup_outlet('Bistro Off', 'bistro_off')
+    assert client.get(f'/api/pos/menu/?society_id={soc.id}').status_code == 404
+    assert client.get(f'/api/pos/tables/?society_id={soc.id}').status_code == 404
+    assert client.get(f'/api/pos/orders/?society_id={soc.id}').status_code == 404
+    assert client.get(f'/api/pos/kds/?society_id={soc.id}').status_code == 404
+    assert client.get(f'/api/pos/reports/z/?society_id={soc.id}').status_code == 404
+
+
+@override_settings(HOSPITALITY_POS_ENABLED=True)
+def test_menu_table_kot_gst_discount_void_settle_and_z_report():
+    soc, _, client = _setup_outlet('Spice Garden', 'spice_admin')
+
+    cat = client.post('/api/pos/menu/', {'society_id': soc.id, 'kind': 'category', 'name': 'Mains'}, format='json')
+    assert cat.status_code == 201
+    cat_id = cat.json()['id']
+
+    item1 = client.post('/api/pos/menu/', {
+        'society_id': soc.id,
+        'category_id': cat_id,
+        'name': 'Paneer Tikka',
+        'price': '200.00',
+        'gst_rate': '5.00',
+        'dietary_type': 'VEG',
+    }, format='json').json()
+    item2 = client.post('/api/pos/menu/', {
+        'society_id': soc.id,
+        'category_id': cat_id,
+        'name': 'Butter Naan',
+        'price': '50.00',
+        'gst_rate': '5.00',
+        'dietary_type': 'VEG',
+    }, format='json').json()
+
+    tbl = client.post('/api/pos/tables/', {'society_id': soc.id, 'section': 'Main', 'code': 'T1', 'capacity': 4}, format='json').json()
+
+    # Create Dine-In order with 2x Paneer Tikka + 2x Naan = 500.00 subtotal + 25.00 GST (12.50 CGST + 12.50 SGST)
+    ord_res = client.post('/api/pos/orders/', {
+        'society_id': soc.id,
+        'order_type': 'DINE_IN',
+        'table_id': tbl['id'],
+        'items': [
+            {'menu_item_id': item1['id'], 'quantity': 2},
+            {'menu_item_id': item2['id'], 'quantity': 2},
+        ],
+    }, format='json')
+    assert ord_res.status_code == 201
+    data = ord_res.json()
+    oid = data['id']
+    assert data['subtotal'] == '500.00'
+    assert data['cgst_amount'] == '12.50'
+    assert data['sgst_amount'] == '12.50'
+    assert data['total_amount'] == '525.00'
+    assert DiningTable.objects.get(pk=tbl['id']).status == 'OCCUPIED'
+
+    # KDS shows KOT-001 as NEW and transitions NEW -> PREPARING -> READY -> SERVED
+    kds = client.get(f'/api/pos/kds/?society_id={soc.id}').json()['results']
+    assert len(kds) == 1
+    assert kds[0]['kot_number'] == 'KOT-001'
+    kot_id = kds[0]['id']
+    for st in ('PREPARING', 'READY', 'SERVED'):
+        assert client.post('/api/pos/kds/', {'society_id': soc.id, 'kot_id': kot_id, 'status': st}, format='json').status_code == 200
+
+    # Void 2x Naan requires reason
+    naan_row = next(i for i in data['items'] if i['item_name'] == 'Butter Naan')
+    assert client.post(f'/api/pos/orders/{oid}/', {'society_id': soc.id, 'action': 'void_item', 'item_id': naan_row['id']}, format='json').status_code == 400
+    voided = client.post(f'/api/pos/orders/{oid}/', {
+        'society_id': soc.id,
+        'action': 'void_item',
+        'item_id': naan_row['id'],
+        'reason': 'Guest changed mind',
+    }, format='json').json()
+    assert voided['subtotal'] == '400.00'
+    assert voided['total_amount'] == '420.00'
+
+    # Apply 100.00 discount -> 300.00 taxable + 15.00 GST = 315.00
+    disc = client.post(f'/api/pos/orders/{oid}/', {
+        'society_id': soc.id,
+        'action': 'apply_discount',
+        'amount': '100.00',
+        'reason': 'VIP regular',
+    }, format='json').json()
+    assert disc['total_amount'] == '315.00'
+
+    # Bill & settle via UPI -> table becomes VACANT
+    assert client.post(f'/api/pos/orders/{oid}/', {'society_id': soc.id, 'action': 'bill'}, format='json').status_code == 200
+    assert DiningTable.objects.get(pk=tbl['id']).status == 'BILLED'
+    paid = client.post(f'/api/pos/orders/{oid}/', {'society_id': soc.id, 'action': 'settle', 'payment_mode': 'UPI'}, format='json').json()
+    assert paid['status'] == 'PAID'
+    assert DiningTable.objects.get(pk=tbl['id']).status == 'VACANT'
+
+    # Audit trail recorded void, discount, settle
+    actions = set(AuditLog.objects.values_list('action', flat=True))
+    assert {'POS_ORDER_CREATED', 'POS_ITEM_VOIDED', 'POS_DISCOUNT_APPLIED', 'POS_ORDER_PAID'} <= actions
+
+    # Day-end Z-report
+    z = client.get(f'/api/pos/reports/z/?society_id={soc.id}').json()
+    assert z['paid_orders_count'] == 1
+    assert Decimal(z['net_total']) == Decimal('315.00')
+    assert z['by_payment_mode']['UPI'] == '315.00'
+    assert z['voided_items_count'] == 1
+
+
+@override_settings(HOSPITALITY_POS_ENABLED=True)
+def test_cross_society_and_worker_role_isolation():
+    soc_a, _, _ = _setup_outlet('Outlet A', 'admin_a')
+    soc_b, _, client_b = _setup_outlet('Outlet B', 'admin_b')
+    worker = User.objects.create_user(username='w_pos', email='w_pos@example.com', password='Pw!123456', role='WORKER')
+    Membership.objects.create(user=worker, society=soc_a, role='WORKER', is_active=True)
+    w_client = APIClient()
+    w_client.force_authenticate(user=worker)
+
+    # Outlet B admin cannot access Outlet A
+    assert client_b.get(f'/api/pos/menu/?society_id={soc_a.id}').status_code == 403
+    assert client_b.get(f'/api/pos/orders/?society_id={soc_a.id}').status_code == 403
+    # Worker cannot access POS
+    assert w_client.get(f'/api/pos/menu/?society_id={soc_a.id}').status_code == 403
+    assert w_client.get(f'/api/pos/reports/z/?society_id={soc_b.id}').status_code == 403
+
+
+@override_settings(HOSPITALITY_POS_ENABLED=True, POS_AGGREGATOR_WEBHOOK_SECRET='agg-secret-123')
+def test_swiggy_zomato_webhook_hmac_and_idempotency():
+    soc, _, _ = _setup_outlet('Cloud Kitchen', 'ck_admin')
+    cat = MenuCategory.objects.create(society=soc, name='Bowls')
+    item = MenuItem.objects.create(society=soc, category=cat, name='Dal Makhani Bowl', price=Decimal('180.00'))
+
+    body = json.dumps({
+        'society_id': str(soc.id),
+        'external_order_id': 'SWG-998877',
+        'items': [{'menu_item_id': str(item.id), 'quantity': 2}],
+    }).encode('utf-8')
+    bad = APIClient().post('/api/pos/webhooks/aggregator/swiggy/', data=body, content_type='application/json', HTTP_X_AGGREGATOR_SIGNATURE='bad')
+    assert bad.status_code == 403
+
+    sig = hmac.new(b'agg-secret-123', body, hashlib.sha256).hexdigest()
+    ok1 = APIClient().post('/api/pos/webhooks/aggregator/swiggy/', data=body, content_type='application/json', HTTP_X_AGGREGATOR_SIGNATURE=sig)
+    assert ok1.status_code == 201
+    assert ok1.json()['order_type'] == 'SWIGGY'
+    assert POSKOT.objects.filter(order_id=ok1.json()['id']).count() == 1
+
+    # Duplicate webhook is idempotent
+    ok2 = APIClient().post('/api/pos/webhooks/aggregator/swiggy/', data=body, content_type='application/json', HTTP_X_AGGREGATOR_SIGNATURE=sig)
+    assert ok2.status_code == 200
+    assert ok2.json()['id'] == ok1.json()['id']
+    assert POSOrder.objects.filter(society=soc, external_order_id='SWG-998877').count() == 1
+

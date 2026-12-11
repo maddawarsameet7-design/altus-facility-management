@@ -119,7 +119,7 @@ def _next_kot_number(society):
 def _serialize_order(order):
     return {
         'id': str(order.id),
-        'society_id': order.society_id,
+        'society_id': str(order.society_id),
         'order_number': order.order_number,
         'order_type': order.order_type,
         'table_id': str(order.table_id) if order.table_id else None,
@@ -542,3 +542,4 @@ class POSAggregatorWebhookView(APIView):
             )
             _create_kot_with_items(order, request.data.get('items') or [], actor=None)
         return Response(_serialize_order(order), status=status.HTTP_201_CREATED)
+

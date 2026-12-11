@@ -1807,6 +1807,9 @@ class POSOrderItem(models.Model):
     notes = models.CharField(max_length=255, blank=True, default='')
     is_voided = models.BooleanField(default=False)
     void_reason = models.CharField(max_length=255, blank=True, default='')
+
+
+class CodeReleaseRecord(models.Model):
     """Governance record linking a GitHub PR, CI result, and SUPER_ADMIN approval (zero deploy tokens)."""
     CI_CHOICES = [('PENDING', 'Pending'), ('PASSED', 'Passed'), ('FAILED', 'Failed')]
     STATUS_CHOICES = [('OPEN', 'Open'), ('APPROVED', 'Approved'), ('MERGED', 'Merged'), ('REJECTED', 'Rejected')]
