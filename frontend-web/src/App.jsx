@@ -31,6 +31,7 @@ const ChairmanPortal = lazy(() => import('./components/ChairmanPortal'));
 const BillingPortal = lazy(() => import('./components/BillingPortal'));
 const AuditorPortal = lazy(() => import('./components/AuditorPortal'));
 const CoverageFloorBoard = lazy(() => import('./components/CoverageFloorBoard'));
+const PosPortal = lazy(() => import('./components/PosPortal'));
 import { getTerms } from './utils/terminology';
 const JoinSocietyModal = lazy(() => import('./components/JoinSocietyModal'));
 const ReviewModal = lazy(() => import('./components/ReviewModal'));
@@ -388,6 +389,8 @@ const MainLayout = () => {
         <Route path="/billing" element={<BillingPortal />} />
         <Route path="/auditor" element={<AuditorPortal />} />
         <Route path="/board" element={<CoverageFloorBoard />} />
+        <Route path="/pos" element={<PosPortal currentSociety={currentSociety} initialTab="billing" />} />
+        <Route path="/pos/kds" element={<PosPortal currentSociety={currentSociety} initialTab="kds" />} />
         <Route path="/worker" element={<WorkerPortal requests={globalRequests} onUpdate={updateRequestStatus} currentUser={currentUser} />} />
         <Route path="/supervisor" element={<SupervisorConsole requests={globalRequests} onUpdate={updateRequestStatus} />} />
         <Route path="/director" element={
