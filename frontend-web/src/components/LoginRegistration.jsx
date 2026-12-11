@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, ScanFace, Building2, Sun, Moon } from 'lucide-react';
+import { CheckCircle, Fingerprint, Moon, Sun } from '@phosphor-icons/react';
 import { authApi, userApi } from '../utils/api';
 import { getLoginErrorMessage } from '../utils/errorMessages';
 import { useTheme } from '../context/ThemeContext';
@@ -123,16 +123,16 @@ const LoginRegistration = ({ onLoginSuccess }) => {
         overflow: 'hidden',
       }}
     >
-      {/* Light / Dark Mode Switch */}
+      {/* Light / Night Mode Switch */}
       <div style={{ position: 'relative', zIndex: 10, width: '100%', maxWidth: '420px', display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
         <Button
           variant="secondary"
           onClick={toggleTheme}
-          aria-label="Toggle Light and Dark mode"
-          style={{ minHeight: '36px', borderRadius: 'var(--radius-pill)', padding: '6px 12px', fontSize: '13px' }}
+          aria-label="Toggle Light and Night mode"
+          style={{ minHeight: '36px', borderRadius: 'var(--radius-control)', padding: '6px 12px', fontSize: '13px' }}
         >
-          {isDark ? <Sun size={15} /> : <Moon size={15} />}
-          <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
+          {isDark ? <Sun size={16} weight="regular" /> : <Moon size={16} weight="regular" />}
+          <span>{isDark ? 'Light' : 'Night'}</span>
         </Button>
       </div>
 
@@ -158,7 +158,7 @@ const LoginRegistration = ({ onLoginSuccess }) => {
                 padding: 0,
               }}
             >
-              <ScanFace size={44} style={{ color: 'var(--text-coral)' }} />
+              <Fingerprint size={40} weight="regular" style={{ color: 'var(--accent)' }} />
             </div>
             <h2 className="ocean-h2" style={{ color: 'var(--sand-100)', marginBottom: '6px' }}>
               Verifying Security Identity
@@ -194,7 +194,7 @@ const LoginRegistration = ({ onLoginSuccess }) => {
                 padding: 0,
               }}
             >
-              <CheckCircle2 size={38} strokeWidth={2.5} />
+              <CheckCircle size={36} weight="regular" />
             </div>
             <h2 className="ocean-h2" style={{ color: 'var(--sand-100)' }}>
               Account Created Successfully
