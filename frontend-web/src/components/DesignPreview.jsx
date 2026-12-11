@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ArrowUpRight,
   Buildings,
   CheckCircle,
   ClipboardText,
@@ -63,13 +64,13 @@ const SAMPLE_QUALITY_BREAKDOWN = [
 const CANDIDATE_PALETTES = [
   {
     id: 'obsidian-teal',
-    name: '1. Obsidian Ink & Deep Pine Teal (Recommended)',
+    name: '1. Alabaster, Obsidian & Pine Teal (Recommended)',
     accent: '#18181B',
     secondary: '#0F766E',
-    paper: '#F6F6F4',
+    paper: '#F2F2F0',
     surface: '#FFFFFF',
     text: '#141413',
-    note: 'Crisp Linear/Stripe-grade neutral alabaster, obsidian CTA, calm pine-teal accent.',
+    note: 'Crisp Apple-tactile paper, deep Obsidian anchor cards, calm Pine Teal accents.',
   },
   {
     id: 'slate-cobalt',
@@ -92,6 +93,73 @@ const CANDIDATE_PALETTES = [
     note: 'Warm parchment & coral-red accent.',
   },
 ];
+
+/* Soma-inspired crisp SVG Arc Gauge */
+function ArcGauge({ value = 88, max = 100, accentColor = 'currentColor' }) {
+  const pct = Math.max(0, Math.min(1, value / max));
+  const angle = -180 + pct * 180;
+  const rad = (angle * Math.PI) / 180;
+  const cx = 110;
+  const cy = 96;
+  const r = 74;
+  const dotX = cx + r * Math.cos(rad);
+  const dotY = cy + r * Math.sin(rad);
+
+  return (
+    <svg viewBox="0 0 220 112" style={{ width: '100%', maxWidth: '240px', display: 'block' }} aria-hidden="true">
+      <path
+        d="M 36 96 A 74 74 0 0 1 184 96"
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.16"
+        strokeWidth="3"
+        strokeDasharray="3 5"
+      />
+      <path
+        d={`M 36 96 A 74 74 0 0 1 ${dotX.toFixed(1)} ${dotY.toFixed(1)}`}
+        fill="none"
+        stroke={accentColor}
+        strokeWidth="3.5"
+        strokeLinecap="round"
+      />
+      <circle cx={dotX} cy={dotY} r="5" fill={accentColor} />
+      <text x="36" y="110" fontSize="10" fill="currentColor" opacity="0.55" textAnchor="middle">0</text>
+      <text x="110" y="14" fontSize="10" fill="currentColor" opacity="0.55" textAnchor="middle">50</text>
+      <text x="184" y="110" fontSize="10" fill="currentColor" opacity="0.55" textAnchor="middle">100</text>
+    </svg>
+  );
+}
+
+/* Soma-inspired Tick-Ruler Range Meter */
+function TickRuler({ valuePct = 66.7 }) {
+  const ticks = Array.from({ length: 21 }, (_, i) => i * 5);
+  return (
+    <div style={{ display: 'grid', gap: '6px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', height: '24px' }}>
+        {ticks.map((t) => {
+          const isMajor = t % 25 === 0;
+          const isFilled = t <= valuePct;
+          return (
+            <span
+              key={t}
+              style={{
+                width: isMajor ? '2px' : '1.5px',
+                height: isMajor ? '20px' : '11px',
+                borderRadius: '2px',
+                background: isFilled ? '#F59E0B' : 'rgba(255,255,255,0.2)',
+              }}
+            />
+          );
+        })}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#A1A1AA' }} className="tabular-nums">
+        <span>0%</span>
+        <span>50%</span>
+        <span>100%</span>
+      </div>
+    </div>
+  );
+}
 
 export default function DesignPreview() {
   const { isDark, toggleTheme } = useTheme();
@@ -214,7 +282,7 @@ export default function DesignPreview() {
       sidebarVariant="themed"
     >
       <div style={{ display: 'grid', gap: '20px' }}>
-        {/* Preview Control Bar */}
+        {/* Preview Control Bar (Apple-tactile translucent pill strip) */}
         <div
           style={{
             display: 'flex',
@@ -223,28 +291,25 @@ export default function DesignPreview() {
             alignItems: 'center',
             gap: '12px',
             padding: '10px 14px',
-            background: 'var(--bg-surface)',
+            background: isDark ? 'rgba(25, 25, 24, 0.82)' : 'rgba(255, 255, 255, 0.84)',
+            backdropFilter: 'blur(10px) saturate(160%)',
+            WebkitBackdropFilter: 'blur(10px) saturate(160%)',
             border: '1px solid var(--border-hairline)',
             borderRadius: 'var(--radius-panel)',
+            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.65)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <StatusBadge status="needs_review" label="SAMPLE DATA · PREVIEW" />
             <span style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
-              Sora 600 + Inter · Obsidian Ink &amp; Pine Teal
+              Sora 600 + Inter · Tactile Liquid Surfaces
             </span>
           </div>
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <Button
-              variant={fontPairing === 'sora' ? 'primary' : 'secondary'}
-              onClick={() => applyFontPairing('sora')}
-            >
+            <Button variant={fontPairing === 'sora' ? 'primary' : 'secondary'} onClick={() => applyFontPairing('sora')}>
               Sora + Inter
             </Button>
-            <Button
-              variant={fontPairing === 'work-sans' ? 'primary' : 'secondary'}
-              onClick={() => applyFontPairing('work-sans')}
-            >
+            <Button variant={fontPairing === 'work-sans' ? 'primary' : 'secondary'} onClick={() => applyFontPairing('work-sans')}>
               Work Sans + Inter
             </Button>
           </div>
@@ -254,9 +319,9 @@ export default function DesignPreview() {
           activeKey={section}
           onChange={setSection}
           items={[
-            { key: 'style-tile', label: '1. Style Tile (Fonts & Palettes)' },
-            { key: 'day-board', label: '2. Supervisor Day Board' },
-            { key: 'chairman', label: '3. Chairman Overview' },
+            { key: 'day-board', label: 'Supervisor Day Board' },
+            { key: 'chairman', label: 'Chairman Overview' },
+            { key: 'style-tile', label: 'Style Tile (Fonts & Palettes)' },
           ]}
         />
 
@@ -265,8 +330,8 @@ export default function DesignPreview() {
           <div style={{ display: 'grid', gap: '24px' }}>
             <PageHeader
               eyebrow="Altsan Design System · Style Tile"
-              title="Typography, Warm Stone Palettes & Radix Primitives"
-              subtitle="Flat tonal surfaces, 1px hairline borders, zero gradients, zero blur. Choose 1 font pairing and 1 palette."
+              title="Typography, Palettes & Tactile Primitives"
+              subtitle="Sora 600 display numerals + Inter UI, warm alabaster & obsidian surfaces, and <=12px liquid translucency."
               actions={
                 <Tooltip text="Opens Radix Dialog with automatic focus trap">
                   <Button variant="primary" onClick={() => setDialogOpen(true)}>Test Radix Dialog</Button>
@@ -274,7 +339,6 @@ export default function DesignPreview() {
               }
             />
 
-            {/* Type Scale & Bilingual Samples */}
             <section
               style={{
                 background: 'var(--bg-surface)',
@@ -286,7 +350,7 @@ export default function DesignPreview() {
               }}
             >
               <h2 className="ocean-h2" style={{ margin: 0 }}>
-                Type Scale (12 / 13 / 14 / 16 / 20 / 28 / 40 px) · Active: {fontPairing === 'sora' ? 'Pairing A (Sora 600 + Inter 400/500)' : 'Pairing B (Work Sans 400/500/600 + Inter Tabular)'}
+                Type Scale (12 / 13 / 14 / 16 / 20 / 28 / 40 px) · Active: {fontPairing === 'sora' ? 'Sora 600 + Inter 400/500' : 'Work Sans 400/500/600 + Inter'}
               </h2>
               <div style={{ display: 'grid', gap: '10px', borderTop: '1px solid var(--border-hairline)', paddingTop: '12px' }}>
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: '40px', fontWeight: 600, lineHeight: 1.1 }} className="tabular-nums">
@@ -298,22 +362,12 @@ export default function DesignPreview() {
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: '20px', fontWeight: 600 }}>
                   Attendance summary &amp; shift replacement candidates
                 </div>
-                <div style={{ fontSize: '16px', fontWeight: 500 }}>
-                  Tower A Common Lobbies — 18 of 20 checklists verified
-                </div>
-                <div style={{ fontSize: '14px', lineHeight: 1.55 }}>
-                  Plain operational English copy: Guard Ramesh Kulkarni clocked in at Main Gate at 05:56 IST within 42 m of post perimeter.
-                </div>
                 <div style={{ fontSize: '14px', lineHeight: 1.6, padding: '10px 12px', background: 'var(--bg-sunken)', borderRadius: 'var(--radius-control)' }}>
                   <strong>Hindi Wrap Check (Devanagari):</strong> सफाई कर्मचारी मुख्य द्वार और बेसमेंट पार्किंग की सुबह की पाली में समय पर उपस्थित हुए हैं और सभी जाँच बिंदु पूरे किए गए हैं। कोई भी अनावश्यक विलंब दर्ज नहीं किया गया है।
-                </div>
-                <div style={{ fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
-                  TINY UPPERCASE LABEL · 12PX TRACKED
                 </div>
               </div>
             </section>
 
-            {/* 3 Candidate Palettes */}
             <section
               style={{
                 background: 'var(--bg-surface)',
@@ -324,7 +378,7 @@ export default function DesignPreview() {
                 gap: '14px',
               }}
             >
-              <h2 className="ocean-h2" style={{ margin: 0 }}>3 Candidate Palettes (Select to Preview)</h2>
+              <h2 className="ocean-h2" style={{ margin: 0 }}>3 Candidate Palettes</h2>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
                 {CANDIDATE_PALETTES.map((pal) => (
                   <div
@@ -350,12 +404,12 @@ export default function DesignPreview() {
                             height: '28px',
                             borderRadius: '4px',
                             background: hex,
-                            border: '1px solid rgba(38,35,31,0.2)',
+                            border: '1px solid rgba(20,20,19,0.2)',
                           }}
                         />
                       ))}
                     </div>
-                    <div style={{ fontSize: '12px', color: '#5A544B' }}>{pal.note}</div>
+                    <div style={{ fontSize: '12px', color: '#5C5B56' }}>{pal.note}</div>
                     <button
                       type="button"
                       onClick={() => setPaletteId(pal.id)}
@@ -365,7 +419,7 @@ export default function DesignPreview() {
                         borderRadius: '4px',
                         border: '1px solid transparent',
                         background: pal.accent,
-                        color: '#FCFBF9',
+                        color: '#FFFFFF',
                         fontSize: '12px',
                         fontWeight: 500,
                         cursor: 'pointer',
@@ -379,7 +433,6 @@ export default function DesignPreview() {
               </div>
             </section>
 
-            {/* Status Badges & Form Controls */}
             <section
               style={{
                 background: 'var(--bg-surface)',
@@ -390,7 +443,7 @@ export default function DesignPreview() {
                 gap: '16px',
               }}
             >
-              <h2 className="ocean-h2" style={{ margin: 0 }}>Status Badges (Icon + Label + Shape) &amp; Controls</h2>
+              <h2 className="ocean-h2" style={{ margin: 0 }}>Status Badges &amp; Controls</h2>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <StatusBadge status="present" />
                 <StatusBadge status="late" />
@@ -418,11 +471,11 @@ export default function DesignPreview() {
 
         {/* 2. SUPERVISOR DAY BOARD PREVIEW */}
         {section === 'day-board' && (
-          <div style={{ display: 'grid', gap: '16px' }}>
+          <div style={{ display: 'grid', gap: '18px' }}>
             <PageHeader
               eyebrow="Sample Data · Supervisor Operations"
               title="Supervisor Day Board"
-              subtitle="Today's roster across 6 posts · Times in IST · Click Replace on Unfilled/Absent rows."
+              subtitle="Live post coverage, attendance verification, and rapid reliever dispatch · Times in IST."
               actions={
                 <Button variant="primary" icon={Plus} onClick={() => setToastMsg('Sample: Add Shift modal triggered.')}>
                   Add Shift
@@ -430,63 +483,85 @@ export default function DesignPreview() {
               }
             />
 
-            {/* Obsidian Anchor Strip (Inspired by Reference 2 & 3) */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'minmax(240px, 1.3fr) repeat(4, minmax(110px, 1fr))',
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border-hairline)',
-                borderRadius: 'var(--radius-panel)',
-                overflow: 'hidden',
-              }}
-            >
+            {/* Bento Hero Row (Inspired by Soma Tick-Ruler & Fishbowl Node Strip) */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+              {/* Left: Dark Obsidian Tick-Ruler Coverage Card */}
               <div
                 style={{
-                  padding: '16px 20px',
+                  padding: '18px 20px',
+                  borderRadius: 'var(--radius-panel)',
                   background: '#18181B',
                   color: '#F4F4F5',
+                  border: '1px solid #27272A',
+                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12)',
                   display: 'grid',
-                  gap: '8px',
+                  gap: '12px',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: '#A1A1AA', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  <span>Live Shift Coverage</span>
-                  <span style={{ color: '#FBBF24', fontWeight: 600 }} className="tabular-nums">66.7%</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '12px', color: '#A1A1AA', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    Live Shift Coverage
+                  </span>
+                  <ArrowUpRight size={16} color="#A1A1AA" aria-hidden="true" />
                 </div>
-                <div style={{ height: '6px', background: '#27272A', borderRadius: '4px', overflow: 'hidden' }}>
-                  <div style={{ width: '66.7%', height: '100%', background: '#F59E0B' }} />
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+                  <span className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '36px', fontWeight: 600, color: '#FFFFFF' }}>
+                    66.7%
+                  </span>
+                  <span style={{ fontSize: '13px', color: '#A1A1AA' }}>4 of 6 posts staffed</span>
                 </div>
-                <div style={{ fontSize: '12.5px', color: '#D4D4D8' }}>
-                  2 posts need immediate reliever assignment
+                <TickRuler valuePct={66.7} />
+              </div>
+
+              {/* Right: Site Post Perimeter Map Strip (Fishbowl-inspired clean node topology) */}
+              <div
+                style={{
+                  padding: '18px 20px',
+                  borderRadius: 'var(--radius-panel)',
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-hairline)',
+                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.7)',
+                  display: 'grid',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    Site Post Telemetry
+                  </span>
+                  <ArrowUpRight size={16} color="var(--text-muted)" aria-hidden="true" />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
+                  {[
+                    { code: 'MG-01', name: 'Main Gate', metric: '42m', ok: true },
+                    { code: 'TA-02', name: 'Tower A', metric: '18m late', ok: false },
+                    { code: 'B1-03', name: 'Basement', metric: 'Unfilled', ok: false },
+                    { code: 'TB-04', name: 'Tower B', metric: 'Covered', ok: true },
+                  ].map((node) => (
+                    <div
+                      key={node.code}
+                      style={{
+                        padding: '10px',
+                        borderRadius: 'var(--radius-panel)',
+                        background: 'var(--bg-page)',
+                        border: '1px solid var(--border-hairline)',
+                        display: 'grid',
+                        gap: '4px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
+                        <span>{node.code}</span>
+                        <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: node.ok ? 'var(--status-success)' : 'var(--status-danger)' }} />
+                      </div>
+                      <div style={{ fontWeight: 600, fontSize: '13px' }}>{node.name}</div>
+                      <div className="tabular-nums" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{node.metric}</div>
+                    </div>
+                  ))}
                 </div>
               </div>
-              {[
-                ['Total Shifts', '6'],
-                ['Present', '2'],
-                ['Late / Review', '2'],
-                ['Unfilled / Absent', '2'],
-              ].map(([lbl, val], idx) => (
-                <div
-                  key={lbl}
-                  style={{
-                    padding: '16px',
-                    borderRight: idx < 3 ? '1px solid var(--border-hairline)' : 'none',
-                    display: 'grid',
-                    alignContent: 'center',
-                  }}
-                >
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    {lbl}
-                  </div>
-                  <div className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 600, marginTop: '4px' }}>
-                    {val}
-                  </div>
-                </div>
-              ))}
             </div>
 
-            {/* Interactive Filter & Search Toolbar (Apple / Reference 1 style) */}
+            {/* Interactive Filter & Search Toolbar */}
             <div
               style={{
                 display: 'flex',
@@ -498,7 +573,6 @@ export default function DesignPreview() {
                 background: 'var(--bg-surface)',
                 border: '1px solid var(--border-hairline)',
                 borderRadius: 'var(--radius-panel)',
-                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.65)',
               }}
             >
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -508,11 +582,7 @@ export default function DesignPreview() {
                   ['attention', 'Late / Review (2)'],
                   ['unfilled', 'Unfilled / Absent (2)'],
                 ].map(([key, label]) => (
-                  <Button
-                    key={key}
-                    variant={statusFilter === key ? 'primary' : 'secondary'}
-                    onClick={() => setStatusFilter(key)}
-                  >
+                  <Button key={key} variant={statusFilter === key ? 'primary' : 'secondary'} onClick={() => setStatusFilter(key)}>
                     {label}
                   </Button>
                 ))}
@@ -529,13 +599,8 @@ export default function DesignPreview() {
 
             {/* Split Workspace: Dense Shift Table + Live Dispatch Workflow */}
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(280px, 0.9fr)', gap: '16px', alignItems: 'start' }}>
-              <DataTable
-                caption="Supervisor Day Board Sample Shifts"
-                columns={shiftColumns}
-                data={filteredShifts}
-              />
+              <DataTable caption="Supervisor Day Board Sample Shifts" columns={shiftColumns} data={filteredShifts} />
 
-              {/* Connected Workflow Steps (Inspired by Reference 3) */}
               <aside
                 style={{
                   background: 'var(--bg-surface)',
@@ -548,7 +613,7 @@ export default function DesignPreview() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <h2 style={{ margin: 0, fontSize: '15px', fontWeight: 600 }}>Dispatch Queue</h2>
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Live</span>
+                  <ArrowUpRight size={16} color="var(--text-muted)" aria-hidden="true" />
                 </div>
                 {[
                   { step: '1', title: 'Allocate Reliever · Basement B1', meta: '06:00 - 14:00 IST · Unfilled', active: true },
@@ -597,17 +662,16 @@ export default function DesignPreview() {
             <PageHeader
               eyebrow="Sample Data · Society Governance"
               title="Chairman Overview"
-              subtitle="Daily staffing summary, area checklist completion, quality score breakdown, and resident complaints."
+              subtitle="Daily staffing summary, area checklist completion, quality score gauge, and resident complaints."
             />
 
-            {/* Split Pane: Staffing & Attendance Definition List + Quality Score Breakdown */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
               <section
                 style={{
                   background: 'var(--bg-surface)',
                   border: '1px solid var(--border-hairline)',
                   borderRadius: 'var(--radius-panel)',
-                  padding: '16px',
+                  padding: '18px',
                   display: 'grid',
                   gap: '12px',
                   alignContent: 'start',
@@ -634,28 +698,30 @@ export default function DesignPreview() {
                 </dl>
               </section>
 
+              {/* Soma-Inspired Quality Gauge + Obsidian Breakdown */}
               <section
                 style={{
                   background: '#18181B',
                   color: '#F4F4F5',
                   border: '1px solid #27272A',
                   borderRadius: 'var(--radius-panel)',
-                  padding: '16px',
+                  padding: '18px',
+                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12)',
                   display: 'grid',
                   gap: '12px',
                   alignContent: 'start',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
                     <div style={{ fontSize: '12px', color: '#A1A1AA', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                       Site Quality Index
                     </div>
-                    <h2 style={{ margin: '2px 0 0', fontSize: '16px', fontWeight: 600, color: '#FFFFFF' }}>Score Breakdown</h2>
+                    <div className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '34px', fontWeight: 600, color: '#FFFFFF' }}>
+                      88 <span style={{ fontSize: '14px', color: '#A1A1AA', fontWeight: 400 }}>/ 100</span>
+                    </div>
                   </div>
-                  <span className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '32px', fontWeight: 600, color: '#FBBF24' }}>
-                    88 / 100
-                  </span>
+                  <ArcGauge value={88} max={100} accentColor="#F59E0B" />
                 </div>
                 <div style={{ display: 'grid', gap: '8px', borderTop: '1px solid #27272A', paddingTop: '10px' }}>
                   {SAMPLE_QUALITY_BREAKDOWN.map((row) => (
@@ -668,13 +734,12 @@ export default function DesignPreview() {
               </section>
             </div>
 
-            {/* Checklist Completion by Area (Direct Labels + Table Alternative) */}
             <section
               style={{
                 background: 'var(--bg-surface)',
                 border: '1px solid var(--border-hairline)',
                 borderRadius: 'var(--radius-panel)',
-                padding: '16px',
+                padding: '18px',
                 display: 'grid',
                 gap: '12px',
               }}
@@ -719,14 +784,13 @@ export default function DesignPreview() {
               )}
             </section>
 
-            {/* Open Complaints + Complaint Form */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
               <section
                 style={{
                   background: 'var(--bg-surface)',
                   border: '1px solid var(--border-hairline)',
                   borderRadius: 'var(--radius-panel)',
-                  padding: '16px',
+                  padding: '18px',
                   display: 'grid',
                   gap: '10px',
                   alignContent: 'start',
@@ -764,7 +828,7 @@ export default function DesignPreview() {
                   background: 'var(--bg-surface)',
                   border: '1px solid var(--border-hairline)',
                   borderRadius: 'var(--radius-panel)',
-                  padding: '16px',
+                  padding: '18px',
                   display: 'grid',
                   gap: '4px',
                   alignContent: 'start',
@@ -801,7 +865,6 @@ export default function DesignPreview() {
         )}
       </div>
 
-      {/* Replacement Candidates Drawer (Focus-trapped Radix Dialog) */}
       <Drawer
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
@@ -853,7 +916,6 @@ export default function DesignPreview() {
         </div>
       </Drawer>
 
-      {/* Sample Radix Dialog */}
       <Dialog
         isOpen={dialogOpen}
         onClose={() => setDialogOpen(false)}
@@ -872,4 +934,3 @@ export default function DesignPreview() {
     </AppShell>
   );
 }
-
