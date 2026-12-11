@@ -37,19 +37,28 @@ body {
 }
 
 .ocean-rail {
-  width: 244px;
+  width: 236px;
   flex-shrink: 0;
   border-right: 1px solid var(--border-hairline);
   display: flex;
   flex-direction: column;
-  padding: var(--space-5) var(--space-4);
-  transition: width 220ms var(--ease-ocean);
+  padding: 14px 12px;
+  transition: width 180ms var(--ease-ocean);
   z-index: var(--z-rail);
 }
 
 .ocean-rail.collapsed {
-  width: 76px;
-  padding: var(--space-5) var(--space-2);
+  width: 68px;
+  padding: 14px 8px;
+}
+
+.ocean-rail-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  padding: 0 10px 6px;
 }
 
 /* Sidebar Variant A: Fixed Ocean rail with Sand text & Coral marker in both themes */
@@ -87,30 +96,30 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  padding-bottom: var(--space-5);
-  margin-bottom: var(--space-5);
+  gap: var(--space-2);
+  padding: 2px 4px 12px;
+  margin-bottom: 12px;
   border-bottom: 1px solid var(--border-hairline);
 }
 
 .ocean-rail-logo-wrap {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 10px;
   min-width: 0;
 }
 
 .ocean-rail-logo {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
   object-fit: cover;
 }
 
 .ocean-brand-title {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 20px;
+  font-size: 16px;
   letter-spacing: -0.02em;
 }
 
@@ -118,23 +127,23 @@ body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
 }
 
 .ocean-nav-item {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 10px;
   width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
+  min-height: 38px;
+  padding: 8px 10px;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: 8px;
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -169,12 +178,12 @@ body {
   flex-direction: column;
 }
 
-/* Slim Top Bar */
+/* Slim Top Bar (Navbar.gallery / Linear style) */
 .ocean-topbar {
-  height: 60px;
-  padding: 0 var(--space-6);
+  height: 56px;
+  padding: 0 var(--space-5);
   border-bottom: 1px solid var(--border-hairline);
-  background: var(--bg-page);
+  background: var(--bg-surface);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -187,20 +196,56 @@ body {
 .ocean-topbar-group {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 8px;
+}
+
+.ocean-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.ocean-breadcrumb-root {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.ocean-breadcrumb-sep {
+  color: var(--border-control);
+}
+
+.ocean-breadcrumb-current {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.ocean-join-link {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-page);
+  color: var(--text-link);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ocean-join-link:hover {
+  background: var(--selected-bg);
 }
 
 .ocean-pill-control {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-control);
-  background: var(--bg-surface);
+  gap: 6px;
+  min-height: 32px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-page);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
 }
 
@@ -222,7 +267,7 @@ body {
 .ocean-content {
   flex: 1;
   width: 100%;
-  max-width: 1320px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: var(--space-5) var(--space-5) var(--space-7);
 }

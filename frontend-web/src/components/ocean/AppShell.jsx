@@ -28,6 +28,8 @@ export const AppShell = ({
   sidebarVariant = 'fixed-ocean', // 'fixed-ocean' | 'themed'
 }) => {
   const [collapsed, setCollapsed] = useState(false);
+  const activeNav = navItems.find((item) => item.path === activePath);
+  const activeTitle = activeNav?.label || 'Workspace';
 
   return (
     <div className={`ocean-shell ${isDark ? 'theme-ocean' : 'theme-sand'}`}>
@@ -40,14 +42,15 @@ export const AppShell = ({
           <button
             type="button"
             className="ocean-btn ocean-btn--quiet ocean-btn--icon"
-            style={{ color: 'inherit', minHeight: '36px', minWidth: '36px' }}
+            style={{ color: 'inherit', minHeight: '32px', minWidth: '32px' }}
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+            {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
           </button>
         </div>
 
+        {!collapsed && <div className="ocean-rail-section-label">Workspace</div>}
         <nav className="ocean-nav" aria-label="Main Navigation">
           {navItems.map((item) => {
             const isActive = activePath === item.path;
@@ -102,9 +105,14 @@ export const AppShell = ({
       <div className="ocean-main">
         <header className="ocean-topbar">
           <div className="ocean-topbar-group">
-            <div className="ocean-pill-control">
-              <Building2 size={15} aria-hidden="true" />
-              {societies.length > 1 ? (
+            <div className="ocean-breadcrumb" aria-label="Current Page">
+              <span className="ocean-breadcrumb-root">{currentSociety?.name || 'Workspace'}</span>
+              <span className="ocean-breadcrumb-sep">/</span>
+              <span className="ocean-breadcrumb-current">{activeTitle}</span>
+            </div>
+            {societies.length > 1 && (
+              <div className="ocean-pill-control">
+                <Building2 size={14} aria-hidden="true" />
                 <select
                   className="ocean-pill-select"
                   value={currentSociety?.id || ''}
@@ -118,19 +126,17 @@ export const AppShell = ({
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
                 </select>
-              ) : (
-                <span>{currentSociety?.name || 'Altus Prime Society'}</span>
-              )}
-              {onOpenJoinModal && (
-                <button
-                  type="button"
-                  onClick={onOpenJoinModal}
-                  style={{ border: 'none', background: 'transparent', color: 'var(--text-coral)', fontWeight: 600, fontSize: '12px', cursor: 'pointer' }}
-                >
-                  + Join
-                </button>
-              )}
-            </div>
+              </div>
+            )}
+            {onOpenJoinModal && (
+              <button
+                type="button"
+                className="ocean-join-link"
+                onClick={onOpenJoinModal}
+              >
+                + Join
+              </button>
+            )}
           </div>
 
           <div className="ocean-topbar-group">
@@ -138,25 +144,28 @@ export const AppShell = ({
               type="button"
               className="ocean-btn ocean-btn--secondary ocean-btn--icon"
               onClick={onToggleTheme}
+              title={isDark ? 'Switch to Light mode' : 'Switch to Dark mode'}
               aria-label={isDark ? 'Switch to Sand light theme' : 'Switch to Deep Ocean dark theme'}
             >
-              {isDark ? <Sun size={16} /> : <Moon size={16} />}
+              {isDark ? <Sun size={15} /> : <Moon size={15} />}
             </button>
             <button
               type="button"
               className="ocean-btn ocean-btn--secondary ocean-btn--icon"
+              title="Notifications"
               aria-label="Notifications"
             >
-              <Bell size={16} />
+              <Bell size={15} />
             </button>
             {onSignOut && (
               <button
                 type="button"
                 className="ocean-btn ocean-btn--secondary ocean-btn--icon"
                 onClick={onSignOut}
+                title="Sign Out"
                 aria-label="Sign Out"
               >
-                <LogOut size={16} />
+                <LogOut size={15} />
               </button>
             )}
           </div>
