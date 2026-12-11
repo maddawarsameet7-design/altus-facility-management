@@ -24,7 +24,6 @@ export const AppShell = ({
   onNavigate,
   onSignOut,
   onToggleTheme,
-  onRoleChange,
   isDark = true,
   sidebarVariant = 'fixed-ocean', // 'fixed-ocean' | 'themed'
 }) => {

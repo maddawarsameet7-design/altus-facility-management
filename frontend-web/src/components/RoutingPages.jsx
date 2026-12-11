@@ -22,7 +22,7 @@ export function NoAccessPage({ portalBlocked, onSignOut }) {
       {portalBlocked?.console_url && (
         <p style={{ marginBottom: 16 }}>
           <a href={portalBlocked.console_url} style={{ color: 'var(--text-link, #1d4ed8)', fontWeight: 600 }}>
-            Open Altsan Console
+            Open Internal Portal
           </a>
         </p>
       )}
@@ -100,3 +100,4 @@ export function NotAvailablePage({ reason = 'portal_unbuilt', clientType = 'SOCI
     </div>
   );
 }
+
