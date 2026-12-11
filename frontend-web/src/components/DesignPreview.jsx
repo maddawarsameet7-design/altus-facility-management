@@ -7,6 +7,7 @@ import {
   Clock,
   Funnel,
   Layout,
+  MagnifyingGlass,
   MapPin,
   Plus,
   ShieldCheck,
@@ -282,60 +283,25 @@ export default function DesignPreview() {
       sidebarVariant="themed"
     >
       <div style={{ display: 'grid', gap: '20px' }}>
-        {/* Preview Control Bar (Apple-tactile translucent pill strip) */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '12px',
-            padding: '10px 14px',
-            background: isDark ? 'rgba(25, 25, 24, 0.82)' : 'rgba(255, 255, 255, 0.84)',
-            backdropFilter: 'blur(10px) saturate(160%)',
-            WebkitBackdropFilter: 'blur(10px) saturate(160%)',
-            border: '1px solid var(--border-hairline)',
-            borderRadius: 'var(--radius-panel)',
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.65)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <StatusBadge status="needs_review" label="SAMPLE DATA · PREVIEW" />
-            <span style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
-              Sora 600 + Inter · Tactile Liquid Surfaces
-            </span>
-          </div>
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <Button variant={fontPairing === 'sora' ? 'primary' : 'secondary'} onClick={() => applyFontPairing('sora')}>
-              Sora + Inter
-            </Button>
-            <Button variant={fontPairing === 'work-sans' ? 'primary' : 'secondary'} onClick={() => applyFontPairing('work-sans')}>
-              Work Sans + Inter
-            </Button>
-          </div>
-        </div>
-
-        <Tabs
-          activeKey={section}
-          onChange={setSection}
-          items={[
-            { key: 'day-board', label: 'Supervisor Day Board' },
-            { key: 'chairman', label: 'Chairman Overview' },
-            { key: 'style-tile', label: 'Style Tile (Fonts & Palettes)' },
-          ]}
-        />
-
         {/* 1. STYLE TILE */}
         {section === 'style-tile' && (
           <div style={{ display: 'grid', gap: '24px' }}>
             <PageHeader
               eyebrow="Altsan Design System · Style Tile"
               title="Typography, Palettes & Tactile Primitives"
-              subtitle="Sora 600 display numerals + Inter UI, warm alabaster & obsidian surfaces, and <=12px liquid translucency."
+              subtitle="Sora 600 display numerals + Inter UI, warm linen & espresso surfaces, emerald & cobalt accents."
               actions={
-                <Tooltip text="Opens Radix Dialog with automatic focus trap">
-                  <Button variant="primary" onClick={() => setDialogOpen(true)}>Test Radix Dialog</Button>
-                </Tooltip>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <Button variant={fontPairing === 'sora' ? 'primary' : 'secondary'} onClick={() => applyFontPairing('sora')}>
+                    Sora + Inter
+                  </Button>
+                  <Button variant={fontPairing === 'work-sans' ? 'primary' : 'secondary'} onClick={() => applyFontPairing('work-sans')}>
+                    Work Sans + Inter
+                  </Button>
+                  <Tooltip text="Opens Radix Dialog with automatic focus trap">
+                    <Button variant="secondary" onClick={() => setDialogOpen(true)}>Test Radix Dialog</Button>
+                  </Tooltip>
+                </div>
               }
             />
 
@@ -483,44 +449,41 @@ export default function DesignPreview() {
               }
             />
 
-            {/* Bento Hero Row (Inspired by Soma Tick-Ruler & Fishbowl Node Strip) */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
-              {/* Left: Dark Obsidian Tick-Ruler Coverage Card */}
+            {/* Bento Hero Row: Warm Espresso Focal Card + Tonal Bento Cards */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '14px' }}>
               <div
                 style={{
-                  padding: '18px 20px',
+                  padding: '20px',
                   borderRadius: 'var(--radius-panel)',
-                  background: '#18181B',
-                  color: '#F4F4F5',
-                  border: '1px solid #27272A',
-                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12)',
+                  background: '#1C1A17',
+                  color: '#F3F0EA',
+                  border: '1px solid #2D2A25',
+                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.1)',
                   display: 'grid',
-                  gap: '12px',
+                  gap: '14px',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '12px', color: '#A1A1AA', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  <span style={{ fontSize: '12px', color: '#A6A196', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                     Live Shift Coverage
                   </span>
-                  <ArrowUpRight size={16} color="#A1A1AA" aria-hidden="true" />
+                  <ArrowUpRight size={16} color="#A6A196" aria-hidden="true" />
                 </div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
                   <span className="tabular-nums" style={{ fontFamily: 'var(--font-display)', fontSize: '36px', fontWeight: 600, color: '#FFFFFF' }}>
                     66.7%
                   </span>
-                  <span style={{ fontSize: '13px', color: '#A1A1AA' }}>4 of 6 posts staffed</span>
+                  <span style={{ fontSize: '13px', color: '#A6A196' }}>4 of 6 posts staffed</span>
                 </div>
                 <TickRuler valuePct={66.7} />
               </div>
 
-              {/* Right: Site Post Perimeter Map Strip (Fishbowl-inspired clean node topology) */}
               <div
                 style={{
-                  padding: '18px 20px',
+                  padding: '20px',
                   borderRadius: 'var(--radius-panel)',
-                  background: 'var(--bg-surface)',
+                  background: 'var(--bg-tint-warm)',
                   border: '1px solid var(--border-hairline)',
-                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.7)',
                   display: 'grid',
                   gap: '12px',
                 }}
@@ -531,65 +494,94 @@ export default function DesignPreview() {
                   </span>
                   <ArrowUpRight size={16} color="var(--text-muted)" aria-hidden="true" />
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
                   {[
-                    { code: 'MG-01', name: 'Main Gate', metric: '42m', ok: true },
-                    { code: 'TA-02', name: 'Tower A', metric: '18m late', ok: false },
-                    { code: 'B1-03', name: 'Basement', metric: 'Unfilled', ok: false },
-                    { code: 'TB-04', name: 'Tower B', metric: 'Covered', ok: true },
+                    { code: 'MG-01', name: 'Main Gate', metric: '42m · On time', tone: 'var(--bg-tint-sage)', dot: 'var(--status-success)' },
+                    { code: 'TA-02', name: 'Tower A', metric: '18m late', tone: 'var(--bg-surface)', dot: 'var(--status-warning)' },
+                    { code: 'B1-03', name: 'Basement', metric: 'Unfilled post', tone: 'var(--bg-surface)', dot: 'var(--status-danger)' },
+                    { code: 'TB-04', name: 'Tower B', metric: 'Reliever active', tone: 'var(--bg-tint-sky)', dot: 'var(--secondary)' },
                   ].map((node) => (
                     <div
                       key={node.code}
                       style={{
-                        padding: '10px',
+                        padding: '10px 12px',
                         borderRadius: 'var(--radius-panel)',
-                        background: 'var(--bg-page)',
+                        background: node.tone,
                         border: '1px solid var(--border-hairline)',
                         display: 'grid',
-                        gap: '4px',
+                        gap: '2px',
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
-                        <span>{node.code}</span>
-                        <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: node.ok ? 'var(--status-success)' : 'var(--status-danger)' }} />
+                        <span>{node.code} · {node.name}</span>
+                        <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: node.dot }} />
                       </div>
-                      <div style={{ fontWeight: 600, fontSize: '13px' }}>{node.name}</div>
-                      <div className="tabular-nums" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{node.metric}</div>
+                      <div className="tabular-nums" style={{ fontWeight: 600, fontSize: '13px' }}>{node.metric}</div>
                     </div>
                   ))}
                 </div>
               </div>
             </div>
 
-            {/* Interactive Filter & Search Toolbar */}
+            {/* Apple-Style Segmented Filter Bar + Search */}
             <div
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                gap: '10px',
+                gap: '12px',
                 flexWrap: 'wrap',
-                padding: '10px 12px',
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border-hairline)',
-                borderRadius: 'var(--radius-panel)',
               }}
             >
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  gap: '2px',
+                  padding: '3px',
+                  background: 'var(--bg-sunken)',
+                  borderRadius: 'var(--radius-panel)',
+                  border: '1px solid var(--border-hairline)',
+                  flexWrap: 'wrap',
+                }}
+              >
                 {[
                   ['all', 'All (6)'],
                   ['present', 'Covered / Present (3)'],
                   ['attention', 'Late / Review (2)'],
                   ['unfilled', 'Unfilled / Absent (2)'],
-                ].map(([key, label]) => (
-                  <Button key={key} variant={statusFilter === key ? 'primary' : 'secondary'} onClick={() => setStatusFilter(key)}>
-                    {label}
-                  </Button>
-                ))}
+                ].map(([key, label]) => {
+                  const active = statusFilter === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setStatusFilter(key)}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: '6px',
+                        border: 'none',
+                        background: active ? 'var(--bg-surface)' : 'transparent',
+                        color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                        fontWeight: active ? 600 : 500,
+                        fontSize: '13px',
+                        cursor: 'pointer',
+                        boxShadow: active ? '0 1px 2px rgba(28, 26, 23, 0.08)' : 'none',
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
-              <div style={{ width: '240px' }}>
+              <div style={{ position: 'relative', width: '250px' }}>
+                <MagnifyingGlass
+                  size={15}
+                  style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
+                  aria-hidden="true"
+                />
                 <input
                   className="ocean-input"
+                  style={{ paddingLeft: '32px', background: 'var(--bg-surface)' }}
                   placeholder="Search post or worker..."
                   value={shiftSearch}
                   onChange={(e) => setShiftSearch(e.target.value)}
@@ -668,10 +660,10 @@ export default function DesignPreview() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
               <section
                 style={{
-                  background: 'var(--bg-surface)',
+                  background: 'var(--bg-tint-sage)',
                   border: '1px solid var(--border-hairline)',
                   borderRadius: 'var(--radius-panel)',
-                  padding: '18px',
+                  padding: '20px',
                   display: 'grid',
                   gap: '12px',
                   alignContent: 'start',
