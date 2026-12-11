@@ -378,12 +378,11 @@ class POSKDSConsumer(AsyncWebsocketConsumer):
     @database_sync_to_async
     def _check_outlet_access(self, user, society_id):
         from .models import Membership
-        from .views_pos import ALLOWED_POS_ROLES
-        if getattr(user, 'role', None) not in ALLOWED_POS_ROLES:
-            return False
+        from .views_pos import ALLOWED_KDS_ROLES
         if getattr(user, 'role', None) in ('STAFF', 'DIRECTOR'):
             return True
-        return Membership.objects.filter(user=user, society_id=society_id, is_active=True).exists()
+        m = Membership.objects.filter(user=user, society_id=society_id, is_active=True).first()
+        return bool(m and m.role in ALLOWED_KDS_ROLES)
 
     async def kds_update(self, event):
         await self.send(text_data=json.dumps({'event': event['event'], 'payload': event['payload']}))

@@ -28,7 +28,8 @@ from .permissions import IsHospitalityPOSEnabled
 from .staff_auth import get_client_ip
 
 TWO_PLACES = Decimal('0.01')
-ALLOWED_POS_ROLES = ('CLIENT_ADMIN', 'CHAIRMAN', 'SUPERVISOR', 'SITE_MANAGER', 'BILLING_CONTACT', 'DIRECTOR', 'STAFF')
+ALLOWED_POS_ROLES = ('CLIENT_ADMIN', 'CHAIRMAN', 'SUPERVISOR', 'SITE_MANAGER', 'BILLING_CONTACT', 'CASHIER', 'DIRECTOR', 'STAFF')
+ALLOWED_KDS_ROLES = ALLOWED_POS_ROLES + ('KITCHEN',)
 
 
 def _q2(val):
@@ -62,23 +63,33 @@ def _broadcast_kds(society_id, event_type, payload):
         pass
 
 
-def _resolve_outlet(request):
+def _resolve_outlet(request, allow_kitchen=False):
     user = request.user
     if not user or not user.is_authenticated:
         return None
-    if getattr(user, 'role', None) not in ALLOWED_POS_ROLES:
+    allowed_set = ALLOWED_KDS_ROLES if allow_kitchen else ALLOWED_POS_ROLES
+    user_role = getattr(user, 'role', None)
+    if user_role not in allowed_set and user_role != 'MEMBER':
         return None
-    society_id = request.query_params.get('society_id') or (request.data.get('society_id') if hasattr(request, 'data') and isinstance(request.data, dict) else None)
-    if getattr(user, 'role', None) in ('STAFF', 'DIRECTOR'):
+    society_id = (
+        request.query_params.get('society_id')
+        or (request.data.get('society_id') if hasattr(request, 'data') and isinstance(request.data, dict) else None)
+        or request.headers.get('X-Society-ID')
+    )
+    if user_role in ('STAFF', 'DIRECTOR'):
         if society_id:
             return Society.objects.filter(pk=society_id).first()
         return Society.objects.order_by('id').first()
     memberships = Membership.objects.filter(user=user, is_active=True).select_related('society')
-    if society_id:
-        m = memberships.filter(society_id=society_id).first()
-        return m.society if m else None
-    first = memberships.first()
-    return first.society if first else None
+    m = memberships.filter(society_id=society_id).first() if society_id else memberships.first()
+    if not m:
+        return None
+    eff_role = m.role or user_role
+    if eff_role == 'KITCHEN' and not allow_kitchen:
+        return None
+    if eff_role not in allowed_set:
+        return None
+    return m.society
 
 
 def _recalculate_order_totals(order):
@@ -219,7 +230,7 @@ class POSMenuView(APIView):
         })
 
     def post(self, request):
-        society = _resolve_outlet(request)
+        society = _resolve_outlet(request, allow_kitchen=True)
         if not society:
             return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
         kind = (request.data.get('kind') or 'item').lower()
@@ -279,7 +290,7 @@ class POSTableView(APIView):
         })
 
     def post(self, request):
-        society = _resolve_outlet(request)
+        society = _resolve_outlet(request, allow_kitchen=True)
         if not society:
             return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
         code = (request.data.get('code') or '').strip()
@@ -307,7 +318,7 @@ class POSOrderListCreateView(APIView):
         return Response({'results': [_serialize_order(o) for o in qs[:100]]})
 
     def post(self, request):
-        society = _resolve_outlet(request)
+        society = _resolve_outlet(request, allow_kitchen=True)
         if not society:
             return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
         order_type = (request.data.get('order_type') or 'DINE_IN').upper()
@@ -429,7 +440,7 @@ class POSKDSView(APIView):
     permission_classes = [IsHospitalityPOSEnabled, drf_permissions.IsAuthenticated]
 
     def get(self, request):
-        society = _resolve_outlet(request)
+        society = _resolve_outlet(request, allow_kitchen=True)
         if not society:
             return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
         kots = POSKOT.objects.filter(
@@ -456,7 +467,7 @@ class POSKDSView(APIView):
         })
 
     def post(self, request):
-        society = _resolve_outlet(request)
+        society = _resolve_outlet(request, allow_kitchen=True)
         if not society:
             return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
         kot = get_object_or_404(POSKOT, pk=request.data.get('kot_id'), society=society)
