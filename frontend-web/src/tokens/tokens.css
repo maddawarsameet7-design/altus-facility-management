@@ -74,45 +74,45 @@
   --z-tooltip: 120;
 
   /* Compatibility aliases */
-  --coral-500: #2563EB;
+  --coral-500: #C2410C;
   --ocean-900: #FFFFFF;
-  --ocean-600: #2563EB;
-  --seafoam-400: #16A34A;
-  --sand-100: #F8FAFC;
+  --ocean-600: #111827;
+  --seafoam-400: #15803D;
+  --sand-100: #F7F6F2;
 }
 
 /* ==========================================================================
-   LIGHT THEME (Default Crisp SaaS)
+   LIGHT THEME (Warm Paper & Deep Ink — Crafted B2B SaaS)
    ========================================================================== */
 :root,
 :root[data-theme="light"],
 .theme-sand {
   color-scheme: light;
 
-  --bg-page: #F8FAFC;
+  --bg-page: #F7F6F2;
   --bg-surface: #FFFFFF;
-  --bg-raised: #F1F5F9;
+  --bg-raised: #EFEDE8;
   --bg-hero-glass: #FFFFFF;
 
-  --text-primary: #0F172A;
-  --text-muted: #475569;
-  --text-coral: #1D4ED8;
-  --text-link: #2563EB;
+  --text-primary: #111827;
+  --text-muted: #52525B;
+  --text-coral: #C2410C;
+  --text-link: #1D4ED8;
 
-  --border-hairline: #E2E8F0;
-  --border-control: #64748B;
-  --focus-ring: #2563EB;
+  --border-hairline: #E4E2DC;
+  --border-control: #71717A;
+  --focus-ring: #C2410C;
 
-  --btn-primary-bg: #2563EB;
-  --btn-primary-hover: #1D4ED8;
+  --btn-primary-bg: #111827;
+  --btn-primary-hover: #1F2937;
   --btn-primary-text: #FFFFFF;
 
   --btn-secondary-bg: #FFFFFF;
-  --btn-secondary-border: #CBD5E1;
-  --btn-secondary-text: #0F172A;
+  --btn-secondary-border: #D4D2CC;
+  --btn-secondary-text: #111827;
 
-  --selected-bg: #EFF6FF;
-  --selected-text: #1D4ED8;
+  --selected-bg: #EFEDE8;
+  --selected-text: #111827;
 
   --status-success: #15803D;
   --status-warning: #B45309;
@@ -123,46 +123,46 @@
   --hero-pool-coral: transparent;
   --hero-pool-seafoam: transparent;
 
-  --shadow-offset: 0 4px 16px -2px rgba(15, 23, 42, 0.08);
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-offset: 0 4px 16px -2px rgba(17, 24, 39, 0.08);
+  --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.05);
 }
 
 /* ==========================================================================
-   DARK THEME (Clean Zinc SaaS)
+   DARK THEME (Rich Carbon & Alabaster)
    ========================================================================== */
 :root[data-theme="dark"],
 .theme-ocean {
   color-scheme: dark;
 
-  --bg-page: #09090B;
-  --bg-surface: #18181B;
-  --bg-raised: #27272A;
-  --bg-hero-glass: #18181B;
+  --bg-page: #0C0C0E;
+  --bg-surface: #141417;
+  --bg-raised: #1E1E22;
+  --bg-hero-glass: #141417;
 
-  --text-primary: #FAFAFA;
+  --text-primary: #F4F4F5;
   --text-muted: #A1A1AA;
-  --text-coral: #60A5FA;
-  --text-link: #60A5FA;
+  --text-coral: #FB923C;
+  --text-link: #93C5FD;
 
   --border-hairline: #27272A;
   --border-control: #71717A;
-  --focus-ring: #60A5FA;
+  --focus-ring: #FB923C;
 
-  --btn-primary-bg: #2563EB;
-  --btn-primary-hover: #3B82F6;
-  --btn-primary-text: #FFFFFF;
+  --btn-primary-bg: #F4F4F5;
+  --btn-primary-hover: #E4E4E7;
+  --btn-primary-text: #09090B;
 
-  --btn-secondary-bg: #18181B;
+  --btn-secondary-bg: #141417;
   --btn-secondary-border: #3F3F46;
-  --btn-secondary-text: #FAFAFA;
+  --btn-secondary-text: #F4F4F5;
 
-  --selected-bg: rgba(37, 99, 235, 0.18);
-  --selected-text: #93C5FD;
+  --selected-bg: rgba(255, 255, 255, 0.08);
+  --selected-text: #FAFAFA;
 
   --status-success: #4ADE80;
   --status-warning: #FBBF24;
   --status-danger: #F87171;
-  --status-info: #60A5FA;
+  --status-info: #93C5FD;
 
   --hero-pool-teal: transparent;
   --hero-pool-coral: transparent;

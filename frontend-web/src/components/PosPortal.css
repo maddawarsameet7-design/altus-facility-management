@@ -81,10 +81,10 @@
 }
 
 .pos-tab-btn.active {
-  background: var(--bg-surface, #ffffff);
-  color: var(--btn-primary-bg, #2563eb);
-  border-color: var(--border-hairline, #e2e8f0);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  background: var(--btn-primary-bg, #111827);
+  color: var(--btn-primary-text, #ffffff);
+  border-color: var(--btn-primary-bg, #111827);
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
 }
 
 /* Generic Buttons & Inputs inside POS */
@@ -218,9 +218,9 @@
 }
 
 .pos-pill-btn.active {
-  background: var(--selected-bg, #eff6ff);
-  color: var(--selected-text, #1d4ed8);
-  border-color: var(--btn-primary-bg, #2563eb);
+  background: var(--btn-primary-bg, #111827);
+  color: var(--btn-primary-text, #ffffff);
+  border-color: var(--btn-primary-bg, #111827);
 }
 
 .pos-floor-sections {
@@ -361,9 +361,9 @@
 }
 
 .pos-cat-btn.active {
-  background: var(--selected-bg, #eff6ff);
-  color: var(--selected-text, #1d4ed8);
-  border-left-color: var(--btn-primary-bg, #2563eb);
+  background: var(--selected-bg, #efede8);
+  color: var(--selected-text, #111827);
+  border-left-color: var(--coral-500, #c2410c);
 }
 
 .pos-cat-count {

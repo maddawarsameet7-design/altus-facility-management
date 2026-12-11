@@ -5,16 +5,16 @@
    ========================================================================== */
 
 :root {
-  --primary: #101828;
-  --primary-hover: #1e293b;
+  --primary: #111827;
+  --primary-hover: #1f2937;
   --accent-blue: #1668e3;
   --accent-green: #15803d;
-  --accent-orange: #ea580c;
+  --accent-orange: #c2410c;
   --accent-purple: #6d28d9;
 
-  --bg-main: var(--bg-page, #f8fafc);
+  --bg-main: var(--bg-page, #f7f6f2);
   --card-bg: var(--bg-surface, #ffffff);
-  --hero-bg: #101828;
+  --hero-bg: #111827;
 
   --text-main: var(--text-primary, #0f172a);
   --text-soft: var(--text-muted, #475569);
@@ -33,16 +33,16 @@
 }
 
 body.dark-theme {
-  --bg-main: var(--bg-page, #09090b);
-  --card-bg: var(--bg-surface, #18181b);
-  --hero-bg: #111113;
+  --bg-main: var(--bg-page, #0c0c0e);
+  --card-bg: var(--bg-surface, #141417);
+  --hero-bg: #141417;
 
-  --text-main: var(--text-primary, #fafafa);
+  --text-main: var(--text-primary, #f4f4f5);
   --text-soft: var(--text-muted, #a1a1aa);
-  --text-inverse: #ffffff;
+  --text-inverse: #09090b;
 
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
+  --primary: #f4f4f5;
+  --primary-hover: #e4e4e7;
 
   --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
