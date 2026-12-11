@@ -137,6 +137,9 @@ def _serialize_order(order):
         'table_code': order.table.code if order.table_id else None,
         'room_number': order.room_number,
         'external_order_id': order.external_order_id,
+        'customer_name': order.customer_name,
+        'customer_phone': order.customer_phone,
+        'customer_gstin': order.customer_gstin,
         'status': order.status,
         'subtotal': str(order.subtotal),
         'cgst_amount': str(order.cgst_amount),
@@ -145,6 +148,7 @@ def _serialize_order(order):
         'discount_reason': order.discount_reason,
         'total_amount': str(order.total_amount),
         'payment_mode': order.payment_mode,
+        'payment_splits': order.payment_splits or [],
         'payment_reference': order.payment_reference,
         'billed_at': order.billed_at.isoformat() if order.billed_at else None,
         'paid_at': order.paid_at.isoformat() if order.paid_at else None,
@@ -158,6 +162,7 @@ def _serialize_order(order):
                 'gst_rate': str(i.gst_rate),
                 'quantity': i.quantity,
                 'variant_name': i.variant_name,
+                'addons_snapshot': i.addons_snapshot or [],
                 'notes': i.notes,
                 'is_voided': i.is_voided,
                 'void_reason': i.void_reason,
@@ -166,6 +171,24 @@ def _serialize_order(order):
             for i in order.items.select_related('kot').all()
         ],
     }
+
+
+def _resolve_item_unit_price(menu_item, variant_name, addon_names):
+    base = menu_item.price
+    if variant_name:
+        for v in (menu_item.variants or []):
+            if isinstance(v, dict) and str(v.get('name', '')).strip().lower() == variant_name.strip().lower():
+                base = _q2(Decimal(str(v.get('price', base))))
+                break
+    addons_snapshot = []
+    if addon_names:
+        wanted = {str(a).strip().lower() for a in addon_names if a}
+        for a in (menu_item.addons or []):
+            if isinstance(a, dict) and str(a.get('name', '')).strip().lower() in wanted:
+                ap = _q2(Decimal(str(a.get('price', '0.00'))))
+                base += ap
+                addons_snapshot.append({'name': a.get('name'), 'price': str(ap)})
+    return _q2(base), addons_snapshot
 
 
 def _create_kot_with_items(order, items_payload, actor):
@@ -183,16 +206,18 @@ def _create_kot_with_items(order, items_payload, actor):
         qty = int(entry.get('quantity') or 1)
         if qty < 1:
             continue
+        variant_name = str(entry.get('variant_name') or '')[:80]
+        unit_price, addons_snapshot = _resolve_item_unit_price(menu_item, variant_name, entry.get('addons') or [])
         POSOrderItem.objects.create(
             order=order,
             kot=kot,
             menu_item=menu_item,
             item_name=menu_item.name,
-            unit_price=menu_item.price,
+            unit_price=unit_price,
             gst_rate=menu_item.gst_rate,
             quantity=qty,
-            variant_name=str(entry.get('variant_name') or '')[:80],
-            addons_snapshot=entry.get('addons') or [],
+            variant_name=variant_name,
+            addons_snapshot=addons_snapshot,
             notes=str(entry.get('notes') or '')[:255],
         )
     _recalculate_order_totals(order)
@@ -223,6 +248,8 @@ class POSMenuView(APIView):
                     'price': str(i.price),
                     'gst_rate': str(i.gst_rate),
                     'dietary_type': i.dietary_type,
+                    'variants': i.variants or [],
+                    'addons': i.addons or [],
                     'in_stock': i.in_stock,
                 }
                 for i in items
@@ -230,7 +257,7 @@ class POSMenuView(APIView):
         })
 
     def post(self, request):
-        society = _resolve_outlet(request, allow_kitchen=True)
+        society = _resolve_outlet(request)
         if not society:
             return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
         kind = (request.data.get('kind') or 'item').lower()
@@ -249,15 +276,42 @@ class POSMenuView(APIView):
             item.save(update_fields=['in_stock'])
             return Response({'id': str(item.id), 'in_stock': item.in_stock})
 
+        if kind == 'edit_item':
+            item = get_object_or_404(MenuItem, pk=request.data.get('item_id'), society=society, is_active=True)
+            if request.data.get('name'):
+                item.name = str(request.data['name']).strip()[:160]
+            if 'price' in request.data and request.data['price'] != '':
+                item.price = _q2(Decimal(str(request.data['price'])))
+            if 'gst_rate' in request.data and request.data['gst_rate'] != '':
+                item.gst_rate = _q2(Decimal(str(request.data['gst_rate'])))
+            if request.data.get('dietary_type'):
+                item.dietary_type = str(request.data['dietary_type']).upper()
+            if 'variants' in request.data:
+                item.variants = request.data.get('variants') or []
+            if 'addons' in request.data:
+                item.addons = request.data.get('addons') or []
+            if request.data.get('category_id'):
+                item.category = get_object_or_404(MenuCategory, pk=request.data['category_id'], society=society)
+            item.save()
+            return Response({'id': str(item.id), 'name': item.name, 'price': str(item.price)})
+
+        if kind == 'delete_item':
+            item = get_object_or_404(MenuItem, pk=request.data.get('item_id'), society=society, is_active=True)
+            item.is_active = False
+            item.save(update_fields=['is_active'])
+            return Response({'id': str(item.id), 'deleted': True})
+
         cat = get_object_or_404(MenuCategory, pk=request.data.get('category_id'), society=society)
         item = MenuItem.objects.create(
             society=society,
             category=cat,
             name=(request.data.get('name') or '').strip(),
             description=(request.data.get('description') or '')[:255],
-            price=Decimal(str(request.data.get('price') or '0.00')),
-            gst_rate=Decimal(str(request.data.get('gst_rate') or '5.00')),
+            price=_q2(Decimal(str(request.data.get('price') or '0.00'))),
+            gst_rate=_q2(Decimal(str(request.data.get('gst_rate') or '5.00'))),
             dietary_type=(request.data.get('dietary_type') or 'VEG').upper(),
+            variants=request.data.get('variants') or [],
+            addons=request.data.get('addons') or [],
             in_stock=bool(request.data.get('in_stock', True)),
         )
         return Response({'id': str(item.id), 'name': item.name, 'price': str(item.price)}, status=status.HTTP_201_CREATED)
@@ -290,7 +344,7 @@ class POSTableView(APIView):
         })
 
     def post(self, request):
-        society = _resolve_outlet(request, allow_kitchen=True)
+        society = _resolve_outlet(request)
         if not society:
             return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
         code = (request.data.get('code') or '').strip()
@@ -315,10 +369,19 @@ class POSOrderListCreateView(APIView):
         st = request.query_params.get('status')
         if st:
             qs = qs.filter(status=st)
+        q = (request.query_params.get('search') or '').strip()
+        if q:
+            from django.db.models import Q
+            qs = qs.filter(
+                Q(order_number__icontains=q)
+                | Q(customer_name__icontains=q)
+                | Q(customer_phone__icontains=q)
+                | Q(external_order_id__icontains=q)
+            )
         return Response({'results': [_serialize_order(o) for o in qs[:100]]})
 
     def post(self, request):
-        society = _resolve_outlet(request, allow_kitchen=True)
+        society = _resolve_outlet(request)
         if not society:
             return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
         order_type = (request.data.get('order_type') or 'DINE_IN').upper()
@@ -333,6 +396,9 @@ class POSOrderListCreateView(APIView):
                 table=table,
                 room_number=(request.data.get('room_number') or '')[:24],
                 external_order_id=(request.data.get('external_order_id') or '')[:64],
+                customer_name=(request.data.get('customer_name') or '')[:120],
+                customer_phone=(request.data.get('customer_phone') or '')[:24],
+                customer_gstin=(request.data.get('customer_gstin') or '').upper()[:20],
                 created_by=request.user,
             )
             if table:
@@ -405,19 +471,64 @@ class POSOrderActionView(APIView):
                 order.table.save(update_fields=['status'])
             return Response(_serialize_order(order))
 
+        if action == 'update_customer':
+            order.customer_name = (request.data.get('customer_name') or '')[:120]
+            order.customer_phone = (request.data.get('customer_phone') or '')[:24]
+            order.customer_gstin = (request.data.get('customer_gstin') or '').upper()[:20]
+            order.save(update_fields=['customer_name', 'customer_phone', 'customer_gstin'])
+            return Response(_serialize_order(order))
+
+        if action == 'transfer_table':
+            if order.status in ('PAID', 'CANCELLED'):
+                return Response({'detail': 'Cannot transfer a closed order.'}, status=status.HTTP_400_BAD_REQUEST)
+            target = get_object_or_404(DiningTable, pk=request.data.get('target_table_id'), society=society)
+            if order.table_id and str(order.table_id) != str(target.id):
+                order.table.status = 'VACANT'
+                order.table.save(update_fields=['status'])
+            order.table = target
+            order.save(update_fields=['table'])
+            target.status = 'BILLED' if order.status == 'BILLED' else 'OCCUPIED'
+            target.save(update_fields=['status'])
+            _log_pos_audit(request, 'POS_TABLE_TRANSFERRED', 'POSOrder', order.id, details={'table_code': target.code})
+            return Response(_serialize_order(order))
+
         if action == 'settle':
-            mode = (request.data.get('payment_mode') or 'CASH').upper()
-            if mode not in ('CASH', 'UPI', 'CARD', 'RAZORPAY', 'ROOM_FOLIO', 'AGGREGATOR'):
-                return Response({'detail': 'Invalid payment_mode.'}, status=status.HTTP_400_BAD_REQUEST)
+            valid_modes = ('CASH', 'UPI', 'CARD', 'RAZORPAY', 'ROOM_FOLIO', 'AGGREGATOR')
+            splits = request.data.get('payment_splits')
+            if isinstance(splits, list) and splits:
+                normalized_splits = []
+                split_sum = Decimal('0.00')
+                for sp in splits:
+                    sp_mode = str((sp or {}).get('mode') or '').upper()
+                    if sp_mode not in valid_modes:
+                        return Response({'detail': 'Invalid split payment mode.'}, status=status.HTTP_400_BAD_REQUEST)
+                    sp_amt = _q2(Decimal(str((sp or {}).get('amount') or '0.00')))
+                    if sp_amt <= Decimal('0.00'):
+                        continue
+                    split_sum += sp_amt
+                    normalized_splits.append({'mode': sp_mode, 'amount': str(sp_amt)})
+                if split_sum != _q2(order.total_amount):
+                    return Response(
+                        {'detail': f'Split payment total (₹{split_sum}) must equal order total (₹{order.total_amount}).'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                mode = normalized_splits[0]['mode'] if len(normalized_splits) == 1 else 'SPLIT'
+                order.payment_splits = normalized_splits
+            else:
+                mode = (request.data.get('payment_mode') or 'CASH').upper()
+                if mode not in valid_modes:
+                    return Response({'detail': 'Invalid payment_mode.'}, status=status.HTTP_400_BAD_REQUEST)
+                order.payment_splits = [{'mode': mode, 'amount': str(_q2(order.total_amount))}]
+
             order.status = 'PAID'
             order.payment_mode = mode
             order.payment_reference = (request.data.get('payment_reference') or '')[:128]
             order.paid_at = timezone.now()
-            order.save(update_fields=['status', 'payment_mode', 'payment_reference', 'paid_at'])
+            order.save(update_fields=['status', 'payment_mode', 'payment_splits', 'payment_reference', 'paid_at'])
             if order.table:
                 order.table.status = 'VACANT'
                 order.table.save(update_fields=['status'])
-            _log_pos_audit(request, 'POS_ORDER_PAID', 'POSOrder', order.id, details={'total_amount': str(order.total_amount), 'payment_mode': mode})
+            _log_pos_audit(request, 'POS_ORDER_PAID', 'POSOrder', order.id, details={'total_amount': str(order.total_amount), 'payment_mode': mode, 'payment_splits': order.payment_splits})
             return Response(_serialize_order(order))
 
         if action == 'cancel':
@@ -496,10 +607,17 @@ class POSZReportView(APIView):
             sgst_total=Sum('sgst_amount'),
             net_total=Sum('total_amount'),
         )
-        by_payment = {
-            row['payment_mode']: str(row['total'] or Decimal('0.00'))
-            for row in paid_orders.values('payment_mode').annotate(total=Sum('total_amount'))
-        }
+        by_payment_dec = {}
+        for o in paid_orders:
+            splits = o.payment_splits or []
+            if splits:
+                for sp in splits:
+                    m = sp.get('mode') or 'CASH'
+                    by_payment_dec[m] = by_payment_dec.get(m, Decimal('0.00')) + _q2(Decimal(str(sp.get('amount') or '0.00')))
+            else:
+                m = o.payment_mode or 'CASH'
+                by_payment_dec[m] = by_payment_dec.get(m, Decimal('0.00')) + _q2(o.total_amount)
+        by_payment = {k: str(v) for k, v in by_payment_dec.items()}
         by_channel = {
             row['order_type']: str(row['total'] or Decimal('0.00'))
             for row in paid_orders.values('order_type').annotate(total=Sum('total_amount'))
