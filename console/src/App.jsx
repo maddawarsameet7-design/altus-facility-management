@@ -1382,6 +1382,8 @@ export default function App() {
                     <option value="SOCIETY">Housing Society</option>
                     <option value="HOSPITAL">Hospital</option>
                     <option value="OFFICE">Corporate Office</option>
+                    <option value="RESTAURANT">Restaurant / F&B (POS)</option>
+                    <option value="HOTEL">Hotel / Hospitality (POS)</option>
                   </select>
                 </label>
                 <label>
@@ -1571,6 +1573,8 @@ export default function App() {
                     onChange={(e) => setInviteForm({ ...inviteForm, role: e.target.value })}
                   >
                     <option value="CLIENT_ADMIN">CLIENT_ADMIN (Facility Head / Manager)</option>
+                    <option value="CASHIER">CASHIER (POS Billing)</option>
+                    <option value="KITCHEN">KITCHEN (Kitchen Display / KDS)</option>
                     <option value="CHAIRMAN">CHAIRMAN (Society)</option>
                     <option value="SITE_MANAGER">SITE_MANAGER</option>
                     <option value="DEPARTMENT_HEAD">DEPARTMENT_HEAD</option>

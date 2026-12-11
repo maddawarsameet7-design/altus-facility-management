@@ -995,6 +995,12 @@ class StaffClientListView(APIView):
                 name=site_name,
                 area_name=(request.data.get('site_address') or '').strip(),
             )
+        if client_type in ('RESTAURANT', 'HOTEL'):
+            from .models import DiningTable, MenuCategory
+            for idx, cat_name in enumerate(['Starters', 'Mains', 'Beverages'], start=1):
+                MenuCategory.objects.get_or_create(society=society, name=cat_name, defaults={'sort_order': idx})
+            for code in ['T1', 'T2', 'T3', 'T4', 'T5', 'T6']:
+                DiningTable.objects.get_or_create(society=society, code=code, defaults={'section': 'Main Hall', 'capacity': 4})
         _log_staff_event(
             request, request.user, 'STAFF_CLIENT_ONBOARDED',
             category='CONTRACT', object_type='Society', object_id=society.id,
@@ -1066,6 +1072,7 @@ class StaffClientInviteAdminView(APIView):
     ALLOWED_CLIENT_ROLES = {
         'CHAIRMAN', 'CLIENT_ADMIN', 'SITE_MANAGER',
         'DEPARTMENT_HEAD', 'BILLING_CONTACT', 'AUDITOR',
+        'SUPERVISOR', 'CASHIER', 'KITCHEN',
     }
 
     def post(self, request, pk):
