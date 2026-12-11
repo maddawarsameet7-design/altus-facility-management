@@ -110,10 +110,10 @@ body {
 }
 
 .ocean-rail-logo {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 6px;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .ocean-brand-title {
