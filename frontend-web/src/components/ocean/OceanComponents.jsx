@@ -61,18 +61,19 @@ export const HeroPanel = ({ front, contextItems = [] }) => (
 );
 
 /* ── 4. Button ──────────────────────────────────────────────────────────── */
-export const Button = ({
+export const Button = React.forwardRef(({
   children,
   variant = 'primary',
   icon: Icon,
   className = '',
   type = 'button',
   ...props
-}) => {
+}, ref) => {
   const isDestructive = variant === 'destructive';
   const EffectiveIcon = Icon || (isDestructive ? Warning : null);
   return (
     <button
+      ref={ref}
       type={type}
       className={`ocean-btn ocean-btn--${variant} ${className}`}
       {...props}
@@ -81,7 +82,8 @@ export const Button = ({
       {children}
     </button>
   );
-};
+});
+Button.displayName = 'Button';
 
 /* ── 5. StatusBadge (Icon + Label + Shape, never colour alone) ──────────── */
 const STATUS_MAP = {
