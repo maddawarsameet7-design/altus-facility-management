@@ -96,6 +96,7 @@ from core.views_change_requests import (
 )
 from core.auth_context import AuthContextSelectView, AuthContextView
 from core.views_pos import (
+    POSAggregatorSyncView,
     POSAggregatorWebhookView,
     POSKDSView,
     POSMenuView,
@@ -271,6 +272,7 @@ urlpatterns = [
     path('api/pos/orders/<uuid:pk>/', POSOrderActionView.as_view(), name='pos_order_action'),
     path('api/pos/kds/', POSKDSView.as_view(), name='pos_kds'),
     path('api/pos/reports/z/', POSZReportView.as_view(), name='pos_z_report'),
+    path('api/pos/aggregators/', POSAggregatorSyncView.as_view(), name='pos_aggregators'),
     path('api/pos/webhooks/aggregator/<str:provider>/', POSAggregatorWebhookView.as_view(), name='pos_aggregator_webhook'),
     
     # Router-generated API endpoints

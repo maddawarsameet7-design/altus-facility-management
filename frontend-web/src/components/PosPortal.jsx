@@ -82,6 +82,9 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
   const [discountAmount, setDiscountAmount] = useState('');
   const [discountReason, setDiscountReason] = useState('');
   const [orderActionReason, setOrderActionReason] = useState('');
+  const [integrations, setIntegrations] = useState([]);
+  const [onlineOrders, setOnlineOrders] = useState([]);
+  const [aggDrafts, setAggDrafts] = useState({});
 
   const societyId = currentSociety?.id || '';
 
@@ -92,18 +95,37 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
       const ordQs = historySearch
         ? `${qs ? `${qs}&` : '?'}search=${encodeURIComponent(historySearch)}`
         : qs;
-      const [mRes, tRes, oRes, kRes, zRes] = await Promise.all([
+      const [mRes, tRes, oRes, kRes, zRes, aRes] = await Promise.all([
         api.get(`pos/menu/${qs}`),
         api.get(`pos/tables/${qs}`),
         api.get(`pos/orders/${ordQs}`),
         api.get(`pos/kds/${qs}`),
         api.get(`pos/reports/z/${qs}`),
+        api.get(`pos/aggregators/${qs}`).catch(() => ({ data: { integrations: [], online_orders: [] } })),
       ]);
       setMenu(mRes.data);
       setTables(tRes.data.results || []);
       setOrders(oRes.data.results || []);
       setKdsTickets(kRes.data.results || []);
       setZReport(zRes.data);
+      const nextInt = aRes.data?.integrations || [];
+      setIntegrations(nextInt);
+      setOnlineOrders(aRes.data?.online_orders || []);
+      setAggDrafts((prev) => {
+        const copy = { ...prev };
+        nextInt.forEach((row) => {
+          if (!copy[row.provider]) {
+            copy[row.provider] = {
+              store_id: row.store_id || '',
+              webhook_secret: '',
+              callback_url: row.callback_url || '',
+              auto_accept: row.auto_accept !== false,
+              is_active: Boolean(row.is_active),
+            };
+          }
+        });
+        return copy;
+      });
     } catch (err) {
       if (err.response?.status === 404) {
         setError('Restaurant & Hotel POS is disabled (HOSPITALITY_POS_ENABLED=False).');
@@ -459,6 +481,73 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
     }
   }
 
+  async function saveAggregatorConfig(provider) {
+    setError('');
+    try {
+      const draft = aggDrafts[provider] || {};
+      await api.post('pos/aggregators/', {
+        society_id: societyId || undefined,
+        action: 'save_config',
+        provider,
+        store_id: draft.store_id || '',
+        webhook_secret: draft.webhook_secret || '',
+        callback_url: draft.callback_url || '',
+        auto_accept: draft.auto_accept !== false,
+        is_active: Boolean(draft.is_active),
+      });
+      setNotice(`${provider} auto-sync settings saved.`);
+      await loadAll();
+    } catch (err) {
+      setError(err.response?.data?.detail || `Could not save ${provider} settings.`);
+    }
+  }
+
+  async function syncAggregatorStock(provider = '') {
+    setError('');
+    try {
+      const { data } = await api.post('pos/aggregators/', {
+        society_id: societyId || undefined,
+        action: 'sync_menu_stock',
+        provider,
+      });
+      setNotice(`Synced ${data.items_synced} menu items & stock status.`);
+      await loadAll();
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Menu stock sync failed.');
+    }
+  }
+
+  async function updateAggregatorOrderStatus(orderId, aggregatorStatus) {
+    setError('');
+    try {
+      await api.post('pos/aggregators/', {
+        society_id: societyId || undefined,
+        action: 'update_order_status',
+        order_id: orderId,
+        aggregator_status: aggregatorStatus,
+      });
+      setNotice(`Online order marked ${aggregatorStatus}.`);
+      await loadAll();
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Could not update online order status.');
+    }
+  }
+
+  async function simulateAggregatorOrder(provider) {
+    setError('');
+    try {
+      const { data } = await api.post('pos/aggregators/', {
+        society_id: societyId || undefined,
+        action: 'simulate_test_order',
+        provider,
+      });
+      setNotice(`Test ${provider} order ${data.order_number} created & sent to KDS.`);
+      await loadAll();
+    } catch (err) {
+      setError(err.response?.data?.detail || `Could not simulate ${provider} order.`);
+    }
+  }
+
   const orderContextLabel = useMemo(() => {
     if (orderType === 'DINE_IN') {
       return selectedTable ? `Table ${selectedTable.code}` : 'Dine-In (Select Table)';
@@ -486,6 +575,7 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
           {[
             ['billing', 'Billing & Tables'],
             ['kds', `Kitchen Display (${kdsTickets.length})`],
+            ['aggregators', `Swiggy / Zomato (${onlineOrders.filter((o) => o.status !== 'CANCELLED' && o.aggregator_status !== 'DISPATCHED').length})`],
             ['history', 'Order History'],
             ['menu', 'Menu & Stock'],
             ['zreport', 'Z-Report'],
@@ -1023,6 +1113,152 @@ export default function PosPortal({ currentSociety, initialTab = 'billing' }) {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {tab === 'aggregators' && (
+        <div style={{ display: 'grid', gap: 16 }}>
+          <div className="pos-card" style={{ display: 'grid', gap: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <div>
+                <h3 style={{ margin: 0 }}>Live Swiggy & Zomato Orders</h3>
+                <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+                  Incoming aggregator orders auto-fire KOTs to Kitchen Display.
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="pos-btn pos-btn-sm" onClick={() => simulateAggregatorOrder('SWIGGY')}>
+                  + Test Swiggy Order
+                </button>
+                <button type="button" className="pos-btn pos-btn-sm" onClick={() => simulateAggregatorOrder('ZOMATO')}>
+                  + Test Zomato Order
+                </button>
+                <button type="button" className="pos-btn pos-btn-sm pos-btn-primary" onClick={() => syncAggregatorStock('')}>
+                  Sync Menu & Stock Now
+                </button>
+              </div>
+            </div>
+
+            {onlineOrders.length === 0 ? (
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                No Swiggy or Zomato orders yet. Configure your Store ID below or click a test order button.
+              </div>
+            ) : (
+              onlineOrders.map((o) => (
+                <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', paddingBottom: 10, borderBottom: '1px solid var(--border-hairline)' }}>
+                  <div style={{ display: 'grid', gap: 3 }}>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <span
+                        className="pos-item-tag"
+                        style={{
+                          background: o.order_type === 'SWIGGY' ? 'rgba(234, 88, 12, 0.14)' : 'rgba(220, 38, 38, 0.14)',
+                          color: o.order_type === 'SWIGGY' ? '#ea580c' : '#dc2626',
+                        }}
+                      >
+                        {o.order_type}
+                      </span>
+                      <strong>#{o.external_order_id || o.order_number}</strong>
+                      <span className="pos-item-tag">{o.aggregator_status || o.status}</span>
+                      <strong>₹{o.total_amount}</strong>
+                    </div>
+                    <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+                      {(o.items || []).filter((i) => !i.is_voided).map((i) => `${i.quantity}× ${i.item_name}`).join(', ')}
+                      {o.customer_name ? ` · ${o.customer_name}` : ''}
+                      {o.customer_phone ? ` (${o.customer_phone})` : ''}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {o.status !== 'CANCELLED' && o.aggregator_status === 'PENDING' && (
+                      <button type="button" className="pos-btn pos-btn-sm pos-btn-primary" onClick={() => updateAggregatorOrderStatus(o.id, 'ACCEPTED')}>
+                        Accept
+                      </button>
+                    )}
+                    {o.status !== 'CANCELLED' && ['PENDING', 'ACCEPTED', 'PREPARING'].includes(o.aggregator_status || 'ACCEPTED') && (
+                      <button type="button" className="pos-btn pos-btn-sm pos-btn-success" onClick={() => updateAggregatorOrderStatus(o.id, 'READY')}>
+                        Mark Ready
+                      </button>
+                    )}
+                    {o.status !== 'CANCELLED' && o.aggregator_status === 'READY' && (
+                      <button type="button" className="pos-btn pos-btn-sm" onClick={() => updateAggregatorOrderStatus(o.id, 'DISPATCHED')}>
+                        Dispatched
+                      </button>
+                    )}
+                    <button type="button" className="pos-btn pos-btn-sm" onClick={() => triggerThermalPrint('KOT', o)}>Print KOT</button>
+                    <button type="button" className="pos-btn pos-btn-sm" onClick={() => triggerThermalPrint('BILL', o)}>Print Bill</button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="pos-grid-2">
+            {integrations.map((cfg) => {
+              const draft = aggDrafts[cfg.provider] || {};
+              return (
+                <div key={cfg.provider} className="pos-card" style={{ display: 'grid', gap: 10 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <h4 style={{ margin: 0 }}>{cfg.provider} Auto-Sync</h4>
+                    <span className="pos-item-tag">{cfg.is_active ? 'ACTIVE' : 'INACTIVE'}</span>
+                  </div>
+                  <div style={{ display: 'grid', gap: 4 }}>
+                    <span className="pos-section-label">Webhook URL (Paste in Partner Portal)</span>
+                    <input className="pos-input" readOnly value={cfg.webhook_url || ''} onFocus={(e) => e.target.select()} />
+                  </div>
+                  <input
+                    className="pos-input"
+                    placeholder={`${cfg.provider} Store / Restaurant ID`}
+                    value={draft.store_id || ''}
+                    onChange={(e) => setAggDrafts((p) => ({ ...p, [cfg.provider]: { ...draft, store_id: e.target.value } }))}
+                  />
+                  <input
+                    className="pos-input"
+                    type="password"
+                    placeholder={cfg.webhook_secret_masked ? `Secret (${cfg.webhook_secret_masked})` : 'Webhook Secret (HMAC-SHA256)'}
+                    value={draft.webhook_secret || ''}
+                    onChange={(e) => setAggDrafts((p) => ({ ...p, [cfg.provider]: { ...draft, webhook_secret: e.target.value } }))}
+                  />
+                  <input
+                    className="pos-input"
+                    placeholder="Outbound Callback URL (optional, UrbanPiper / Partner)"
+                    value={draft.callback_url || ''}
+                    onChange={(e) => setAggDrafts((p) => ({ ...p, [cfg.provider]: { ...draft, callback_url: e.target.value } }))}
+                  />
+                  <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 13 }}>
+                    <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                      <input
+                        type="checkbox"
+                        checked={draft.auto_accept !== false}
+                        onChange={(e) => setAggDrafts((p) => ({ ...p, [cfg.provider]: { ...draft, auto_accept: e.target.checked } }))}
+                      />
+                      Auto-Accept to KDS
+                    </label>
+                    <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(draft.is_active)}
+                        onChange={(e) => setAggDrafts((p) => ({ ...p, [cfg.provider]: { ...draft, is_active: e.target.checked } }))}
+                      />
+                      Enabled
+                    </label>
+                  </div>
+                  {cfg.last_sync_at && (
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      Last sync: {new Date(cfg.last_sync_at).toLocaleString()}
+                      {cfg.last_error ? ` · Error: ${cfg.last_error}` : ''}
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button type="button" className="pos-btn pos-btn-primary" onClick={() => saveAggregatorConfig(cfg.provider)}>
+                      Save Config
+                    </button>
+                    <button type="button" className="pos-btn" onClick={() => syncAggregatorStock(cfg.provider)}>
+                      Sync Stock
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 

@@ -1721,6 +1721,7 @@ class MenuItem(models.Model):
     dietary_type = models.CharField(max_length=12, choices=DIETARY_CHOICES, default='VEG')
     variants = models.JSONField(default=list, blank=True)
     addons = models.JSONField(default=list, blank=True)
+    external_codes = models.JSONField(default=dict, blank=True)
     in_stock = models.BooleanField(default=True)
     is_active = models.BooleanField(default=True)
 
@@ -1772,6 +1773,7 @@ class POSOrder(models.Model):
     table = models.ForeignKey(DiningTable, null=True, blank=True, on_delete=models.SET_NULL, related_name='orders')
     room_number = models.CharField(max_length=24, blank=True, default='')
     external_order_id = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    aggregator_status = models.CharField(max_length=24, blank=True, default='')
     customer_name = models.CharField(max_length=120, blank=True, default='')
     customer_phone = models.CharField(max_length=24, blank=True, default='')
     customer_gstin = models.CharField(max_length=20, blank=True, default='')
@@ -1830,6 +1832,32 @@ class POSOrderItem(models.Model):
     notes = models.CharField(max_length=255, blank=True, default='')
     is_voided = models.BooleanField(default=False)
     void_reason = models.CharField(max_length=255, blank=True, default='')
+
+
+class AggregatorIntegration(models.Model):
+    """Per-outlet Swiggy / Zomato / UrbanPiper auto-sync configuration."""
+    PROVIDER_CHOICES = [
+        ('SWIGGY', 'Swiggy'),
+        ('ZOMATO', 'Zomato'),
+        ('URBANPIPER', 'UrbanPiper'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='aggregator_integrations')
+    provider = models.CharField(max_length=20, choices=PROVIDER_CHOICES)
+    store_id = models.CharField(max_length=100, blank=True, default='', db_index=True)
+    webhook_secret = models.CharField(max_length=255, blank=True, default='')
+    api_key = models.CharField(max_length=255, blank=True, default='')
+    callback_url = models.URLField(max_length=500, blank=True, default='')
+    auto_accept = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True)
+    last_sync_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['provider']
+        unique_together = [('society', 'provider')]
 
 
 class CodeReleaseRecord(models.Model):

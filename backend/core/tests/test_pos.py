@@ -242,3 +242,95 @@ def test_variants_addons_edit_delete_transfer_customer_and_split_payments():
     assert z['by_payment_mode']['CASH'] == '100.00'
     assert z['by_payment_mode']['UPI'] == '183.50'
 
+
+@pytest.mark.django_db
+def test_aggregator_live_autosync_store_id_sku_masking_and_cancel(settings):
+    settings.HOSPITALITY_POS_ENABLED = True
+    settings.POS_AGGREGATOR_WEBHOOK_SECRET = ''
+    soc, admin, _ = _setup_outlet('Dilz Bistro', 'dilz_agg_admin')
+    client = APIClient()
+    client.force_authenticate(user=admin)
+
+    # Configure per-outlet Swiggy integration
+    cfg = client.post('/api/pos/aggregators/', {
+        'society_id': soc.id,
+        'action': 'save_config',
+        'provider': 'SWIGGY',
+        'store_id': 'SWG-DILZ-01',
+        'webhook_secret': 'outlet-secret-999',
+        'auto_accept': True,
+        'is_active': True,
+    }, format='json')
+    assert cfg.status_code == 200
+
+    # Secret must be masked on GET
+    listed = client.get(f'/api/pos/aggregators/?society_id={soc.id}')
+    assert listed.status_code == 200
+    swiggy_cfg = [x for x in listed.json()['integrations'] if x['provider'] == 'SWIGGY'][0]
+    assert swiggy_cfg['store_id'] == 'SWG-DILZ-01'
+    assert swiggy_cfg['webhook_secret_masked'] == '****-999'
+    assert 'outlet-secret-999' not in json.dumps(listed.json())
+
+    # Create item with Swiggy external SKU
+    cat = client.post('/api/pos/menu/', {'society_id': soc.id, 'kind': 'category', 'name': 'Biryani'}, format='json').json()
+    item = client.post('/api/pos/menu/', {
+        'society_id': soc.id,
+        'category_id': cat['id'],
+        'name': 'Dum Biryani',
+        'price': '250.00',
+        'gst_rate': '5.00',
+        'external_codes': {'SWIGGY': 'SWG-BIRYANI'},
+    }, format='json').json()
+
+    # Incoming webhook resolved via store_id + SKU, verified with per-outlet secret
+    anon = APIClient()
+    payload = json.dumps({
+        'store_id': 'SWG-DILZ-01',
+        'external_order_id': 'SWG-LIVE-101',
+        'customer_name': 'Aarav',
+        'customer_phone': '9988776655',
+        'items': [{'sku': 'SWG-BIRYANI', 'quantity': 2}],
+    })
+    bad = anon.post('/api/pos/webhooks/aggregator/swiggy/', data=payload, content_type='application/json', HTTP_X_AGGREGATOR_SIGNATURE='bad')
+    assert bad.status_code == 403
+
+    sig = hmac.new(b'outlet-secret-999', payload.encode('utf-8'), hashlib.sha256).hexdigest()
+    ok = anon.post('/api/pos/webhooks/aggregator/swiggy/', data=payload, content_type='application/json', HTTP_X_AGGREGATOR_SIGNATURE=sig)
+    assert ok.status_code == 201
+    oid = ok.json()['id']
+    assert ok.json()['order_type'] == 'SWIGGY'
+    assert ok.json()['aggregator_status'] == 'ACCEPTED'
+    assert ok.json()['payment_mode'] == 'AGGREGATOR'
+    assert ok.json()['total_amount'] == '525.00'
+
+    # Idempotent replay
+    replay = anon.post('/api/pos/webhooks/aggregator/swiggy/', data=payload, content_type='application/json', HTTP_X_AGGREGATOR_SIGNATURE=sig)
+    assert replay.status_code == 200
+    assert replay.json()['id'] == oid
+
+    # Sync menu & update order status to READY
+    sync_res = client.post('/api/pos/aggregators/', {'society_id': soc.id, 'action': 'sync_menu_stock'}, format='json')
+    assert sync_res.status_code == 200
+    assert sync_res.json()['items_synced'] == 1
+
+    st_res = client.post('/api/pos/aggregators/', {'society_id': soc.id, 'action': 'update_order_status', 'order_id': oid, 'aggregator_status': 'READY'}, format='json')
+    assert st_res.status_code == 200
+    assert st_res.json()['aggregator_status'] == 'READY'
+
+    # Cancellation webhook voids KOT and cancels order
+    cancel_payload = json.dumps({
+        'store_id': 'SWG-DILZ-01',
+        'external_order_id': 'SWG-LIVE-101',
+        'event_type': 'ORDER_CANCELLED',
+    })
+    cancel_sig = hmac.new(b'outlet-secret-999', cancel_payload.encode('utf-8'), hashlib.sha256).hexdigest()
+    can_res = anon.post('/api/pos/webhooks/aggregator/swiggy/', data=cancel_payload, content_type='application/json', HTTP_X_AGGREGATOR_SIGNATURE=cancel_sig)
+    assert can_res.status_code == 200
+    assert can_res.json()['status'] == 'CANCELLED'
+
+    # Simulate test Zomato order
+    sim = client.post('/api/pos/aggregators/', {'society_id': soc.id, 'action': 'simulate_test_order', 'provider': 'ZOMATO'}, format='json')
+    assert sim.status_code == 201
+    assert sim.json()['order_type'] == 'ZOMATO'
+
+

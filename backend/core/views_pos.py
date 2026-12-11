@@ -1,6 +1,8 @@
 import hashlib
 import hmac
 import json
+import urllib.error
+import urllib.request
 from decimal import Decimal, ROUND_HALF_UP
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -14,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import (
+    AggregatorIntegration,
     AuditLog,
     DiningTable,
     Membership,
@@ -137,6 +140,7 @@ def _serialize_order(order):
         'table_code': order.table.code if order.table_id else None,
         'room_number': order.room_number,
         'external_order_id': order.external_order_id,
+        'aggregator_status': order.aggregator_status,
         'customer_name': order.customer_name,
         'customer_phone': order.customer_phone,
         'customer_gstin': order.customer_gstin,
@@ -250,6 +254,7 @@ class POSMenuView(APIView):
                     'dietary_type': i.dietary_type,
                     'variants': i.variants or [],
                     'addons': i.addons or [],
+                    'external_codes': i.external_codes or {},
                     'in_stock': i.in_stock,
                 }
                 for i in items
@@ -290,6 +295,8 @@ class POSMenuView(APIView):
                 item.variants = request.data.get('variants') or []
             if 'addons' in request.data:
                 item.addons = request.data.get('addons') or []
+            if 'external_codes' in request.data and isinstance(request.data.get('external_codes'), dict):
+                item.external_codes = request.data['external_codes']
             if request.data.get('category_id'):
                 item.category = get_object_or_404(MenuCategory, pk=request.data['category_id'], society=society)
             item.save()
@@ -312,6 +319,7 @@ class POSMenuView(APIView):
             dietary_type=(request.data.get('dietary_type') or 'VEG').upper(),
             variants=request.data.get('variants') or [],
             addons=request.data.get('addons') or [],
+            external_codes=request.data.get('external_codes') if isinstance(request.data.get('external_codes'), dict) else {},
             in_stock=bool(request.data.get('in_stock', True)),
         )
         return Response({'id': str(item.id), 'name': item.name, 'price': str(item.price)}, status=status.HTTP_201_CREATED)
@@ -637,38 +645,283 @@ class POSZReportView(APIView):
         })
 
 
+def _mask_secret(val):
+    if not val:
+        return ''
+    if len(val) <= 4:
+        return '****'
+    return f'****{val[-4:]}'
+
+
+def _resolve_menu_item_for_webhook(society, provider_key, entry):
+    if entry.get('menu_item_id'):
+        return MenuItem.objects.filter(pk=entry['menu_item_id'], society=society, is_active=True).first()
+    code = str(entry.get('external_item_id') or entry.get('sku') or '').strip()
+    if code:
+        for candidate in MenuItem.objects.filter(society=society, is_active=True):
+            codes = candidate.external_codes or {}
+            if codes.get(provider_key) == code or codes.get('SKU') == code:
+                return candidate
+    name = str(entry.get('name') or '').strip()
+    if name:
+        return MenuItem.objects.filter(society=society, is_active=True, name__iexact=name).first()
+    return None
+
+
+def _dispatch_aggregator_callback(integration, event_type, payload):
+    if not integration or not integration.callback_url or not integration.is_active:
+        return True, ''
+    body = json.dumps({'event': event_type, 'store_id': integration.store_id, **payload}).encode('utf-8')
+    headers = {'Content-Type': 'application/json'}
+    if integration.api_key:
+        headers['Authorization'] = f'Bearer {integration.api_key}'
+    if integration.webhook_secret:
+        headers['X-Aggregator-Signature'] = hmac.new(
+            integration.webhook_secret.encode('utf-8'), body, hashlib.sha256
+        ).hexdigest()
+    req = urllib.request.Request(integration.callback_url, data=body, headers=headers, method='POST')
+    try:
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            if 200 <= resp.status < 300:
+                return True, ''
+            return False, f'HTTP {resp.status}'
+    except Exception as exc:
+        return False, str(exc)[:200]
+
+
 class POSAggregatorWebhookView(APIView):
     """Idempotent, HMAC-verified webhook endpoint for Swiggy / Zomato / UrbanPiper."""
     permission_classes = [IsHospitalityPOSEnabled, drf_permissions.AllowAny]
 
     def post(self, request, provider):
         provider_key = provider.upper()
-        if provider_key not in ('SWIGGY', 'ZOMATO'):
+        if provider_key not in ('SWIGGY', 'ZOMATO', 'URBANPIPER'):
             return Response({'detail': 'Unsupported aggregator provider.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        secret = (getattr(settings, 'POS_AGGREGATOR_WEBHOOK_SECRET', '') or '').strip()
+        # Read raw bytes before DRF parses request.data so HMAC verification never hits RawPostDataException
+        raw_body = request.body
+
+        society = None
+        integration = None
+        if request.data.get('society_id'):
+            society = get_object_or_404(Society, pk=request.data.get('society_id'))
+            integration = AggregatorIntegration.objects.filter(
+                society=society, provider__in=(provider_key, 'URBANPIPER'), is_active=True
+            ).order_by('provider').first()
+        elif request.data.get('store_id'):
+            store_id = str(request.data.get('store_id')).strip()
+            integration = AggregatorIntegration.objects.filter(
+                provider__in=(provider_key, 'URBANPIPER'), store_id=store_id, is_active=True
+            ).select_related('society').first()
+            if integration:
+                society = integration.society
+
+        if not society:
+            return Response({'detail': 'Valid society_id or configured store_id is required.'}, status=status.HTTP_404_NOT_FOUND)
+
+        secret = (
+            (integration.webhook_secret if integration else '')
+            or (getattr(settings, 'POS_AGGREGATOR_WEBHOOK_SECRET', '') or '')
+        ).strip()
         if secret:
             sig = request.META.get('HTTP_X_AGGREGATOR_SIGNATURE', '')
-            expected = hmac.new(secret.encode('utf-8'), request.body, hashlib.sha256).hexdigest()
+            expected = hmac.new(secret.encode('utf-8'), raw_body, hashlib.sha256).hexdigest()
             if not sig or not hmac.compare_digest(expected, sig):
                 return Response({'detail': 'Invalid webhook signature.'}, status=status.HTTP_403_FORBIDDEN)
 
-        society = get_object_or_404(Society, pk=request.data.get('society_id'))
+        order_type = provider_key
+        if provider_key == 'URBANPIPER':
+            ch = str(request.data.get('channel') or 'SWIGGY').upper()
+            order_type = ch if ch in ('SWIGGY', 'ZOMATO') else 'SWIGGY'
+
         ext_id = str(request.data.get('external_order_id') or '').strip()
         if not ext_id:
             return Response({'detail': 'external_order_id is required.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        existing = POSOrder.objects.filter(society=society, order_type=provider_key, external_order_id=ext_id).first()
+        existing = POSOrder.objects.filter(society=society, order_type=order_type, external_order_id=ext_id).first()
+        event_type = str(request.data.get('event_type') or '').upper()
+        if event_type == 'ORDER_CANCELLED' or str(request.data.get('status') or '').upper() == 'CANCELLED':
+            if not existing:
+                return Response({'detail': 'Order not found for cancellation.'}, status=status.HTTP_404_NOT_FOUND)
+            existing.status = 'CANCELLED'
+            existing.aggregator_status = 'CANCELLED'
+            existing.save(update_fields=['status', 'aggregator_status'])
+            existing.kots.exclude(status='SERVED').update(status='VOIDED', void_reason='Aggregator cancelled')
+            _broadcast_kds(society.id, 'ORDER_CANCELLED', {'order_id': str(existing.id)})
+            return Response(_serialize_order(existing), status=status.HTTP_200_OK)
+
         if existing:
             return Response(_serialize_order(existing), status=status.HTTP_200_OK)
+
+        resolved_items = []
+        for entry in (request.data.get('items') or []):
+            mi = _resolve_menu_item_for_webhook(society, order_type, entry)
+            if not mi:
+                return Response(
+                    {'detail': f"Unmapped menu item in {order_type} payload: {entry.get('name') or entry.get('sku') or entry.get('external_item_id') or 'unknown'}"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            resolved_items.append({
+                'menu_item_id': str(mi.id),
+                'quantity': entry.get('quantity', 1),
+                'variant_name': entry.get('variant_name', ''),
+                'addons': entry.get('addons') or [],
+                'notes': entry.get('notes', ''),
+            })
 
         with transaction.atomic():
             order = POSOrder.objects.create(
                 society=society,
                 order_number=_next_order_number(society),
-                order_type=provider_key,
+                order_type=order_type,
                 external_order_id=ext_id,
+                aggregator_status='ACCEPTED' if (not integration or integration.auto_accept) else 'PENDING',
+                customer_name=str(request.data.get('customer_name') or '')[:120],
+                customer_phone=str(request.data.get('customer_phone') or '')[:24],
+                payment_mode='AGGREGATOR' if request.data.get('prepaid', True) else '',
             )
-            _create_kot_with_items(order, request.data.get('items') or [], actor=None)
+            _create_kot_with_items(order, resolved_items, actor=None)
+            if integration:
+                integration.last_sync_at = timezone.now()
+                integration.last_error = ''
+                integration.save(update_fields=['last_sync_at', 'last_error'])
         return Response(_serialize_order(order), status=status.HTTP_201_CREATED)
+
+
+class POSAggregatorSyncView(APIView):
+    """Manage Swiggy / Zomato / UrbanPiper partner configs, stock sync, and order statuses."""
+    permission_classes = [IsHospitalityPOSEnabled, drf_permissions.IsAuthenticated]
+
+    def get(self, request):
+        society = _resolve_outlet(request)
+        if not society:
+            return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
+        rows = {
+            r.provider: r
+            for r in AggregatorIntegration.objects.filter(society=society)
+        }
+        integrations = []
+        for prov in ('SWIGGY', 'ZOMATO', 'URBANPIPER'):
+            obj = rows.get(prov)
+            integrations.append({
+                'provider': prov,
+                'store_id': obj.store_id if obj else '',
+                'webhook_secret_masked': _mask_secret(obj.webhook_secret) if obj else '',
+                'api_key_masked': _mask_secret(obj.api_key) if obj else '',
+                'callback_url': obj.callback_url if obj else '',
+                'auto_accept': obj.auto_accept if obj else True,
+                'is_active': obj.is_active if obj else False,
+                'last_sync_at': obj.last_sync_at.isoformat() if (obj and obj.last_sync_at) else None,
+                'last_error': obj.last_error if obj else '',
+                'webhook_url': request.build_absolute_uri(f'/api/pos/webhooks/aggregator/{prov.lower()}/'),
+            })
+        online_orders = POSOrder.objects.filter(
+            society=society, order_type__in=('SWIGGY', 'ZOMATO')
+        ).select_related('table').prefetch_related('items__kot').order_by('-created_at')[:30]
+        return Response({
+            'integrations': integrations,
+            'online_orders': [_serialize_order(o) for o in online_orders],
+        })
+
+    def post(self, request):
+        society = _resolve_outlet(request)
+        if not society:
+            return Response({'detail': 'No authorized outlet access.'}, status=status.HTTP_403_FORBIDDEN)
+        action = (request.data.get('action') or '').lower()
+
+        if action == 'save_config':
+            provider = str(request.data.get('provider') or '').upper()
+            if provider not in ('SWIGGY', 'ZOMATO', 'URBANPIPER'):
+                return Response({'detail': 'Invalid provider.'}, status=status.HTTP_400_BAD_REQUEST)
+            obj, _ = AggregatorIntegration.objects.get_or_create(society=society, provider=provider)
+            if 'store_id' in request.data:
+                obj.store_id = str(request.data.get('store_id') or '').strip()[:100]
+            if 'callback_url' in request.data:
+                obj.callback_url = str(request.data.get('callback_url') or '').strip()[:500]
+            if 'auto_accept' in request.data:
+                obj.auto_accept = bool(request.data.get('auto_accept'))
+            if 'is_active' in request.data:
+                obj.is_active = bool(request.data.get('is_active'))
+            secret = str(request.data.get('webhook_secret') or '').strip()
+            if secret and not secret.startswith('****'):
+                obj.webhook_secret = secret[:255]
+            api_key = str(request.data.get('api_key') or '').strip()
+            if api_key and not api_key.startswith('****'):
+                obj.api_key = api_key[:255]
+            obj.save()
+            _log_pos_audit(request, 'POS_AGGREGATOR_CONFIG', 'AggregatorIntegration', obj.id, {'provider': provider, 'store_id': obj.store_id})
+            return Response({'provider': provider, 'store_id': obj.store_id, 'is_active': obj.is_active})
+
+        if action == 'sync_menu_stock':
+            provider = str(request.data.get('provider') or '').upper()
+            qs = AggregatorIntegration.objects.filter(society=society, is_active=True)
+            if provider in ('SWIGGY', 'ZOMATO', 'URBANPIPER'):
+                qs = qs.filter(provider=provider)
+            items = MenuItem.objects.filter(society=society, is_active=True)
+            snapshot = [
+                {
+                    'id': str(i.id),
+                    'name': i.name,
+                    'price': str(i.price),
+                    'in_stock': i.in_stock,
+                    'external_codes': i.external_codes or {},
+                }
+                for i in items
+            ]
+            now = timezone.now()
+            synced = []
+            for integration in qs:
+                ok, err = _dispatch_aggregator_callback(integration, 'MENU_STOCK_SYNC', {'items': snapshot})
+                integration.last_sync_at = now
+                integration.last_error = '' if ok else err
+                integration.save(update_fields=['last_sync_at', 'last_error'])
+                synced.append({'provider': integration.provider, 'ok': ok, 'error': err})
+            _log_pos_audit(request, 'POS_AGGREGATOR_STOCK_SYNC', 'Society', society.id, {'items_count': len(snapshot), 'synced': synced})
+            return Response({'items_synced': len(snapshot), 'results': synced})
+
+        if action == 'update_order_status':
+            order = get_object_or_404(POSOrder, pk=request.data.get('order_id'), society=society)
+            if order.order_type not in ('SWIGGY', 'ZOMATO'):
+                return Response({'detail': 'Not an aggregator order.'}, status=status.HTTP_400_BAD_REQUEST)
+            new_status = str(request.data.get('aggregator_status') or '').upper()
+            if new_status not in ('PENDING', 'ACCEPTED', 'PREPARING', 'READY', 'DISPATCHED', 'CANCELLED'):
+                return Response({'detail': 'Invalid aggregator_status.'}, status=status.HTTP_400_BAD_REQUEST)
+            order.aggregator_status = new_status
+            if new_status == 'CANCELLED':
+                order.status = 'CANCELLED'
+            order.save(update_fields=['aggregator_status', 'status'])
+            integration = AggregatorIntegration.objects.filter(
+                society=society, provider__in=(order.order_type, 'URBANPIPER'), is_active=True
+            ).first()
+            if integration:
+                _dispatch_aggregator_callback(
+                    integration,
+                    'ORDER_STATUS_UPDATE',
+                    {'external_order_id': order.external_order_id, 'status': new_status},
+                )
+            _log_pos_audit(request, 'POS_AGGREGATOR_STATUS', 'POSOrder', order.id, {'aggregator_status': new_status})
+            return Response(_serialize_order(order))
+
+        if action == 'simulate_test_order':
+            provider = str(request.data.get('provider') or 'SWIGGY').upper()
+            if provider not in ('SWIGGY', 'ZOMATO'):
+                provider = 'SWIGGY'
+            first_item = MenuItem.objects.filter(society=society, is_active=True, in_stock=True).first()
+            if not first_item:
+                return Response({'detail': 'Add at least one in-stock menu item first.'}, status=status.HTTP_400_BAD_REQUEST)
+            ext_id = f'{provider[:3]}-{timezone.now().strftime("%H%M%S")}'
+            with transaction.atomic():
+                order = POSOrder.objects.create(
+                    society=society,
+                    order_number=_next_order_number(society),
+                    order_type=provider,
+                    external_order_id=ext_id,
+                    aggregator_status='ACCEPTED',
+                    customer_name=f'Test {provider.title()} Guest',
+                    payment_mode='AGGREGATOR',
+                )
+                _create_kot_with_items(order, [{'menu_item_id': str(first_item.id), 'quantity': 1}], actor=request.user)
+            return Response(_serialize_order(order), status=status.HTTP_201_CREATED)
+
+        return Response({'detail': 'Unsupported aggregator action.'}, status=status.HTTP_400_BAD_REQUEST)
 
