@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "astro build && npm run check:prod",
+    "build": "astro build && node scripts/generate-headers.mjs && npm run check:prod",
     "preview": "astro preview",
     "check:prod": "node --experimental-strip-types scripts/verify-build.mjs",
     "test": "node --experimental-strip-types scripts/verify-build.mjs"

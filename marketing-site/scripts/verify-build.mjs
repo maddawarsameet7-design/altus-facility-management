@@ -145,16 +145,19 @@ function checkRobotsTxt() {
   }
 
   const content = fs.readFileSync(robotsPath, 'utf-8');
+  if (content.includes('Disallow: /')) {
+    errors.push('ROBOTS FAILURE: robots.txt must NOT disallow / (search engines must recrawl to see noindex tags).');
+  }
+  if (!content.includes('Allow: /')) {
+    errors.push('ROBOTS FAILURE: robots.txt must include Allow: /.');
+  }
   if (noindexOn || isStaging) {
-    if (!content.includes('Disallow: /')) {
-      errors.push('NOINDEX FAILURE: robots.txt must disallow all crawlers while NOINDEX is on.');
+    if (content.includes('Sitemap:')) {
+      errors.push('NOINDEX FAILURE: robots.txt should omit Sitemap while NOINDEX is on.');
     } else {
-      console.log('✓ robots.txt correctly disallows crawlers while NOINDEX is on.');
+      console.log('✓ robots.txt allows crawling (no Disallow: /) and omits Sitemap while NOINDEX is on.');
     }
   } else {
-    if (content.includes('Disallow: /') && !content.includes('Disallow: /privacy')) {
-      errors.push('INDEXABLE FAILURE: robots.txt disallows all crawling while NOINDEX is off.');
-    }
     if (!content.includes('Sitemap:')) {
       errors.push('INDEXABLE FAILURE: robots.txt does not link to sitemap!');
     } else {
@@ -296,11 +299,67 @@ function checkHtmlPages() {
   console.log(`✓ Inspected ${htmlFiles.length} HTML pages (SEO + Claims Guard).`);
 }
 
+function getAllSourceFiles(dir) {
+  let results = [];
+  if (!fs.existsSync(dir)) return results;
+  for (const file of fs.readdirSync(dir)) {
+    const fullPath = path.join(dir, file);
+    const stat = fs.statSync(fullPath);
+    if (stat.isDirectory()) results = results.concat(getAllSourceFiles(fullPath));
+    else if (/\.(astro|tsx|ts)$/.test(file)) results.push(fullPath);
+  }
+  return results;
+}
+
+function checkSourceFiles() {
+  console.log('\n[6/6] Running Claims Guard across src/...');
+  const srcDir = path.join(projectRoot, 'src');
+  const srcFiles = getAllSourceFiles(srcDir);
+
+  for (const filePath of srcFiles) {
+    const relPath = path.relative(projectRoot, filePath).replace(/\\/g, '/');
+    let raw = fs.readFileSync(filePath, 'utf-8');
+    // Strip JS/TS comments and <style> blocks
+    raw = raw
+      .replace(/\/\*[\s\S]*?\*\//g, ' ')
+      .replace(/^\s*\/\/.*$/gm, ' ')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ');
+
+    // In site.ts, exclude validateSiteConfig's own disallowedTokens list
+    if (relPath === 'src/config/site.ts') {
+      raw = raw.replace(/export function hasRealAddress[\s\S]*$/m, '');
+    }
+
+    const lower = raw.toLowerCase();
+    for (const phrase of BANNED_PHRASES) {
+      if (lower.includes(phrase) && !isApprovedMatch(phrase)) {
+        errors.push(`SOURCE CLAIMS GUARD (${relPath}): Banned phrase "${phrase}" found.`);
+      }
+    }
+
+    // Strip CSS utility / style strings before checking % and time figures in source
+    const textForNums = raw
+      .replace(/class(?:Name)?="[^"]*"/g, ' ')
+      .replace(/style=\{\{[^}]*\}\}/g, ' ')
+      .replace(/linear-gradient\([^)]*\)|radial-gradient\([^)]*\)/g, ' ');
+
+    const timeMatches =
+      textForNums.match(/\b\d+\s*(?:min|mins|minute|minutes|sec|secs|second|seconds|hr|hrs|hour|hours)\b/gi) || [];
+    for (const tm of timeMatches) {
+      if (!isApprovedMatch(tm)) {
+        errors.push(`SOURCE CLAIMS GUARD (${relPath}): Unapproved time figure "${tm}" found.`);
+      }
+    }
+  }
+  console.log(`✓ Inspected ${srcFiles.length} source files in src/.`);
+}
+
 await validateConfig();
 checkMailEnv();
 checkRobotsTxt();
 checkSitemap();
 checkHtmlPages();
+checkSourceFiles();
 
 console.log('\n====================================================');
 if (warnings.length > 0) {
