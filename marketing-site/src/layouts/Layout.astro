@@ -12,6 +12,7 @@ export interface Props {
   ogImage?: string;
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
   isDraftLegal?: boolean;
+  forceNoindex?: boolean;
   hideChrome?: boolean;
 }
 
@@ -23,12 +24,21 @@ const {
   ogImage = '/og-image.png',
   jsonLd,
   isDraftLegal = false,
+  forceNoindex = false,
   hideChrome = false,
 } = Astro.props;
 
-// Determine staging status: env STAGING=true sets noindex
+// NOINDEX flag: default ON ('true'). Switch NOINDEX=false only after content approval.
+const noindexFlag = (import.meta.env.NOINDEX ?? process.env.NOINDEX ?? 'true') !== 'false';
 const isStaging = import.meta.env.STAGING === 'true' || process.env.STAGING === 'true';
-const robotsDirective = isStaging ? 'noindex, nofollow' : 'index, follow';
+const shouldNoindex = noindexFlag || isStaging || isDraftLegal || forceNoindex;
+const robotsDirective = shouldNoindex ? 'noindex, nofollow' : 'index, follow';
+
+try {
+  Astro.response.headers.set('X-Robots-Tag', robotsDirective);
+} catch {
+  // static pre-render does not mutate response headers
+}
 
 // Construct clean canonical URL
 const siteUrl = siteConfig.url.replace(/\/+$/, '');

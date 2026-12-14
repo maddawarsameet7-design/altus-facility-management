@@ -4,6 +4,10 @@ import vercel from '@astrojs/vercel';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 
+const noindexOn = (process.env.NOINDEX ?? 'true') !== 'false';
+const showPosPage = process.env.SHOW_POS_PAGE === 'true';
+const posIndexable = process.env.POS_PAGE_INDEXABLE === 'true';
+
 // https://astro.build/config
 export default defineConfig({
   site: 'https://altsan.com',
@@ -19,9 +23,11 @@ export default defineConfig({
     react(),
     sitemap({
       filter: (page) => {
-        // Exclude draft legal pages until lawyer review confirmed
+        if (noindexOn) return false;
         const url = page.toLowerCase();
-        return !url.includes('/privacy') && !url.includes('/terms');
+        if (url.includes('/privacy') || url.includes('/terms')) return false;
+        if (url.includes('/restaurant-pos') && (!showPosPage || !posIndexable)) return false;
+        return true;
       }
     })
   ]
