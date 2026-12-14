@@ -234,7 +234,7 @@ export const StickyStoryTheater: React.FC = () => {
                         </div>
                       </div>
                       <div className="mt-5 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 font-mono text-xs text-white">
-                        Baner Society Gate • ±4.2m GPS Verified
+                        Sample Site Gate · GPS Check Active
                       </div>
                     </motion.div>
                   )}
@@ -255,9 +255,9 @@ export const StickyStoryTheater: React.FC = () => {
                         <span>18 / 18 DONE</span>
                       </div>
                       {[
-                        { zone: 'Wing A Lobby & Glass', time: '06:42 AM' },
-                        { zone: 'ICU Scrub Corridor', time: '07:15 AM' },
-                        { zone: 'Basement Waste Bay', time: '08:05 AM' },
+                        { zone: 'Wing A Lobby & Glass', time: 'Sample shift' },
+                        { zone: 'OPD Waiting Corridor', time: 'Sample shift' },
+                        { zone: 'Basement Waste Bay', time: 'Sample shift' },
                       ].map((row, i) => (
                         <motion.div
                           key={row.zone}
@@ -289,11 +289,11 @@ export const StickyStoryTheater: React.FC = () => {
                         <div className="flex items-center gap-3">
                           <Zap className="h-5 w-5 text-[#FF6B57]" />
                           <div>
-                            <div className="text-sm font-bold text-[#1A1512]">Baner Hub → Site Gate</div>
-                            <div className="text-xs text-[#1A1512]/65">KYC Standby Reliever</div>
+                            <div className="text-sm font-bold text-[#1A1512]">Standby Reliever Offer</div>
+                            <div className="text-xs text-[#1A1512]/65">Supervisor-assigned shift cover</div>
                           </div>
                         </div>
-                        <span className="font-mono text-sm font-extrabold text-[#1668E3]">11m 40s</span>
+                        <span className="font-mono text-xs font-semibold text-[#1668E3]">Sample data</span>
                       </div>
 
                       <div className="relative my-9 flex items-center">
@@ -324,13 +324,13 @@ export const StickyStoryTheater: React.FC = () => {
                       className="w-full space-y-3"
                     >
                       <div className="flex items-center gap-2 font-mono text-xs font-bold text-[#1668E3]">
-                        <FileCheck2 className="h-4 w-4" /> STATUTORY AUDIT PACK
+                        <FileCheck2 className="h-4 w-4" /> MONTHLY COMMITTEE REPORT (SAMPLE)
                       </div>
                       {[
-                        { label: 'GPS-Verified Shift Match', badge: '100.0%' },
-                        { label: 'EPFO ECR Challan PDF', badge: 'Attached' },
-                        { label: 'ESIC Contribution Receipt', badge: 'Attached' },
-                        { label: 'Phantom Shifts Billed', badge: '0%' },
+                        { label: 'GPS-Checked Shift Logs', badge: 'Included' },
+                        { label: 'Shift Photo Checklists', badge: 'Included' },
+                        { label: 'Reliever Coverage Summary', badge: 'Included' },
+                        { label: 'Site Ticket Status', badge: 'Included' },
                       ].map((item) => (
                         <div
                           key={item.label}
