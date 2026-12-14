@@ -2,7 +2,7 @@
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CookieBanner from '../components/CookieBanner.astro';
-import { siteConfig, hasRealAddress, hasRealServiceArea } from '../config/site';
+import { siteConfig, hasRealAddress, hasRealPhone, getAreaServed } from '../config/site';
 
 export interface Props {
   title: string;
@@ -46,7 +46,8 @@ const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canon
 const canonicalUrl = `${siteUrl}${normalizedPath === '/' ? '' : normalizedPath}`;
 const absoluteOgImage = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}`;
 
-// Base Organization Schema
+// Base Organization Schema (strictly from site.config.ts; omit empty fields)
+const areaServed = getAreaServed(siteConfig);
 const orgSchema: Record<string, unknown> = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
@@ -55,34 +56,34 @@ const orgSchema: Record<string, unknown> = {
   url: siteConfig.url,
   logo: `${siteUrl}/logo512.png`,
   email: siteConfig.email,
-  telephone: siteConfig.phone,
+  areaServed,
   sameAs: siteConfig.socialLinks.sameAs,
+  ...(hasRealPhone(siteConfig) ? { telephone: siteConfig.phone } : {}),
 };
 
-// Conditional LocalBusiness Schema (only if real address & service areas exist)
-const localBusinessSchema =
-  hasRealAddress(siteConfig) && hasRealServiceArea(siteConfig)
-    ? {
-        '@context': 'https://schema.org',
-        '@type': 'ProfessionalService',
-        name: siteConfig.name,
-        legalName: siteConfig.legalName,
-        url: siteConfig.url,
-        image: absoluteOgImage,
-        telephone: siteConfig.phone,
-        email: siteConfig.email,
-        openingHours: siteConfig.openingHours,
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: siteConfig.address.streetAddress,
-          addressLocality: siteConfig.address.addressLocality,
-          addressRegion: siteConfig.address.addressRegion,
-          postalCode: siteConfig.address.postalCode,
-          addressCountry: siteConfig.address.addressCountry,
-        },
-        areaServed: siteConfig.serviceAreas,
-      }
-    : null;
+// Conditional LocalBusiness Schema (only when real address exists)
+const localBusinessSchema = hasRealAddress(siteConfig)
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'ProfessionalService',
+      name: siteConfig.name,
+      legalName: siteConfig.legalName,
+      url: siteConfig.url,
+      image: absoluteOgImage,
+      email: siteConfig.email,
+      ...(hasRealPhone(siteConfig) ? { telephone: siteConfig.phone } : {}),
+      ...(siteConfig.openingHours ? { openingHours: siteConfig.openingHours } : {}),
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: siteConfig.address.streetAddress,
+        addressLocality: siteConfig.address.addressLocality,
+        addressRegion: siteConfig.address.addressRegion,
+        postalCode: siteConfig.address.postalCode,
+        addressCountry: siteConfig.address.addressCountry,
+      },
+      areaServed,
+    }
+  : null;
 ---
 
 <!doctype html>
