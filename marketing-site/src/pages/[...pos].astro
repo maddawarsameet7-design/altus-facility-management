@@ -3,14 +3,14 @@ import Layout from '../layouts/Layout.astro';
 import { siteConfig } from '../config/site';
 
 export function getStaticPaths() {
-  const showPosPage = (import.meta.env.SHOW_POS_PAGE ?? process.env.SHOW_POS_PAGE ?? 'false') === 'true';
+  const showPosPage = process.env.SHOW_POS_PAGE === 'true' || import.meta.env.SHOW_POS_PAGE === 'true';
   if (!showPosPage) {
     return [];
   }
   return [{ params: { pos: 'restaurant-pos' } }];
 }
 
-const posIndexable = (import.meta.env.POS_PAGE_INDEXABLE ?? process.env.POS_PAGE_INDEXABLE ?? 'false') === 'true';
+const posIndexable = process.env.POS_PAGE_INDEXABLE === 'true' || import.meta.env.POS_PAGE_INDEXABLE === 'true';
 const pageTitle = `Restaurant billing pilot | ${siteConfig.name}`;
 const pageDesc =
   "Early access for Altsan's restaurant billing pilot: menu and tables, kitchen tickets, GST bills and a day-end report.";
@@ -296,3 +296,4 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x0000000
   .form-status.is-error { color: #991B1B; }
   .form-status.is-success { color: #166534; }
 </style>
+

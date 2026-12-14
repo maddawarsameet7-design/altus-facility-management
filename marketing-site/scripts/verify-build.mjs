@@ -193,6 +193,9 @@ function checkSitemap() {
   if (!showPosPage && fs.existsSync(posHtmlPath)) {
     errors.push('POS VISIBILITY FAILURE: /restaurant-pos/index.html should not be emitted when SHOW_POS_PAGE=false.');
   }
+  if (showPosPage && !fs.existsSync(posHtmlPath)) {
+    errors.push('POS VISIBILITY FAILURE: /restaurant-pos/index.html was not emitted when SHOW_POS_PAGE=true.');
+  }
 }
 
 // ── 5. Page-by-Page HTML, SEO & Claims Guard Inspection ────────────────────
