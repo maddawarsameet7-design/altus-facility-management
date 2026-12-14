@@ -16,6 +16,7 @@ export interface AltsanLandingProps {
   phoneFormatted: string;
   nationalStatement: string;
   psaraDisclaimer: string;
+  showPosLink?: boolean;
 }
 
 export const AltsanLanding: React.FC<AltsanLandingProps> = ({
@@ -24,6 +25,7 @@ export const AltsanLanding: React.FC<AltsanLandingProps> = ({
   phoneFormatted,
   nationalStatement,
   psaraDisclaimer,
+  showPosLink = false,
 }) => {
   return (
     <div className="min-h-screen overflow-x-clip antialiased selection:bg-[#1668E3]/20 selection:text-[#101828]">
@@ -44,6 +46,7 @@ export const AltsanLanding: React.FC<AltsanLandingProps> = ({
         phoneFormatted={phoneFormatted}
         nationalStatement={nationalStatement}
         psaraDisclaimer={psaraDisclaimer}
+        showPosLink={showPosLink}
       />
     </div>
   );

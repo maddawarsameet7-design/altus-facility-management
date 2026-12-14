@@ -49,6 +49,7 @@ const faqSchema = {
     },
   ],
 };
+const showPosLink = (import.meta.env.SHOW_POS_PAGE ?? process.env.SHOW_POS_PAGE ?? 'false') === 'true';
 ---
 
 <Layout title={pageTitle} description={pageDesc} canonicalPath="/" jsonLd={faqSchema} hideChrome={true}>
@@ -59,5 +60,6 @@ const faqSchema = {
     phoneFormatted={siteConfig.phoneFormatted}
     nationalStatement={siteConfig.national_statement}
     psaraDisclaimer={siteConfig.claims.psaraExclusionDisclaimer}
+    showPosLink={showPosLink}
   />
 </Layout>
