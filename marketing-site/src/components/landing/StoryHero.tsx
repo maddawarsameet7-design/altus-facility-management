@@ -159,15 +159,12 @@ export const StoryHero: React.FC<{ appUrl: string; nationalStatement?: string }>
 
       {/* Top Micro Eyebrow */}
       <div className="relative z-20 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10">
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.4 }}
+        <div
           className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#0D1020]/55 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#FAF3E0]/90 backdrop-blur-md"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B57]" />
           <span>{nationalStatement || 'Managed Housekeeping'}</span>
-        </motion.div>
+        </div>
       </div>
 
       {/* Layer 3: Giant Edge-to-Edge Wordmark + 3D Hummingbird Flying From the Dusk Horizon */}
@@ -193,24 +190,6 @@ export const StoryHero: React.FC<{ appUrl: string; nationalStatement?: string }>
           className="absolute inset-0 z-10 flex items-center justify-center"
         >
           <motion.div
-            initial={{
-              scale: 0.14,
-              x: -200,
-              y: 95,
-              rotate: -16,
-              opacity: 0,
-            }}
-            animate={{
-              scale: [0.14, 0.62, 1],
-              x: [-200, -35, 0],
-              y: [95, -18, 0],
-              rotate: [-16, -4, 0],
-              opacity: [0, 0.95, 1],
-            }}
-            transition={{
-              duration: 2.0,
-              ease: [0.16, 1, 0.3, 1],
-            }}
             style={{ y: birdParallaxY }}
             className="relative h-full w-full"
           >
@@ -282,28 +261,19 @@ export const StoryHero: React.FC<{ appUrl: string; nationalStatement?: string }>
           {/* Bottom-Left: Editorial Headline + Dual Pill CTAs */}
           <div className="lg:col-span-6">
             <div className="overflow-hidden">
-              <motion.h1
-                initial={{ y: 48, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 100, damping: 20, delay: 0.7 }}
+              <h1
                 className="font-serif-editorial text-4xl font-normal tracking-[-0.02em] text-[#FAF3E0] sm:text-5xl lg:text-[3.4rem] lg:leading-[1.06]"
               >
                 Housekeeping you can see at work.
-              </motion.h1>
+              </h1>
             </div>
-            <motion.p
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ type: 'spring', stiffness: 100, damping: 20, delay: 0.9 }}
+            <p
               className="mt-3 max-w-md text-sm leading-relaxed text-[#FAF3E0]/80 sm:text-base"
             >
               GPS-checked attendance and photo checklists for every shift.
-            </motion.p>
+            </p>
 
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ type: 'spring', stiffness: 100, damping: 20, delay: 1.05 }}
+            <div
               className="mt-6 flex flex-wrap items-center gap-3"
             >
               <motion.a
@@ -325,14 +295,11 @@ export const StoryHero: React.FC<{ appUrl: string; nationalStatement?: string }>
                 <span>Sign in</span>
                 <ArrowUpRight className="h-4 w-4 text-[#FF8573]" />
               </a>
-            </motion.div>
+            </div>
           </div>
 
           {/* Bottom-Right: Dark Frosted Glass Operational Pillars (no invented numbers) */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 100, damping: 20, delay: 1.1 }}
+          <div
             className="grid gap-3 sm:grid-cols-3 lg:col-span-6"
           >
             <motion.div
@@ -394,7 +361,7 @@ export const StoryHero: React.FC<{ appUrl: string; nationalStatement?: string }>
                 No security or PSARA guards
               </div>
             </motion.div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>
