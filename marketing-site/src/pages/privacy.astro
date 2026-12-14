@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { siteConfig } from '../config/site';
+import { siteConfig, hasRealAddress, hasRealPhone } from '../config/site';
 
 const pageTitle = `Privacy Policy (Draft) | ${siteConfig.name}`;
 const pageDesc =
@@ -74,9 +74,9 @@ const pageDesc =
       <address class="contact-box">
         <strong>{siteConfig.legalName}</strong><br />
         Attention: Operational Compliance<br />
-        Email: <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a><br />
-        Phone: <a href={`tel:${siteConfig.phone}`}>{siteConfig.phoneFormatted}</a><br />
-        Address: {siteConfig.address.streetAddress}, {siteConfig.address.addressLocality}, {siteConfig.address.addressRegion} — {siteConfig.address.postalCode}
+        Email: <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
+        {hasRealPhone(siteConfig) && (<><br />Phone: <a href={`tel:${siteConfig.phone}`}>{siteConfig.phoneFormatted}</a></>)}
+        {hasRealAddress(siteConfig) && (<><br />Address: {siteConfig.address.streetAddress}, {siteConfig.address.addressLocality}, {siteConfig.address.addressRegion} — {siteConfig.address.postalCode}</>)}
       </address>
     </div>
   </section>

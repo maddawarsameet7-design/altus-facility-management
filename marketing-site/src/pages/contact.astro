@@ -1,11 +1,11 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import ContactForm from '../components/ContactForm.astro';
-import { siteConfig } from '../config/site';
+import { siteConfig, hasRealAddress, hasRealPhone } from '../config/site';
 
-const pageTitle = `Contact & Staffing Inquiries | ${siteConfig.name}`;
+const pageTitle = `Request a Pilot & Contact | ${siteConfig.name}`;
 const pageDesc =
-  'Get in touch with Altsan for housekeeping proposals, facility walkthroughs, and operational inquiries. Direct contact info and responsive staffing support.';
+  'Request a managed housekeeping pilot for your housing society, hospital, or office across India.';
 ---
 
 <Layout title={pageTitle} description={pageDesc} canonicalPath="/contact">
@@ -31,58 +31,65 @@ const pageDesc =
           </p>
 
           <div class="info-blocks">
-            <div class="info-item">
-              <div class="info-icon">📍</div>
-              <div class="info-text">
-                <strong>Office Address</strong>
-                <p>
-                  {siteConfig.legalName}<br />
-                  {siteConfig.address.streetAddress}, {siteConfig.address.addressLocality}<br />
-                  {siteConfig.address.addressRegion} — {siteConfig.address.postalCode}, {siteConfig.address.addressCountry}
-                </p>
+            {hasRealAddress(siteConfig) && (
+              <div class="info-item">
+                <div class="info-text">
+                  <strong>Office Address</strong>
+                  <p>
+                    {siteConfig.legalName}<br />
+                    {siteConfig.address.streetAddress}, {siteConfig.address.addressLocality}<br />
+                    {siteConfig.address.addressRegion} — {siteConfig.address.postalCode}, {siteConfig.address.addressCountry}
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
+
+            {hasRealPhone(siteConfig) && (
+              <div class="info-item">
+                <div class="info-text">
+                  <strong>Telephone</strong>
+                  <p>
+                    <a href={`tel:${siteConfig.phone}`}>{siteConfig.phoneFormatted}</a>
+                  </p>
+                  {siteConfig.openingHours && (
+                    <span class="subtext">Available {siteConfig.openingHours}</span>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div class="info-item">
-              <div class="info-icon">📞</div>
-              <div class="info-text">
-                <strong>Telephone</strong>
-                <p>
-                  <a href={`tel:${siteConfig.phone}`}>{siteConfig.phoneFormatted}</a>
-                </p>
-                <span class="subtext">Available {siteConfig.openingHours}</span>
-              </div>
-            </div>
-
-            <div class="info-item">
-              <div class="info-icon">✉️</div>
               <div class="info-text">
                 <strong>Email Desk</strong>
                 <p>
                   <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
                 </p>
-                <span class="subtext">Responses typically within 1 business day</span>
+                <span class="subtext">{siteConfig.legalName}</span>
               </div>
             </div>
 
-            <div class="info-item">
-              <div class="info-icon">🗺️</div>
-              <div class="info-text">
-                <strong>Current Service Coverage</strong>
-                <p>
-                  Active deployment hubs across {siteConfig.serviceAreas.join(' and ')}.
-                </p>
+            {siteConfig.national_statement && (
+              <div class="info-item">
+                <div class="info-text">
+                  <strong>Service Coverage</strong>
+                  <p>
+                    {siteConfig.national_statement}.
+                    {siteConfig.active_cities.length > 0 && (
+                      <span> Active cities: {siteConfig.active_cities.join(', ')}.</span>
+                    )}
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           <div class="app-redirect-box">
             <h4>Existing Client or Worker?</h4>
             <p>
-              Staff and registered society committee members can access the operational dashboard:
+              Staff and registered committee members can access the operational portal:
             </p>
             <a href={siteConfig.appUrl} class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer">
-              Open Altsan App →
+              Sign in →
             </a>
           </div>
         </div>

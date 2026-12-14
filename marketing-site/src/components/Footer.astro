@@ -1,7 +1,8 @@
 ---
-import { siteConfig } from '../config/site';
+import { siteConfig, hasRealAddress, hasRealPhone } from '../config/site';
 
 const currentYear = new Date().getFullYear();
+const showPosPage = (import.meta.env.SHOW_POS_PAGE ?? process.env.SHOW_POS_PAGE ?? 'false') === 'true';
 ---
 
 <footer class="site-footer">
@@ -22,7 +23,7 @@ const currentYear = new Date().getFullYear();
         {siteConfig.description}
       </p>
       <div class="psara-disclaimer">
-        ℹ️ <strong>Scope Notice:</strong> {siteConfig.claims.psaraExclusionDisclaimer}
+        <strong>Scope Notice:</strong> {siteConfig.claims.psaraExclusionDisclaimer}
       </div>
     </div>
 
@@ -36,6 +37,7 @@ const currentYear = new Date().getFullYear();
         <li><a href="/about">About Us</a></li>
         <li><a href="/faq">Frequently Asked Questions</a></li>
         <li><a href="/contact">Inquiries & Contact</a></li>
+        {showPosPage && <li><a href="/restaurant-pos">Restaurant billing pilot</a></li>}
       </ul>
     </div>
 
@@ -44,18 +46,33 @@ const currentYear = new Date().getFullYear();
       <h3 class="footer-heading">Operational Contact</h3>
       <address class="footer-contact">
         <p><strong>{siteConfig.legalName}</strong></p>
-        <p>{siteConfig.address.streetAddress}, {siteConfig.address.addressLocality}</p>
-        <p>{siteConfig.address.addressRegion} — {siteConfig.address.postalCode}</p>
-        <p class="contact-line">
-          Email: <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
-        </p>
-        <p class="contact-line">
-          Phone: <a href={`tel:${siteConfig.phone}`}>{siteConfig.phoneFormatted}</a>
-        </p>
-        <p class="service-hours">Hours: {siteConfig.openingHours}</p>
-        <p class="service-areas">
-          Active Service Hubs: {siteConfig.serviceAreas.join(', ')}
-        </p>
+        {hasRealAddress(siteConfig) && (
+          <>
+            <p>{siteConfig.address.streetAddress}, {siteConfig.address.addressLocality}</p>
+            <p>{siteConfig.address.addressRegion} — {siteConfig.address.postalCode}</p>
+          </>
+        )}
+        {siteConfig.email && (
+          <p class="contact-line">
+            Email: <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
+          </p>
+        )}
+        {hasRealPhone(siteConfig) && (
+          <p class="contact-line">
+            Phone: <a href={`tel:${siteConfig.phone}`}>{siteConfig.phoneFormatted}</a>
+          </p>
+        )}
+        {siteConfig.openingHours && (
+          <p class="service-hours">Hours: {siteConfig.openingHours}</p>
+        )}
+        {siteConfig.national_statement && (
+          <p class="service-areas">{siteConfig.national_statement}</p>
+        )}
+        {siteConfig.active_cities.length > 0 && (
+          <p class="service-areas">
+            Cities: {siteConfig.active_cities.join(', ')}
+          </p>
+        )}
       </address>
     </div>
   </div>
