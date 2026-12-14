@@ -37,7 +37,7 @@ export const AltsanLanding: React.FC<AltsanLandingProps> = ({
       <CommandPortalHero />
       <StickyStoryTheater />
       <ComparisonCurtainHero />
-      <HorizontalFilmstripHero />
+      <HorizontalFilmstripHero nationalStatement={nationalStatement} />
       <ImpactAndSectors />
       <FaqSection />
       <ClosingHeroAndFooter

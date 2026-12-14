@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   motion,
   useScroll,
@@ -7,7 +7,8 @@ import {
   useMotionValue,
 } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, ShieldCheck, Clock, Sparkles } from 'lucide-react';
-import SculptureHero from '../ui/liquid-sculpture-hero';
+
+const SculptureHero = lazy(() => import('../ui/liquid-sculpture-hero'));
 
 const DUST_MOTES = [
   { left: '18%', top: '34%', delay: 0, duration: 5.5 },
@@ -22,6 +23,31 @@ export const StoryHero: React.FC<{ appUrl: string; nationalStatement?: string }>
   nationalStatement = 'Serving clients across India',
 }) => {
   const heroRef = useRef<HTMLDivElement>(null);
+  const [enableCanvas, setEnableCanvas] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const wideScreen = window.matchMedia('(min-width: 900px)').matches;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!wideScreen || reducedMotion) return undefined;
+
+    let cancelled = false;
+    const activate = () => {
+      if (!cancelled) setEnableCanvas(true);
+    };
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(activate, { timeout: 1500 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(id);
+      };
+    }
+    const timer = window.setTimeout(activate, 1200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -70,16 +96,31 @@ export const StoryHero: React.FC<{ appUrl: string; nationalStatement?: string }>
       <motion.div
         aria-hidden="true"
         style={{ y: bgY, scale: bgScale }}
-        initial={{ scale: 1.14, opacity: 0.7 }}
-        animate={{ scale: 1.04, opacity: 1 }}
-        transition={{ duration: 2.2, ease: [0.16, 1, 0.3, 1] }}
         className="pointer-events-none absolute inset-0 z-0"
       >
-        <img
-          src="/assets/sculpture/dusk-mountains.jpg"
-          alt=""
-          className="h-full w-full object-cover object-center"
-        />
+        <picture>
+          <source
+            type="image/avif"
+            media="(max-width: 767px)"
+            srcSet="/assets/sculpture/dusk-mountains-mobile.avif"
+          />
+          <source
+            type="image/webp"
+            media="(max-width: 767px)"
+            srcSet="/assets/sculpture/dusk-mountains-mobile.webp"
+          />
+          <source type="image/avif" srcSet="/assets/sculpture/dusk-mountains.avif" />
+          <source type="image/webp" srcSet="/assets/sculpture/dusk-mountains.webp" />
+          <img
+            src="/assets/sculpture/dusk-mountains.jpg"
+            alt=""
+            width={1440}
+            height={810}
+            fetchPriority="high"
+            decoding="sync"
+            className="h-full w-full object-cover object-center"
+          />
+        </picture>
         {/* Deep Twilight Vignette for crisp text legibility */}
         <div className="absolute inset-0 bg-gradient-to-b from-[#090B14]/70 via-[#0E1122]/30 to-[#090B12]/90" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#090B12]/65 via-transparent to-[#090B12]/55" />
@@ -178,40 +219,59 @@ export const StoryHero: React.FC<{ appUrl: string; nationalStatement?: string }>
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 m-auto h-72 w-72 rounded-full bg-radial from-[#FF6B57]/30 via-[#1668E3]/20 to-transparent blur-3xl"
             />
-            <SculptureHero
-              src="/assets/sculpture/hummingbird-3d.png"
-              darkSrc="/assets/sculpture/hummingbird-3d.png"
-              mobileSrc="/assets/sculpture/hummingbird-3d.png"
-              mobileDarkSrc="/assets/sculpture/hummingbird-3d.png"
-              imageAlt="Interactive liquid-particle 3D Altsan hummingbird flying out of the sunset mountain horizon"
-              showNav={false}
-              showCredit={false}
-              theme="dark"
-              themeToggle={false}
-              loadFonts={false}
-              background="transparent"
-              darkBackground="transparent"
-              backdropText=""
-              eyebrow=""
-              headline=""
-              body=""
-              hint=""
-              hintTouch=""
-              primaryCta={{ label: '', href: '' }}
-              secondaryCta={{ label: '', href: '' }}
-              height="100%"
-              sculptureScale={0.85}
-              mobileSculptureScale={0.95}
-              sculptureY={-4}
-              particleDensity={1.35}
-              dotSize={1.15}
-              strength={1.3}
-              liquid={1.25}
-              ambient={true}
-              ambientIntensity={0.6}
-              intro={true}
-              style={{ position: 'absolute', inset: 0, background: 'transparent' }}
-            />
+            {!enableCanvas && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <picture>
+                  <source type="image/webp" srcSet="/assets/sculpture/hummingbird-hero.webp" />
+                  <img
+                    src="/assets/sculpture/hummingbird-hero.png"
+                    alt="Altsan 3D hummingbird mark"
+                    width={320}
+                    height={320}
+                    decoding="async"
+                    className="h-56 w-56 object-contain sm:h-72 sm:w-72"
+                  />
+                </picture>
+              </div>
+            )}
+            {enableCanvas && (
+              <Suspense fallback={null}>
+                <SculptureHero
+                  src="/assets/sculpture/hummingbird-3d.png"
+                  darkSrc="/assets/sculpture/hummingbird-3d.png"
+                  mobileSrc="/assets/sculpture/hummingbird-3d.png"
+                  mobileDarkSrc="/assets/sculpture/hummingbird-3d.png"
+                  imageAlt="Altsan 3D hummingbird mark"
+                  showNav={false}
+                  showCredit={false}
+                  theme="dark"
+                  themeToggle={false}
+                  loadFonts={false}
+                  background="transparent"
+                  darkBackground="transparent"
+                  backdropText=""
+                  eyebrow=""
+                  headline=""
+                  body=""
+                  hint=""
+                  hintTouch=""
+                  primaryCta={{ label: '', href: '' }}
+                  secondaryCta={{ label: '', href: '' }}
+                  height="100%"
+                  sculptureScale={0.85}
+                  mobileSculptureScale={0.95}
+                  sculptureY={-4}
+                  particleDensity={1.35}
+                  dotSize={1.15}
+                  strength={1.3}
+                  liquid={1.25}
+                  ambient={true}
+                  ambientIntensity={0.6}
+                  intro={true}
+                  style={{ position: 'absolute', inset: 0, background: 'transparent' }}
+                />
+              </Suspense>
+            )}
           </motion.div>
         </motion.div>
       </div>

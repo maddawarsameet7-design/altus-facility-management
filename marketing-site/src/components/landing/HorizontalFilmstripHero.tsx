@@ -37,8 +37,13 @@ const FILMSTRIP_CARDS = [
   },
 ];
 
-export const HorizontalFilmstripHero: React.FC = () => {
+export const HorizontalFilmstripHero: React.FC<{ nationalStatement?: string }> = ({
+  nationalStatement = '',
+}) => {
   const runwayRef = useRef<HTMLDivElement>(null);
+  const headingText = nationalStatement?.trim()
+    ? `Housekeeping for societies, hospitals, and offices — ${nationalStatement.trim()}`
+    : 'Housekeeping for societies, hospitals and offices';
 
   const { scrollYProgress } = useScroll({
     target: runwayRef,
@@ -66,8 +71,7 @@ export const HorizontalFilmstripHero: React.FC = () => {
               transition={{ type: 'spring', stiffness: 100, damping: 20 }}
               className="font-serif-editorial mt-3 text-4xl font-normal tracking-[-0.02em] sm:text-5xl"
             >
-              Built for societies, hospitals,{' '}
-              <span className="italic text-[#FF6B57]">and offices across India.</span>
+              {headingText}
             </motion.h2>
           </div>
         </div>
