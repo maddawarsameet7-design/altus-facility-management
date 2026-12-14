@@ -83,6 +83,8 @@ const BANNED_PHRASES = [
   'guaranteed',
   'integrated with swiggy',
   'integrated with zomato',
+  'fonts.googleapis.com',
+  'fonts.gstatic.com',
 ];
 
 function stripNonVisibleTags(html) {

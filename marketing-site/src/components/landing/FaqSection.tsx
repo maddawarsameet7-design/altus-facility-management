@@ -40,11 +40,7 @@ export const FaqSection: React.FC = () => {
   return (
     <section id="faq" className="bg-[#FAF3E0] py-16 sm:py-24 text-[#1A1512]">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-10">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ type: 'spring', stiffness: 100, damping: 20 }}
+        <div
           className="mb-12 text-center"
         >
           <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#1668E3]">
@@ -54,18 +50,14 @@ export const FaqSection: React.FC = () => {
             Clear answers for{' '}
             <span className="italic text-[#1668E3]">committees &amp; facility heads.</span>
           </h2>
-        </motion.div>
+        </div>
 
         <div className="space-y-3">
           {FAQS.map((item, idx) => {
             const isOpen = openIndex === idx;
             return (
-              <motion.div
+              <div
                 key={item.q}
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ type: 'spring', stiffness: 120, damping: 20, delay: idx * 0.04 }}
                 className={`overflow-hidden rounded-2xl border transition-colors ${
                   isOpen
                     ? 'border-[#1668E3]/35 bg-white shadow-md'
@@ -107,7 +99,7 @@ export const FaqSection: React.FC = () => {
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </motion.div>
+              </div>
             );
           })}
         </div>

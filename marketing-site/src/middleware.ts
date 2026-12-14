@@ -14,3 +14,4 @@ export const onRequest = defineMiddleware(async (context, next) => {
   response.headers.set('X-Robots-Tag', tag);
   return response;
 });
+

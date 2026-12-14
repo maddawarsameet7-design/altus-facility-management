@@ -1294,18 +1294,9 @@ const Arrow = () => (
    Component
    ──────────────────────────────────────────────────────────────────── */
 
-let fontsInjected = false
+let fontsInjected = true
 function injectFonts() {
-  if (fontsInjected || typeof document === "undefined") return
-  fontsInjected = true
-  const id = "sh-fonts"
-  if (document.getElementById(id)) return
-  const l = document.createElement("link")
-  l.id = id
-  l.rel = "stylesheet"
-  l.href =
-    "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap"
-  document.head.appendChild(l)
+  // Self-hosted fonts only; external font CDN disabled.
 }
 
 function renderHeadline(text: string, accent: string) {

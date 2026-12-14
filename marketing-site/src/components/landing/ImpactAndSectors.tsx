@@ -48,11 +48,7 @@ export const ImpactAndSectors: React.FC = () => {
       className="bg-[#FAF3E0] py-24 sm:py-32 text-[#1A1512]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ type: 'spring', stiffness: 100, damping: 20 }}
+        <div
           className="border-b border-[#1A1512]/12 pb-12"
         >
           <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#1A1512]/60">
@@ -68,7 +64,7 @@ export const ImpactAndSectors: React.FC = () => {
               Housekeeping and facility upkeep only; no security guards or PSARA-licensed services
             </span>
           </div>
-        </motion.div>
+        </div>
 
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {SECTORS.map((sec, idx) => (
@@ -76,10 +72,6 @@ export const ImpactAndSectors: React.FC = () => {
               key={sec.title}
               href={sec.href}
               style={idx === 1 ? { y: centerCardY } : undefined}
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ type: 'spring', stiffness: 100, damping: 20, delay: idx * 0.08 }}
               whileHover={{ y: -8 }}
               className="group flex flex-col justify-between overflow-hidden rounded-[2rem] border border-[#1A1512]/10 bg-white/90 shadow-sm transition-shadow hover:shadow-xl"
             >

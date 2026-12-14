@@ -115,16 +115,12 @@ export const CommandPortalHero: React.FC = () => {
                 </span>
               </div>
               <div className="overflow-hidden">
-                <motion.h2
-                  initial={{ y: 40, opacity: 0 }}
-                  whileInView={{ y: 0, opacity: 1 }}
-                  viewport={{ once: true, amount: 0.3 }}
-                  transition={{ type: 'spring', stiffness: 100, damping: 20 }}
+                <h2
                   className="font-serif-editorial mt-3 text-4xl font-normal tracking-[-0.02em] text-white sm:text-5xl lg:text-6xl"
                 >
                   Every site, every shift,{' '}
                   <span className="italic text-[#60A5FA]">clearly tracked.</span>
-                </motion.h2>
+                </h2>
               </div>
             </div>
 
@@ -219,7 +215,7 @@ export const CommandPortalHero: React.FC = () => {
                 </span>
               </div>
 
-              <AnimatePresence mode="wait">
+              <AnimatePresence initial={false} mode="wait">
                 <motion.div
                   key={`roster-${sector}`}
                   initial={{ opacity: 0, y: 12 }}
@@ -228,12 +224,9 @@ export const CommandPortalHero: React.FC = () => {
                   transition={{ type: 'spring', stiffness: 160, damping: 22 }}
                   className="space-y-3"
                 >
-                  {current.roster.map((staff, idx) => (
+                  {current.roster.map((staff) => (
                     <motion.div
                       key={staff.name}
-                      initial={{ opacity: 0, x: -16 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ type: 'spring', stiffness: 180, damping: 20, delay: idx * 0.08 }}
                       whileHover={{ x: 4, backgroundColor: 'rgba(255,255,255,0.09)' }}
                       className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3.5 transition-colors"
                     >

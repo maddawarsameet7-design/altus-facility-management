@@ -64,15 +64,11 @@ export const HorizontalFilmstripHero: React.FC<{ nationalStatement?: string }> =
             Where We Work
           </span>
           <div className="overflow-hidden">
-            <motion.h2
-              initial={{ y: 36, opacity: 0 }}
-              whileInView={{ y: 0, opacity: 1 }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ type: 'spring', stiffness: 100, damping: 20 }}
+            <h2
               className="font-serif-editorial mt-3 text-4xl font-normal tracking-[-0.02em] sm:text-5xl"
             >
               {headingText}
-            </motion.h2>
+            </h2>
           </div>
         </div>
 

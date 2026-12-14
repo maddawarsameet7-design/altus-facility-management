@@ -25,3 +25,4 @@ npm run build
 ```
 
 Runs `astro build`, generates `X-Robots-Tag` headers (`scripts/generate-headers.mjs`), and runs `scripts/verify-build.mjs` (validating `site.config.ts`, `robots.txt`, sitemap exclusions, and the `claims.json` Claims Guard across both `src/` and `dist/client/`).
+

@@ -27,16 +27,12 @@ export const ClosingHeroAndFooter: React.FC<ClosingProps> = ({
       {/* Closing Editorial Hero CTA */}
       <section className="bg-[#FAF3E0] pb-24 pt-6 sm:pb-32">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-10">
-          <motion.div
+          <div
             onMouseMove={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
               setSpot({ x: e.clientX - r.left, y: e.clientY - r.top, active: true });
             }}
             onMouseLeave={() => setSpot((prev) => ({ ...prev, active: false }))}
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ type: 'spring', stiffness: 100, damping: 20 }}
             className="relative overflow-hidden rounded-[2.5rem] bg-[#1A1512] px-6 py-16 text-center text-[#FAF3E0] shadow-2xl sm:px-14 sm:py-20"
           >
             <div
@@ -76,7 +72,7 @@ export const ClosingHeroAndFooter: React.FC<ClosingProps> = ({
                 </a>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 

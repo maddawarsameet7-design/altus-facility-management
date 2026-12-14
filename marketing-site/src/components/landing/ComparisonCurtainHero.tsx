@@ -23,15 +23,11 @@ export const ComparisonCurtainHero: React.FC = () => {
               Interactive Comparison
             </span>
             <div className="overflow-hidden">
-              <motion.h2
-                initial={{ y: 36, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 1 }}
-                viewport={{ once: true, amount: 0.3 }}
-                transition={{ type: 'spring', stiffness: 100, damping: 20 }}
+              <h2
                 className="font-serif-editorial mt-3 text-4xl font-normal tracking-[-0.02em] sm:text-5xl"
               >
                 Drag to compare <span className="italic text-[#1668E3]">old vs. verified.</span>
-              </motion.h2>
+              </h2>
             </div>
           </div>
 

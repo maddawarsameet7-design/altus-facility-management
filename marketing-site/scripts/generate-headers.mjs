@@ -58,3 +58,4 @@ if (fs.existsSync(vercelConfigPath)) {
 }
 
 console.log(`Generated X-Robots-Tag headers (NOINDEX=${noindexOn} -> ${globalTag}).`);
+

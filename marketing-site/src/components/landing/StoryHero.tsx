@@ -201,6 +201,7 @@ export const StoryHero: React.FC<{ appUrl: string; nationalStatement?: string }>
             {!enableCanvas && (
               <div className="absolute inset-0 flex items-center justify-center">
                 <picture>
+                  <source type="image/avif" srcSet="/assets/sculpture/hummingbird-hero.avif" />
                   <source type="image/webp" srcSet="/assets/sculpture/hummingbird-hero.webp" />
                   <img
                     src="/assets/sculpture/hummingbird-hero.png"
