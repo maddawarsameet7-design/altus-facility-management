@@ -60,14 +60,14 @@ export const Navbar: React.FC<NavbarProps> = ({ appUrl }) => {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-[13px] font-semibold text-white transition-all hover:bg-white/20"
             >
-              <span>Launch Web App</span>
+              <span>Sign in</span>
               <ArrowUpRight className="h-3.5 w-3.5 text-[#FF6B57]" />
             </a>
             <a
               href="/contact"
               className="inline-flex items-center rounded-full bg-[#FF6B57] px-4 py-1.5 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-[#E85642]"
             >
-              Request Proposal
+              Request a pilot
             </a>
           </div>
 

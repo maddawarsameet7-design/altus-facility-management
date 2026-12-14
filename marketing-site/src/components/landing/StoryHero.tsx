@@ -17,7 +17,10 @@ const DUST_MOTES = [
   { left: '48%', top: '64%', delay: 1.9, duration: 5.2 },
 ];
 
-export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
+export const StoryHero: React.FC<{ appUrl: string; nationalStatement?: string }> = ({
+  appUrl,
+  nationalStatement = 'Serving clients across India',
+}) => {
   const heroRef = useRef<HTMLDivElement>(null);
 
   const mouseX = useMotionValue(0);
@@ -122,7 +125,7 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
           className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#0D1020]/55 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#FAF3E0]/90 backdrop-blur-md"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B57]" />
-          <span>Pune &amp; PCMC • Managed Facility Staffing</span>
+          <span>{nationalStatement || 'Managed Housekeeping'}</span>
         </motion.div>
       </div>
 
@@ -225,8 +228,7 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
                 transition={{ type: 'spring', stiffness: 100, damping: 20, delay: 0.7 }}
                 className="font-serif-editorial text-4xl font-normal tracking-[-0.02em] text-[#FAF3E0] sm:text-5xl lg:text-[3.4rem] lg:leading-[1.06]"
               >
-                Precision ground staff,{' '}
-                <span className="italic text-[#FF8573]">verified in flight.</span>
+                Housekeeping you can see at work.
               </motion.h1>
             </div>
             <motion.p
@@ -235,8 +237,7 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
               transition={{ type: 'spring', stiffness: 100, damping: 20, delay: 0.9 }}
               className="mt-3 max-w-md text-sm leading-relaxed text-[#FAF3E0]/80 sm:text-base"
             >
-              Hardware-geofenced housekeeping, photo-verified hygiene audits, and
-              &lt;15-minute reliever dispatch for Pune &amp; PCMC societies, hospitals, and offices.
+              GPS-checked attendance and photo checklists for every shift.
             </motion.p>
 
             <motion.div
@@ -251,7 +252,7 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
                 whileTap={{ scale: 0.98 }}
                 className="group inline-flex items-center gap-2 rounded-full bg-[#FF6B57] px-6 py-3 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-[#E85642]"
               >
-                <span>Our Solutions &amp; Proposal</span>
+                <span>Request a pilot</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </motion.a>
 
@@ -261,13 +262,13 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/20"
               >
-                <span>Launch Web App</span>
+                <span>Sign in</span>
                 <ArrowUpRight className="h-4 w-4 text-[#FF8573]" />
               </a>
             </motion.div>
           </div>
 
-          {/* Bottom-Right: Dark Frosted Glass Telemetry Cards */}
+          {/* Bottom-Right: Dark Frosted Glass Operational Pillars (no invented numbers) */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
@@ -283,14 +284,14 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
               <div className="flex items-center justify-between">
                 <Sparkles className="h-4 w-4 text-[#60A5FA]" />
                 <span className="font-mono text-[10px] font-bold uppercase text-white/55">
-                  Fulfillment
+                  Attendance
                 </span>
               </div>
-              <div className="mt-3 font-serif-editorial text-3xl font-medium text-white">
-                99.4%
+              <div className="mt-3 font-serif-editorial text-xl font-medium text-white">
+                GPS check-in
               </div>
               <div className="mt-0.5 text-xs text-white/70">
-                Verified shift coverage
+                Workers clock in at your site
               </div>
             </motion.div>
 
@@ -303,14 +304,14 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
               <div className="flex items-center justify-between">
                 <Clock className="h-4 w-4 text-[#FF6B57]" />
                 <span className="font-mono text-[10px] font-bold uppercase text-white/55">
-                  Reliever
+                  Checklists
                 </span>
               </div>
-              <div className="mt-3 font-serif-editorial text-3xl font-medium text-white">
-                &lt; 15m
+              <div className="mt-3 font-serif-editorial text-xl font-medium text-white">
+                Photo proof
               </div>
               <div className="mt-0.5 text-xs text-white/70">
-                Baner &amp; Wakad hub dispatch
+                Zone photos per shift
               </div>
             </motion.div>
 
@@ -323,14 +324,14 @@ export const StoryHero: React.FC<{ appUrl: string }> = ({ appUrl }) => {
               <div className="flex items-center justify-between">
                 <ShieldCheck className="h-4 w-4 text-emerald-400" />
                 <span className="font-mono text-[10px] font-bold uppercase text-white/55">
-                  Trust
+                  Scope
                 </span>
               </div>
-              <div className="mt-3 font-serif-editorial text-3xl font-medium text-white">
-                100%
+              <div className="mt-3 font-serif-editorial text-xl font-medium text-white">
+                Upkeep only
               </div>
               <div className="mt-0.5 text-xs text-white/70">
-                Aadhaar &amp; Police KYC
+                No security or PSARA guards
               </div>
             </motion.div>
           </motion.div>

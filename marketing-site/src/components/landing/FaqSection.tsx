@@ -9,28 +9,28 @@ interface FaqItem {
 
 const FAQS: FaqItem[] = [
   {
-    q: 'How does your under-15-minute reliever dispatch work?',
-    a: 'We maintain standby pools of Aadhaar & police-verified relievers at local Pune & PCMC hubs in Baner, Wakad, Hinjawadi, and Kharadi. If an assigned staff member misses check-in or calls in sick, our hub dispatches a trained replacement directly to your gate—typically within 11 to 15 minutes.',
+    q: 'How does the reliever workflow handle absences?',
+    a: 'When an assigned worker is absent or on leave, supervisors send a reliever offer to available standby staff for your site.',
   },
   {
-    q: 'How do you prevent proxy attendance and phantom billing?',
-    a: 'Staff clock-in buttons remain locked on their mobile app until they physically enter your 15m–30m property geofence. Every shift begins with a live selfie inside the boundary, and monthly GST invoices reconcile 1:1 with verified GPS logs.',
+    q: 'How does GPS-checked attendance work?',
+    a: 'Workers clock in and out using the mobile app with a GPS check at your site, so committees and facility heads see verified shift logs.',
   },
   {
     q: 'Does Altsan provide security guards or PSARA-licensed personnel?',
-    a: 'No. Altsan provides dedicated housekeeping, common-area sanitation, and facility upkeep services only. We intentionally exclude private security guards so your cleaning crews remain 100% focused on hygiene and never overlap with PSARA guard duties.',
+    a: 'No. Altsan provides housekeeping and facility upkeep only; no security guards or PSARA-licensed services.',
   },
   {
-    q: 'What statutory compliance proof is included each month?',
-    a: 'Every monthly billing cycle includes an audit-ready compliance pack containing EPFO ECR challans, ESIC payment receipts, GST tax invoices, and access to each deployed worker’s verified KYC vault.',
+    q: 'What reporting is shared with the committee or facility head?',
+    a: 'Every month, committees and facility heads receive a structured report covering GPS attendance logs, shift photo checklists, and resolved site tickets.',
   },
   {
-    q: 'How quickly can we transition from our current agency?',
-    a: 'After a 20-minute site walk in Pune or PCMC to map your wings, basements, and shift timings, we complete KYC onboarding and deploy your dedicated crew within 5 to 7 days with zero service gap.',
+    q: 'How do we request a pilot for our site?',
+    a: 'Use the Request a pilot form with your site details and shift requirements. Our operations team will schedule an assessment and share a tailored plan.',
   },
   {
-    q: 'How do society committees and facility managers monitor daily quality?',
-    a: 'You get real-time access to the Altsan Web App (app.altsan.com) featuring live attendance headcount, timestamped before-and-after cleaning photos, weekly supervisor inspection scores, and resident ticket resolution tracking.',
+    q: 'How do committees and facility heads monitor daily checklists?',
+    a: 'Signed-in clients can view daily shift attendance, timestamped common-area checklist photos, and open site tickets in the web portal.',
   },
 ];
 

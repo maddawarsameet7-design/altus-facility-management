@@ -7,41 +7,29 @@ const SECTORS = [
     icon: <Building2 className="h-5 w-5 text-[#1668E3]" />,
     tag: 'Residential',
     title: 'Housing Societies (RWAs)',
-    desc: 'Wing lobbies, basements, clubhouses, and podium decks maintained with resident ticket SLAs and transparent committee billing.',
+    desc: 'Wing lobbies, basements, clubhouses, and common decks with GPS-checked attendance and monthly committee reports.',
     href: '/for-societies',
     image: '/assets/sectors/rwa-lobby.jpg',
-    imageAlt: 'Spotless modern residential society lobby and landscaped courtyard in Pune',
+    imageAlt: 'Illustrative image of a residential society lobby',
   },
   {
     icon: <HeartPulse className="h-5 w-5 text-[#FF6B57]" />,
     tag: 'Healthcare',
     title: 'Hospitals & Clinics',
-    desc: 'Sterile-zone sanitation for ICUs, OPDs, diagnostic wings, and patient wards with round-the-clock rotational rosters.',
+    desc: 'OPD areas, waiting lounges, corridors, and washrooms cleaned on scheduled shift checklists with photo logs.',
     href: '/housekeeping',
     image: '/assets/sectors/hospital-wing.jpg',
-    imageAlt: 'Sanitized modern hospital reception and sterile limestone corridor',
+    imageAlt: 'Illustrative image of a hospital reception corridor',
   },
   {
     icon: <Briefcase className="h-5 w-5 text-emerald-700" />,
     tag: 'Commercial',
-    title: 'Corporate Campuses',
-    desc: 'Workstations, boardrooms, cafeterias, and reception floors across Hinjawadi, Baner, and Kharadi.',
+    title: 'Corporate Offices',
+    desc: 'Workstations, meeting rooms, pantries, and reception floors managed across India.',
     href: '/how-it-works',
     image: '/assets/sectors/corporate-atrium.jpg',
-    imageAlt: 'Contemporary corporate IT campus atrium and sunlit minimalist lounge',
+    imageAlt: 'Illustrative image of an office atrium',
   },
-];
-
-const HUBS = [
-  'Baner',
-  'Balewadi',
-  'Wakad',
-  'Hinjawadi',
-  'Aundh',
-  'Kharadi',
-  'Pimple Saudagar',
-  'Viman Nagar',
-  'PCMC',
 ];
 
 export const ImpactAndSectors: React.FC = () => {
@@ -60,7 +48,6 @@ export const ImpactAndSectors: React.FC = () => {
       className="bg-[#FAF3E0] py-24 sm:py-32 text-[#1A1512]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-        {/* Aurelia-style Uppercase Editorial Statement */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -69,21 +56,20 @@ export const ImpactAndSectors: React.FC = () => {
           className="border-b border-[#1A1512]/12 pb-12"
         >
           <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#1A1512]/60">
-            Not just staffing. A verified standard.
+            Managed Housekeeping Across India
           </p>
           <div className="mt-5 flex flex-wrap items-end justify-between gap-6">
             <h2 className="font-serif-editorial max-w-3xl text-4xl font-normal tracking-[-0.02em] sm:text-6xl sm:leading-[1.06]">
-              Tailored crews for Pune’s most demanding properties.
+              Housekeeping teams for societies, hospitals, and offices.
             </h2>
 
             <span className="inline-flex items-center gap-2 rounded-full border border-[#1A1512]/15 bg-white/80 px-4 py-2 text-xs font-semibold text-[#1A1512]">
               <ShieldAlert className="h-4 w-4 text-[#FF6B57]" />
-              Dedicated Housekeeping &amp; Sanitation — No PSARA Guard Overlap
+              Housekeeping and facility upkeep only; no security guards or PSARA-licensed services
             </span>
           </div>
         </motion.div>
 
-        {/* Asymmetrical 3-Card Sector Collage with Scroll Parallax */}
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {SECTORS.map((sec, idx) => (
             <motion.a
@@ -108,6 +94,9 @@ export const ImpactAndSectors: React.FC = () => {
                   <span className="absolute top-4 left-4 rounded-full bg-[#FAF3E0]/90 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#1A1512] backdrop-blur-sm">
                     {sec.tag}
                   </span>
+                  <span className="absolute bottom-3 right-3 rounded-full bg-[#1A1512]/75 px-2.5 py-0.5 font-mono text-[10px] text-[#FAF3E0]">
+                    Illustrative image
+                  </span>
                 </div>
 
                 <div className="p-7 pb-0">
@@ -128,21 +117,6 @@ export const ImpactAndSectors: React.FC = () => {
                 <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </div>
             </motion.a>
-          ))}
-        </div>
-
-        {/* Active Micro-Markets */}
-        <div className="mt-20 flex flex-wrap items-center justify-center gap-2.5">
-          <span className="mr-2 font-mono text-xs uppercase tracking-widest text-[#1A1512]/55">
-            Active Pune &amp; PCMC Hubs:
-          </span>
-          {HUBS.map((hub) => (
-            <span
-              key={hub}
-              className="rounded-full border border-[#1A1512]/12 bg-white/70 px-3.5 py-1 text-xs font-semibold text-[#1A1512]/80"
-            >
-              {hub}
-            </span>
           ))}
         </div>
       </div>

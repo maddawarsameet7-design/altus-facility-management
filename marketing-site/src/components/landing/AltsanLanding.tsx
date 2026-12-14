@@ -14,6 +14,7 @@ export interface AltsanLandingProps {
   appUrl: string;
   email: string;
   phoneFormatted: string;
+  nationalStatement: string;
   psaraDisclaimer: string;
 }
 
@@ -21,6 +22,7 @@ export const AltsanLanding: React.FC<AltsanLandingProps> = ({
   appUrl,
   email,
   phoneFormatted,
+  nationalStatement,
   psaraDisclaimer,
 }) => {
   return (
@@ -28,7 +30,7 @@ export const AltsanLanding: React.FC<AltsanLandingProps> = ({
       <ScrollHummingbirdTracker />
       <div className="bg-[#0B0D18]">
         <Navbar appUrl={appUrl} />
-        <StoryHero appUrl={appUrl} />
+        <StoryHero appUrl={appUrl} nationalStatement={nationalStatement} />
       </div>
       <CommandPortalHero />
       <StickyStoryTheater />
@@ -40,6 +42,7 @@ export const AltsanLanding: React.FC<AltsanLandingProps> = ({
         appUrl={appUrl}
         email={email}
         phoneFormatted={phoneFormatted}
+        nationalStatement={nationalStatement}
         psaraDisclaimer={psaraDisclaimer}
       />
     </div>
