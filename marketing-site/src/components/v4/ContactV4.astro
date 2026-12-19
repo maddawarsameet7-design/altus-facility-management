@@ -1,0 +1,62 @@
+---
+import { siteConfig, hasRealPhone, hasRealAddress } from '../../config/site';
+
+const showPhone = hasRealPhone(siteConfig);
+const showWhatsapp = Boolean(siteConfig.whatsapp);
+const showAddress = hasRealAddress(siteConfig);
+---
+<section id="contact" data-nav="lt" data-contact-email={siteConfig.email}>
+  <div class="wrap">
+    <div>
+      <h2 class="rv">Let's <em>talk.</em></h2>
+      <p class="sub rv">Tell us about your building or your restaurant. We'll call you back.</p>
+      <dl class="rv">
+        <dt>Email</dt>
+        <dd><a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a></dd>
+        {showPhone && (
+          <>
+            <dt>Phone</dt>
+            <dd><a href={`tel:${siteConfig.phone}`}>{siteConfig.phoneFormatted || siteConfig.phone}</a></dd>
+          </>
+        )}
+        {showWhatsapp && (
+          <>
+            <dt>WhatsApp</dt>
+            <dd>{siteConfig.whatsapp}</dd>
+          </>
+        )}
+        {showAddress && (
+          <>
+            <dt>Office</dt>
+            <dd>
+              {siteConfig.address.streetAddress}, {siteConfig.address.addressLocality},{' '}
+              {siteConfig.address.addressRegion} {siteConfig.address.postalCode}
+            </dd>
+          </>
+        )}
+      </dl>
+    </div>
+
+    <form id="form" class="rv">
+      <fieldset class="pick">
+        <legend>I'm interested in</legend>
+        <label><input type="radio" name="want" id="w-clean" value="Housekeeping" checked />Housekeeping</label>
+        <label><input type="radio" name="want" id="w-pos" value="Restaurant POS" />Restaurant POS</label>
+        <label><input type="radio" name="want" id="w-both" value="Both" />Both</label>
+      </fieldset>
+      <div style="position:absolute;left:-9999px;opacity:0;pointer-events:none" aria-hidden="true">
+        <label for="b_website_hp">Website</label>
+        <input type="text" id="b_website_hp" name="b_website_hp" tabindex="-1" autocomplete="off" />
+      </div>
+      <input type="hidden" id="form_ts" name="form_ts" value="" />
+      <label class="f">Your name<input type="text" id="f-name" name="name" autocomplete="name" required /></label>
+      <label class="f">Phone<input type="tel" id="f-phone" name="phone" autocomplete="tel" required /></label>
+      <label class="f" id="orgL"><span>Society or organisation</span><input type="text" id="f-org" name="organisation" /></label>
+      <label class="f">City<input type="text" id="f-city" name="city" autocomplete="address-level2" /></label>
+      <label class="f full">Anything we should know?<textarea id="f-msg" name="message"></textarea></label>
+      <button class="pill fill" id="f-submit" type="submit" style="justify-self:start">Request a call back</button>
+      <p id="sent" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+

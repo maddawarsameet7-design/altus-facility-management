@@ -1,65 +1,35 @@
 ---
-import Layout from '../layouts/Layout.astro';
+import V4Layout from '../layouts/V4Layout.astro';
+import HeroTear from '../components/v4/HeroTear.astro';
+import IntroMarquee from '../components/v4/IntroMarquee.astro';
+import Chapters from '../components/v4/Chapters.astro';
+import VasariShelf from '../components/v4/VasariShelf.astro';
+import DetailSheet from '../components/v4/DetailSheet.astro';
+import ClosingBand from '../components/v4/ClosingBand.astro';
+import ContactV4 from '../components/v4/ContactV4.astro';
+import FooterV4 from '../components/v4/FooterV4.astro';
 import { siteConfig } from '../config/site';
-import '../styles/global.css';
-import AltsanLanding from '../components/landing/AltsanLanding';
 
-const pageTitle = `Managed housekeeping for societies, hospitals and offices | ${siteConfig.name}`;
+const pageTitle = `Housekeeping & Restaurant POS | ${siteConfig.name}`;
 const baseDesc =
-  'Altsan provides managed housekeeping with GPS-checked attendance and photo checklists for housing societies, hospitals and offices. Request a pilot for your site.';
+  'Altsan replaces paper muster rolls and bill books with managed housekeeping you can check and a restaurant POS your counter can trust.';
 const pageDesc = siteConfig.national_statement
   ? `${baseDesc} ${siteConfig.national_statement}.`
   : baseDesc;
-
-const faqSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: [
-    {
-      '@type': 'Question',
-      name: 'How does the reliever workflow handle absences?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'When an assigned worker is absent or on leave, supervisors send a reliever offer to available standby staff for your site.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'How does GPS-checked attendance work?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Workers clock in and out using the mobile app with a GPS check at your site, so committees and facility heads see verified shift logs.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Does Altsan provide security guards or PSARA-licensed personnel?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'No. Altsan provides housekeeping and facility upkeep only; no security guards or PSARA-licensed services.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'How do committees and facility heads review daily quality?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Supervisors review timestamped photo checklists for each shift, and a monthly operational report is shared with the committee or facility head.',
-      },
-    },
-  ],
-};
-const showPosLink = process.env.SHOW_POS_PAGE === 'true' || import.meta.env.SHOW_POS_PAGE === 'true';
 ---
 
-<Layout title={pageTitle} description={pageDesc} canonicalPath="/" jsonLd={faqSchema} hideChrome={true} preloadHero={true}>
-  <AltsanLanding
-    client:idle
-    appUrl={siteConfig.appUrl}
-    email={siteConfig.email}
-    phoneFormatted={siteConfig.phoneFormatted}
-    nationalStatement={siteConfig.national_statement}
-    psaraDisclaimer={siteConfig.claims.psaraExclusionDisclaimer}
-    showPosLink={showPosLink}
-  />
-</Layout>
+<V4Layout title={pageTitle} description={pageDesc} canonicalPath="/">
+  <HeroTear />
+  <IntroMarquee />
+  <Chapters />
+  <VasariShelf />
+  <DetailSheet />
+  <ClosingBand />
+  <ContactV4 />
+  <FooterV4 />
+  <script type="application/json" id="v4-pos-claims" set:html={JSON.stringify(siteConfig.posClaims)} />
+  <script>
+    import { initV4Home } from '../scripts/v4-home';
+    initV4Home();
+  </script>
+</V4Layout>

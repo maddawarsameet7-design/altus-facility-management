@@ -1,0 +1,135 @@
+---
+import '../styles/v4.css';
+import { siteConfig, hasRealAddress, hasRealPhone, getAreaServed } from '../config/site';
+
+export interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  ogImage?: string;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
+}
+
+const {
+  title,
+  description,
+  canonicalPath = Astro.url.pathname,
+  ogImage = '/og-image.png',
+  jsonLd,
+} = Astro.props;
+
+const noindexFlag = (import.meta.env.NOINDEX ?? process.env.NOINDEX ?? 'true') !== 'false';
+const isStaging = import.meta.env.STAGING === 'true' || process.env.STAGING === 'true';
+const shouldNoindex = noindexFlag || isStaging;
+const robotsDirective = shouldNoindex ? 'noindex, nofollow' : 'index, follow';
+
+try {
+  Astro.response.headers.set('X-Robots-Tag', robotsDirective);
+} catch {
+  // static pre-render does not mutate response headers
+}
+
+const siteUrl = siteConfig.url.replace(/\/+$/, '');
+const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`;
+const canonicalUrl = `${siteUrl}${normalizedPath === '/' ? '' : normalizedPath}`;
+const absoluteOgImage = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}`;
+
+const areaServed = getAreaServed(siteConfig);
+const orgSchema: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: siteConfig.name,
+  legalName: siteConfig.legalName,
+  url: siteConfig.url,
+  logo: `${siteUrl}/logo512.png`,
+  email: siteConfig.email,
+  areaServed,
+  sameAs: siteConfig.socialLinks.sameAs,
+  ...(hasRealPhone(siteConfig) ? { telephone: siteConfig.phone } : {}),
+};
+
+const localBusinessSchema = hasRealAddress(siteConfig)
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'ProfessionalService',
+      name: siteConfig.name,
+      legalName: siteConfig.legalName,
+      url: siteConfig.url,
+      image: absoluteOgImage,
+      email: siteConfig.email,
+      ...(hasRealPhone(siteConfig) ? { telephone: siteConfig.phone } : {}),
+      ...(siteConfig.openingHours ? { openingHours: siteConfig.openingHours } : {}),
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: siteConfig.address.streetAddress,
+        addressLocality: siteConfig.address.addressLocality,
+        addressRegion: siteConfig.address.addressRegion,
+        postalCode: siteConfig.address.postalCode,
+        addressCountry: siteConfig.address.addressCountry,
+      },
+      areaServed,
+    }
+  : null;
+
+const schemas = [
+  orgSchema,
+  ...(localBusinessSchema ? [localBusinessSchema] : []),
+  ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : []),
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content={robotsDirective} />
+    <meta name="theme-color" content="#ECE8E0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={absoluteOgImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={absoluteOgImage} />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/newsreader-latin-300-normal.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-tight-latin-400-normal.woff2" crossorigin />
+    {schemas.map((s) => (
+      <script type="application/ld+json" set:html={JSON.stringify(s)} />
+    ))}
+  </head>
+  <body>
+    <div id="grain" aria-hidden="true"></div>
+    <div id="cur" aria-hidden="true">
+      <div class="r"><span class="l" id="curL">Open</span></div>
+      <div class="d"></div>
+    </div>
+
+    <header id="hdr">
+      <div class="wrap">
+        <a class="gp logo" href="#top" aria-label="Altsan home">
+          <img class="b" src="/brand/altsan-ink.svg" alt="Altsan" width="61" height="20" />
+          <img class="w" src="/brand/altsan-cream.svg" alt="" width="61" height="20" />
+          <span>Housekeeping · POS</span>
+        </a>
+        <nav class="gp" aria-label="Main">
+          <a href="#clean">Housekeeping</a>
+          <a href="#pos">Restaurant POS</a>
+          <a href="#included">Included</a>
+          <a class="cta" href="#contact">Talk to us</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+  </body>
+</html>
+

@@ -25,7 +25,18 @@ export interface SiteConfig {
   email: string;
   phone: string;
   phoneFormatted: string;
+  whatsapp: string;
   openingHours: string;
+  posClaims: {
+    kot: { label: string; confirmed: boolean };
+    gstEveryBill: { label: string; confirmed: boolean };
+    upiCardCash: { label: string; confirmed: boolean };
+    billToPhone: { label: string; confirmed: boolean };
+    dayEndReport: { label: string; confirmed: boolean };
+    staffLogins: { label: string; confirmed: boolean };
+    setupHelp: { label: string; confirmed: boolean };
+    learnInADay: { label: string; confirmed: boolean };
+  };
   national_statement: string;
   active_cities: string[];
   service_regions: string[];
@@ -63,7 +74,18 @@ export const siteConfig: SiteConfig = {
   email: 'inquiries@altsan.com',
   phone: '',
   phoneFormatted: '',
+  whatsapp: '',
   openingHours: '',
+  posClaims: {
+    kot: { label: 'KOT to kitchen', confirmed: false },
+    gstEveryBill: { label: 'CGST/SGST on every bill', confirmed: false },
+    upiCardCash: { label: 'UPI, card and cash', confirmed: false },
+    billToPhone: { label: "Bill sent to customer's phone", confirmed: false },
+    dayEndReport: { label: 'Day-end report', confirmed: false },
+    staffLogins: { label: 'Staff logins', confirmed: false },
+    setupHelp: { label: 'Setup help and training', confirmed: false },
+    learnInADay: { label: 'Learn in a day', confirmed: false },
+  },
   national_statement: 'Serving clients across India',
   active_cities: [],
   service_regions: ['India'],

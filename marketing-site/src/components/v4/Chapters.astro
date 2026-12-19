@@ -1,0 +1,156 @@
+---
+import { siteConfig } from '../../config/site';
+
+const { posClaims } = siteConfig;
+---
+<section class="ch l" id="clean" aria-label="Altsan Housekeeping">
+  <div class="pin" id="pinA" style="--dc:#141414">
+    <div class="devc">
+      <div class="dv" id="dvA">
+        <div class="phone"><div class="scr" id="ph"></div></div>
+      </div>
+    </div>
+    <div class="rul" id="rul" aria-hidden="true">
+      <div class="ln"></div>
+      <b id="rulDot"></b>
+    </div>
+    <div class="dash" id="dashA" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <div class="blk g1" data-nav="lt" data-dc="#141414" data-i="0">
+    <div class="tx">
+      <span class="k">Altsan Housekeeping · 06:45</span>
+      <h2>Staff check in <em>at your gate.</em></h2>
+      <p>
+        Trained staff mark attendance on the Altsan app, which confirms each person is at your site.
+        The committee sees who came, and when. No paper register to chase.
+      </p>
+    </div>
+  </div>
+
+  <div class="blk g2" data-nav="cb" data-dc="#FFFFFF" data-i="1">
+    <div class="tx">
+      <span class="k">07:05 · Cover</span>
+      <h2>Someone absent? <em>Cover is on the way.</em></h2>
+      <p>
+        When a staff member doesn't turn up, a reliever is offered the shift.
+        You see who is coming instead, without making a single call.
+      </p>
+    </div>
+  </div>
+
+  <div class="blk g3" data-nav="lt" data-dc="#141414" data-i="2">
+    <div class="tx">
+      <span class="k">Every round · Photos</span>
+      <h2>Every area, <em>ticked off with a photo.</em></h2>
+      <p>
+        Lobbies, lifts, stairs, corridors and washrooms are checked off after each round, with a photo,
+        so nobody has to walk every floor to know.
+      </p>
+    </div>
+  </div>
+
+  <div class="blk g4" data-nav="dk" data-dc="#F3F0EA" data-i="3">
+    <div class="tx">
+      <span class="k">Month end · Report</span>
+      <h2>One report, <em>sent with the invoice.</em></h2>
+      <p>
+        Attendance, completed checklists and complaints for the whole month, in one place.
+        You pay for work you could see.
+      </p>
+      <p style="margin-top:28px">
+        <a class="pill" href="#contact" style="color:#F3F0EA">Ask for a site visit</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="ch r" id="pos" aria-label="Altsan POS for restaurants">
+  <div class="pin" id="pinB" style="--dc:#F3F0EA">
+    <div class="devc">
+      <div class="dv" id="dvB">
+        <div class="tab"><div class="scr" id="tb"></div></div>
+      </div>
+    </div>
+    <div class="glassc" id="glassc">
+      <div class="w">
+        <div class="top">
+          <span>Tonight</span>
+          <span class="tag">Orders by hour</span>
+        </div>
+        <div class="gbars" id="gbars"></div>
+        <div class="gdays">
+          <span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span>
+        </div>
+      </div>
+    </div>
+    <div class="dash" id="dashB" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <div class="blk g4" data-nav="dk" data-dc="#F3F0EA" data-i="0">
+    <div class="tx">
+      <span class="k">Altsan POS · Take the order</span>
+      <h2>Tap the menu, <em>the bill builds itself.</em></h2>
+      <p>
+        Tables, quantities and notes in a few taps, with prices from your menu.
+        Dine-in and takeaway from one screen.
+      </p>
+    </div>
+  </div>
+
+  <div class="blk g3" data-nav="lt" data-dc="#141414" data-i="1">
+    <div class="tx">
+      <span class="k">{posClaims.kot.confirmed ? 'Kitchen ticket' : 'Table order'}</span>
+      <h2>
+        {posClaims.kot.confirmed
+          ? <>The kitchen gets <em>the ticket at once.</em></>
+          : <>Every table, <em>tracked on one screen.</em></>}
+      </h2>
+      <p>
+        {posClaims.kot.confirmed
+          ? 'A KOT goes to the kitchen the moment the order is placed. No shouting across the pass, no lost slips.'
+          : 'Open tables, held orders and parcel items stay organised at the counter without paper slips.'}
+      </p>
+    </div>
+  </div>
+
+  <div class="blk g2" data-nav="cb" data-dc="#FFFFFF" data-i="2">
+    <div class="tx">
+      <span class="k">{posClaims.gstEveryBill.confirmed ? 'GST bill' : 'Counter bill'}</span>
+      <h2>
+        {posClaims.gstEveryBill.confirmed
+          ? <>A correct GST bill, <em>every time.</em></>
+          : <>Clear bills, <em>printed at the counter.</em></>}
+      </h2>
+      <p>
+        {posClaims.gstEveryBill.confirmed && posClaims.upiCardCash.confirmed
+          ? 'CGST and SGST worked out on every bill, and paid by UPI, card or cash.'
+          : 'Itemised totals ready for your counter staff without manual calculation.'}
+      </p>
+    </div>
+  </div>
+
+  <div class="blk g1" data-nav="lt" data-dc="#141414" data-i="3">
+    <div class="tx">
+      <span class="k">{posClaims.dayEndReport.confirmed ? 'Close the day' : 'Counter summary'}</span>
+      <h2>
+        {posClaims.dayEndReport.confirmed
+          ? <>Your day's sales, <em>ready when you close.</em></>
+          : <>See your orders, <em>without paper slips.</em></>}
+      </h2>
+      <p>
+        {posClaims.dayEndReport.confirmed
+          ? 'Sales by hour, best sellers and payment totals, without adding up slips at midnight.'
+          : 'Review active tables and completed orders from one place at the counter.'}
+      </p>
+      <p style="margin-top:28px">
+        <a class="pill fill" href="#contact">Book a POS demo</a>
+      </p>
+    </div>
+  </div>
+</section>
+

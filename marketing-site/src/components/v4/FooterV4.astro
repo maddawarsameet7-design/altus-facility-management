@@ -1,0 +1,18 @@
+---
+import { siteConfig } from '../../config/site';
+
+const year = new Date().getFullYear();
+---
+<footer>
+  <div class="wrap">
+    <span>© {year} {siteConfig.legalName}</span>
+    <span>
+      <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> ·{' '}
+      <a href={siteConfig.appUrl}>Staff sign in</a>
+    </span>
+  </div>
+  <div class="bigm" id="bigm">
+    <img src="/brand/altsan-ink.svg" alt="Altsan" width="612" height="200" />
+  </div>
+</footer>
+
