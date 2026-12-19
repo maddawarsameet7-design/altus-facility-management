@@ -195,22 +195,13 @@ No data stored in marketing database.`,
         );
       }
     } else {
-      // If in production and no mail key configured, raise visible error
-      if (isProduction) {
-        return new Response(
-          JSON.stringify({
-            success: false,
-            message: 'Inquiry delivery service is temporarily offline.',
-          }),
-          { status: 503, headers: { 'Content-Type': 'application/json' } }
-        );
-      }
-
-      // Local / Test simulation
-      console.log('--- [MOCK DISPATCH] Contact Form Submission ---');
-      console.log(`From: ${name} <${email}> | Phone: ${phone} | Org: ${organization}`);
-      console.log(`Message: ${message}`);
-      console.log('------------------------------------------------');
+      return new Response(
+        JSON.stringify({
+          success: false,
+          message: `Email sending is not configured yet. Please write to us directly at ${siteConfig.email}.`,
+        }),
+        { status: 503, headers: { 'Content-Type': 'application/json' } }
+      );
     }
 
     return new Response(

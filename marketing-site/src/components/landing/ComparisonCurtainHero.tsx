@@ -23,15 +23,11 @@ export const ComparisonCurtainHero: React.FC = () => {
               Interactive Comparison
             </span>
             <div className="overflow-hidden">
-              <motion.h2
-                initial={{ y: 36, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 1 }}
-                viewport={{ once: true, amount: 0.3 }}
-                transition={{ type: 'spring', stiffness: 100, damping: 20 }}
+              <h2
                 className="font-serif-editorial mt-3 text-4xl font-normal tracking-[-0.02em] sm:text-5xl"
               >
                 Drag to compare <span className="italic text-[#1668E3]">old vs. verified.</span>
-              </motion.h2>
+              </h2>
             </div>
           </div>
 
@@ -78,17 +74,17 @@ export const ComparisonCurtainHero: React.FC = () => {
           <div className="absolute inset-0 flex flex-col justify-between bg-[#090B12] p-7 sm:p-12 text-white">
             <div className="flex items-center justify-between">
               <span className="rounded-full bg-[#1668E3]/20 px-3.5 py-1 font-mono text-xs font-bold text-[#60A5FA]">
-                ALTSAN VERIFIED STANDARD
+                ALTSAN WORKFLOW
               </span>
-              <span className="font-mono text-xs text-emerald-300">99.4% SLA</span>
+              <span className="font-mono text-xs text-emerald-300">Shift Visibility</span>
             </div>
 
             <div className="ml-auto max-w-md space-y-3.5 text-left">
               {[
-                '±4.2m Hardware Geofence Lock at your gate',
-                'Timestamped before & after photo checklists',
-                '11m 40s Standby Reliever Dispatch from local hub',
-                '1:1 GPS-matched GST, EPFO ECR & ESIC billing',
+                'Workers clock in with a GPS check at your site',
+                'Timestamped photo checklists for common zones',
+                'Reliever offers sent to standby staff during absences',
+                'Monthly summary report for the committee or facility head',
               ].map((item) => (
                 <div key={item} className="flex items-start gap-3 text-sm sm:text-base font-medium">
                   <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
@@ -98,23 +94,23 @@ export const ComparisonCurtainHero: React.FC = () => {
             </div>
           </div>
 
-          {/* Clipped Overlay (Left): Traditional Agency */}
+          {/* Clipped Overlay (Left): Paper-Based Approach */}
           <div
             style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
             className="absolute inset-0 flex flex-col justify-between bg-[#E9E2D2] p-7 sm:p-12 text-[#1A1512]"
           >
             <div className="flex items-center justify-between">
               <span className="rounded-full bg-[#1A1512]/10 px-3.5 py-1 font-mono text-xs font-bold text-[#1A1512]/70">
-                TRADITIONAL AGENCY
+                PAPER REGISTERS
               </span>
             </div>
 
             <div className="max-w-md space-y-3.5">
               {[
-                'Handwritten paper muster rolls & proxy sign-ins',
-                'Zero visual proof of lobby or washroom cleaning',
-                'Unstaffed shifts when workers call in sick',
-                'Flat monthly bills with unverified phantom shifts',
+                'Handwritten paper muster rolls without location checks',
+                'No visual log of lobby or washroom cleaning',
+                'Delayed handovers when assigned staff are absent',
+                'Manual spreadsheets at the end of the month',
               ].map((item) => (
                 <div key={item} className="flex items-start gap-3 text-sm sm:text-base font-medium text-[#1A1512]/80">
                   <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C1C]" />

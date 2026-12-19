@@ -4,9 +4,12 @@ import { siteConfig } from '../config/site';
 import '../styles/global.css';
 import AltsanLanding from '../components/landing/AltsanLanding';
 
-const pageTitle = `Ground Staff Management & Facility Operations in Pune & PCMC | ${siteConfig.name}`;
-const pageDesc =
-  'Altsan deploys verified housekeeping and ground staff for housing societies, hospitals, and corporate offices in Pune & PCMC with 99.4% shift fulfillment, <15-min reliever dispatch, geo-fenced check-ins, and zero phantom billing.';
+const pageTitle = `Managed housekeeping for societies, hospitals and offices | ${siteConfig.name}`;
+const baseDesc =
+  'Altsan provides managed housekeeping with GPS-checked attendance and photo checklists for housing societies, hospitals and offices. Request a pilot for your site.';
+const pageDesc = siteConfig.national_statement
+  ? `${baseDesc} ${siteConfig.national_statement}.`
+  : baseDesc;
 
 const faqSchema = {
   '@context': 'https://schema.org',
@@ -14,18 +17,18 @@ const faqSchema = {
   mainEntity: [
     {
       '@type': 'Question',
-      name: 'How does your under-15-minute reliever dispatch work?',
+      name: 'How does the reliever workflow handle absences?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'We maintain standby pools of Aadhaar and police-verified relievers at local Pune and PCMC hubs in Baner, Wakad, Hinjawadi, and Kharadi. If an assigned staff member misses check-in or calls in sick, our hub dispatches a trained replacement directly to your gate—typically within 11 to 15 minutes.',
+        text: 'When an assigned worker is absent or on leave, supervisors send a reliever offer to available standby staff for your site.',
       },
     },
     {
       '@type': 'Question',
-      name: 'How do you prevent proxy attendance and phantom billing?',
+      name: 'How does GPS-checked attendance work?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Staff clock-in buttons remain locked on their mobile app until they physically enter your 15m to 30m property geofence. Every shift begins with a live selfie inside the boundary, and monthly GST invoices reconcile 1:1 with verified GPS logs.',
+        text: 'Workers clock in and out using the mobile app with a GPS check at your site, so committees and facility heads see verified shift logs.',
       },
     },
     {
@@ -33,43 +36,30 @@ const faqSchema = {
       name: 'Does Altsan provide security guards or PSARA-licensed personnel?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'No. Altsan provides dedicated housekeeping, common-area sanitation, and facility upkeep services only. We intentionally exclude private security guards so your cleaning crews remain 100% focused on hygiene and never overlap with PSARA guard duties.',
+        text: 'No. Altsan provides housekeeping and facility upkeep only; no security guards or PSARA-licensed services.',
       },
     },
     {
       '@type': 'Question',
-      name: 'What statutory compliance proof is included each month?',
+      name: 'How do committees and facility heads review daily quality?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Every monthly billing cycle includes an audit-ready compliance pack containing EPFO ECR challans, ESIC payment receipts, GST tax invoices, and access to each deployed worker’s verified KYC vault.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'How quickly can we transition from our current agency?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'After a 20-minute site walk in Pune or PCMC to map your wings, basements, and shift timings, we complete KYC onboarding and deploy your dedicated crew within 5 to 7 days with zero service gap.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'How do society committees and facility managers monitor daily quality?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'You get real-time access to the Altsan Web App (app.altsan.com) featuring live attendance headcount, timestamped before-and-after cleaning photos, weekly supervisor inspection scores, and resident ticket resolution tracking.',
+        text: 'Supervisors review timestamped photo checklists for each shift, and a monthly operational report is shared with the committee or facility head.',
       },
     },
   ],
 };
+const showPosLink = process.env.SHOW_POS_PAGE === 'true' || import.meta.env.SHOW_POS_PAGE === 'true';
 ---
 
-<Layout title={pageTitle} description={pageDesc} canonicalPath="/" jsonLd={faqSchema} hideChrome={true}>
+<Layout title={pageTitle} description={pageDesc} canonicalPath="/" jsonLd={faqSchema} hideChrome={true} preloadHero={true}>
   <AltsanLanding
-    client:load
+    client:idle
     appUrl={siteConfig.appUrl}
     email={siteConfig.email}
     phoneFormatted={siteConfig.phoneFormatted}
+    nationalStatement={siteConfig.national_statement}
     psaraDisclaimer={siteConfig.claims.psaraExclusionDisclaimer}
+    showPosLink={showPosLink}
   />
 </Layout>

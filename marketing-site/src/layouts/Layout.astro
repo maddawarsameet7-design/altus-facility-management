@@ -2,7 +2,7 @@
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CookieBanner from '../components/CookieBanner.astro';
-import { siteConfig, hasRealAddress, hasRealServiceArea } from '../config/site';
+import { siteConfig, hasRealAddress, hasRealPhone, getAreaServed } from '../config/site';
 
 export interface Props {
   title: string;
@@ -12,7 +12,9 @@ export interface Props {
   ogImage?: string;
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
   isDraftLegal?: boolean;
+  forceNoindex?: boolean;
   hideChrome?: boolean;
+  preloadHero?: boolean;
 }
 
 const {
@@ -23,12 +25,22 @@ const {
   ogImage = '/og-image.png',
   jsonLd,
   isDraftLegal = false,
+  forceNoindex = false,
   hideChrome = false,
+  preloadHero = false,
 } = Astro.props;
 
-// Determine staging status: env STAGING=true sets noindex
+// NOINDEX flag: default ON ('true'). Switch NOINDEX=false only after content approval.
+const noindexFlag = (import.meta.env.NOINDEX ?? process.env.NOINDEX ?? 'true') !== 'false';
 const isStaging = import.meta.env.STAGING === 'true' || process.env.STAGING === 'true';
-const robotsDirective = isStaging ? 'noindex, nofollow' : 'index, follow';
+const shouldNoindex = noindexFlag || isStaging || isDraftLegal || forceNoindex;
+const robotsDirective = shouldNoindex ? 'noindex, nofollow' : 'index, follow';
+
+try {
+  Astro.response.headers.set('X-Robots-Tag', robotsDirective);
+} catch {
+  // static pre-render does not mutate response headers
+}
 
 // Construct clean canonical URL
 const siteUrl = siteConfig.url.replace(/\/+$/, '');
@@ -36,7 +48,8 @@ const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canon
 const canonicalUrl = `${siteUrl}${normalizedPath === '/' ? '' : normalizedPath}`;
 const absoluteOgImage = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}`;
 
-// Base Organization Schema
+// Base Organization Schema (strictly from site.config.ts; omit empty fields)
+const areaServed = getAreaServed(siteConfig);
 const orgSchema: Record<string, unknown> = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
@@ -45,34 +58,34 @@ const orgSchema: Record<string, unknown> = {
   url: siteConfig.url,
   logo: `${siteUrl}/logo512.png`,
   email: siteConfig.email,
-  telephone: siteConfig.phone,
+  areaServed,
   sameAs: siteConfig.socialLinks.sameAs,
+  ...(hasRealPhone(siteConfig) ? { telephone: siteConfig.phone } : {}),
 };
 
-// Conditional LocalBusiness Schema (only if real address & service areas exist)
-const localBusinessSchema =
-  hasRealAddress(siteConfig) && hasRealServiceArea(siteConfig)
-    ? {
-        '@context': 'https://schema.org',
-        '@type': 'ProfessionalService',
-        name: siteConfig.name,
-        legalName: siteConfig.legalName,
-        url: siteConfig.url,
-        image: absoluteOgImage,
-        telephone: siteConfig.phone,
-        email: siteConfig.email,
-        openingHours: siteConfig.openingHours,
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: siteConfig.address.streetAddress,
-          addressLocality: siteConfig.address.addressLocality,
-          addressRegion: siteConfig.address.addressRegion,
-          postalCode: siteConfig.address.postalCode,
-          addressCountry: siteConfig.address.addressCountry,
-        },
-        areaServed: siteConfig.serviceAreas,
-      }
-    : null;
+// Conditional LocalBusiness Schema (only when real address exists)
+const localBusinessSchema = hasRealAddress(siteConfig)
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'ProfessionalService',
+      name: siteConfig.name,
+      legalName: siteConfig.legalName,
+      url: siteConfig.url,
+      image: absoluteOgImage,
+      email: siteConfig.email,
+      ...(hasRealPhone(siteConfig) ? { telephone: siteConfig.phone } : {}),
+      ...(siteConfig.openingHours ? { openingHours: siteConfig.openingHours } : {}),
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: siteConfig.address.streetAddress,
+        addressLocality: siteConfig.address.addressLocality,
+        addressRegion: siteConfig.address.addressRegion,
+        postalCode: siteConfig.address.postalCode,
+        addressCountry: siteConfig.address.addressCountry,
+      },
+      areaServed,
+    }
+  : null;
 ---
 
 <!doctype html>
@@ -87,13 +100,53 @@ const localBusinessSchema =
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
 
-    <!-- Google Fonts: Cormorant Garamond, Plus Jakarta Sans, Inter, JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    {preloadHero && (
+      <>
+        <link rel="preload" as="image" type="image/avif" href="/assets/sculpture/dusk-mountains-mobile.avif" media="(max-width: 767px)" fetchpriority="high" />
+        <link rel="preload" as="image" type="image/avif" href="/assets/sculpture/dusk-mountains.avif" media="(min-width: 768px)" fetchpriority="high" />
+      </>
+    )}
+
+    <!-- Self-hosted woff2 fonts only (zero external font CDN) -->
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin-400.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/fraunces-latin-500.woff2" crossorigin />
+    <style is:inline>
+      @font-face {
+        font-family: 'Inter';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('/fonts/inter-latin-400.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Inter';
+        font-style: normal;
+        font-weight: 500;
+        font-display: swap;
+        src: url('/fonts/inter-latin-500.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Work Sans';
+        font-style: normal;
+        font-weight: 600;
+        font-display: swap;
+        src: url('/fonts/work-sans-latin-600.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Fraunces';
+        font-style: normal;
+        font-weight: 500;
+        font-display: swap;
+        src: url('/fonts/fraunces-latin-500.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Fraunces';
+        font-style: normal;
+        font-weight: 600;
+        font-display: swap;
+        src: url('/fonts/fraunces-latin-600.woff2') format('woff2');
+      }
+    </style>
 
     <!-- Favicons -->
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
@@ -188,7 +241,7 @@ const localBusinessSchema =
         --color-border-subtle: rgba(26, 21, 18, 0.08);
         --color-border-strong: #5C534A;
 
-        --font-display: 'Cormorant Garamond', Georgia, serif;
+        --font-display: 'Fraunces', Georgia, serif;
         --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       }
 

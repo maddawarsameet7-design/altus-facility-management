@@ -4,41 +4,46 @@ import { MapPin, ArrowUpRight } from 'lucide-react';
 
 const FILMSTRIP_CARDS = [
   {
-    hub: 'Baner & Balewadi',
-    title: 'High-Rise Residential RWAs',
-    stat: '12–24 Staff • 25m Gate Lock',
+    hub: 'Residential Societies',
+    title: 'Apartment Complexes & RWAs',
+    stat: 'GPS-Checked Shifts',
     image: '/assets/sectors/rwa-lobby.jpg',
-    alt: 'Baner and Balewadi residential society lobby maintained by Altsan',
+    alt: 'Illustrative image of a residential society lobby',
     href: '/for-societies',
   },
   {
-    hub: 'Aundh & Shivajinagar',
-    title: 'Hospitals & Diagnostic Wings',
-    stat: '24x7 Sterile Sanitation',
+    hub: 'Hospitals & Clinics',
+    title: 'OPD, Waiting & Common Wings',
+    stat: 'Photo Checklists',
     image: '/assets/sectors/hospital-wing.jpg',
-    alt: 'Sterile hospital wing and reception in Aundh maintained by Altsan',
+    alt: 'Illustrative image of a hospital reception corridor',
     href: '/housekeeping',
   },
   {
-    hub: 'Hinjawadi & Wakad',
-    title: 'IT Parks & Corporate Towers',
-    stat: 'SLA-Backed Floor Teams',
+    hub: 'Corporate Offices',
+    title: 'Office Floors & Campuses',
+    stat: 'Reliever Workflows',
     image: '/assets/sectors/corporate-atrium.jpg',
-    alt: 'Hinjawadi corporate campus atrium maintained by Altsan',
+    alt: 'Illustrative image of an office atrium',
     href: '/how-it-works',
   },
   {
-    hub: 'Kharadi & Viman Nagar',
-    title: 'East Pune Standby Hub',
-    stat: '< 15m Reliever Dispatch',
+    hub: 'Monthly Oversight',
+    title: 'Committee & Facility Reporting',
+    stat: 'Monthly Reports',
     image: '/assets/sectors/rwa-lobby.jpg',
-    alt: 'Kharadi and Viman Nagar commercial and residential hub coverage',
+    alt: 'Illustrative image of a managed building lobby',
     href: '/contact',
   },
 ];
 
-export const HorizontalFilmstripHero: React.FC = () => {
+export const HorizontalFilmstripHero: React.FC<{ nationalStatement?: string }> = ({
+  nationalStatement = '',
+}) => {
   const runwayRef = useRef<HTMLDivElement>(null);
+  const headingText = nationalStatement?.trim()
+    ? `Housekeeping for societies, hospitals, and offices — ${nationalStatement.trim()}`
+    : 'Housekeeping for societies, hospitals and offices';
 
   const { scrollYProgress } = useScroll({
     target: runwayRef,
@@ -56,19 +61,14 @@ export const HorizontalFilmstripHero: React.FC = () => {
       <div className="md:sticky md:top-0 md:flex md:h-screen md:flex-col md:justify-center md:overflow-hidden py-16 md:py-0">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10 mb-8">
           <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#60A5FA]">
-            Pune &amp; PCMC Operational Filmstrip
+            Where We Work
           </span>
           <div className="overflow-hidden">
-            <motion.h2
-              initial={{ y: 36, opacity: 0 }}
-              whileInView={{ y: 0, opacity: 1 }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ type: 'spring', stiffness: 100, damping: 20 }}
+            <h2
               className="font-serif-editorial mt-3 text-4xl font-normal tracking-[-0.02em] sm:text-5xl"
             >
-              Across every micro-market,{' '}
-              <span className="italic text-[#FF6B57]">always on standby.</span>
-            </motion.h2>
+              {headingText}
+            </h2>
           </div>
         </div>
 
@@ -90,22 +90,26 @@ export const HorizontalFilmstripHero: React.FC = () => {
                   src={card.image}
                   alt={card.alt}
                   loading="lazy"
-                  className="absolute inset-0 h-full w-full object-cover opacity-75 transition-transform duration-700 group-hover:scale-105"
+                  className="absolute inset-0 h-full w-full object-cover opacity-65 transition-transform duration-700 group-hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#090B12] via-[#090B12]/45 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#090B12] via-[#090B12]/55 to-transparent" />
 
-                <div className="relative z-10 p-6 sm:p-7">
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-mono text-[11px] font-semibold backdrop-blur-md">
-                      <MapPin className="h-3 w-3 text-[#FF6B57]" />
-                      {card.hub}
-                    </span>
-                    <ArrowUpRight className="h-5 w-5 text-white/75 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <span className="absolute top-5 right-5 rounded-full border border-white/15 bg-black/50 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-white/80">
+                  Illustrative image
+                </span>
+
+                <div className="relative z-10 p-6">
+                  <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#60A5FA]">
+                    <MapPin className="h-3.5 w-3.5 text-[#FF6B57]" />
+                    <span>{card.hub}</span>
                   </div>
-                  <h3 className="font-serif-editorial mt-3 text-2xl font-normal text-white sm:text-3xl">
+                  <h3 className="font-serif-editorial mt-2 text-2xl font-normal text-white">
                     {card.title}
                   </h3>
-                  <p className="mt-1 font-mono text-xs text-[#60A5FA]">{card.stat}</p>
+                  <div className="mt-3 flex items-center justify-between border-t border-white/15 pt-3 text-xs text-white/75">
+                    <span className="font-mono">{card.stat}</span>
+                    <ArrowUpRight className="h-4 w-4 text-[#FF6B57] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </div>
                 </div>
               </motion.a>
             ))}
@@ -115,4 +119,3 @@ export const HorizontalFilmstripHero: React.FC = () => {
     </section>
   );
 };
-

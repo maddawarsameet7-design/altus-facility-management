@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { siteConfig } from '../config/site';
+import { siteConfig, hasRealAddress, hasRealPhone } from '../config/site';
 
 const pageTitle = `Terms of Service (Draft) | ${siteConfig.name}`;
 const pageDesc =
@@ -68,14 +68,14 @@ const pageDesc =
 
       <h2>7. Legal Jurisdiction & Inquiries</h2>
       <p>
-        This draft document is formulated under the laws of the Republic of India with jurisdiction in Pune, Maharashtra. For legal notices or contractual inquiries, contact:
+        This draft document is formulated under the laws of the Republic of India. For legal notices or contractual inquiries, contact:
       </p>
       <address class="contact-box">
         <strong>{siteConfig.legalName}</strong><br />
         Legal & Corporate Affairs<br />
-        Email: <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a><br />
-        Phone: <a href={`tel:${siteConfig.phone}`}>{siteConfig.phoneFormatted}</a><br />
-        Address: {siteConfig.address.streetAddress}, {siteConfig.address.addressLocality}, {siteConfig.address.addressRegion} — {siteConfig.address.postalCode}
+        Email: <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
+        {hasRealPhone(siteConfig) && (<><br />Phone: <a href={`tel:${siteConfig.phone}`}>{siteConfig.phoneFormatted}</a></>)}
+        {hasRealAddress(siteConfig) && (<><br />Address: {siteConfig.address.streetAddress}, {siteConfig.address.addressLocality}, {siteConfig.address.addressRegion} — {siteConfig.address.postalCode}</>)}
       </address>
     </div>
   </section>

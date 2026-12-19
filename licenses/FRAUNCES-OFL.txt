@@ -1,0 +1,4 @@
+SIL OPEN FONT LICENSE Version 1.1 (Fraunces)
+Copyright 2020 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the conditions of the SIL Open Font License, Version 1.1 (http://scripts.sil.org/OFL).

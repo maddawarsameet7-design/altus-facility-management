@@ -20,39 +20,39 @@ interface Chapter {
 
 const CHAPTERS: Chapter[] = [
   {
-    id: 'geofence',
+    id: 'gps-checkin',
     num: '01',
-    label: 'Geofence',
-    eyebrow: 'Chapter 01 • Gate Lock',
-    title: 'Every check-in locked to your physical perimeter.',
-    copy: 'Staff attendance remains disabled until the worker steps inside your 15m–30m society or hospital boundary. Proxy muster rolls become mathematically impossible.',
+    label: 'GPS Check-In',
+    eyebrow: 'Step 01 • Attendance',
+    title: 'Workers clock in with a GPS check at your site.',
+    copy: 'Staff record shift start and end times in the mobile app with a location check at your premises, giving committees clear visibility into daily attendance.',
     theme: 'dark',
   },
   {
     id: 'photo',
     num: '02',
-    label: 'Photo Proof',
-    eyebrow: 'Chapter 02 • Hygiene Lens',
-    title: 'Before & after visual proof for every common zone.',
-    copy: 'Lobbies, lift cars, ICU corridors, and basements receive timestamped photo verification—giving managing committees effortless visibility.',
+    label: 'Photo Checklists',
+    eyebrow: 'Step 02 • Hygiene Proof',
+    title: 'Before and after checklists for shared zones.',
+    copy: 'Lobbies, lift cars, corridors, and washrooms receive timestamped cleaning photos during each shift for supervisor review.',
     theme: 'dark',
   },
   {
     id: 'reliever',
     num: '03',
-    label: 'Reliever Flight',
-    eyebrow: 'Chapter 03 • Pune & PCMC Hubs',
-    title: 'Standby relievers dispatched in under 15 minutes.',
-    copy: 'When an assigned cleaner calls in sick, our nearest Baner, Wakad, or Kharadi hub dispatches a KYC-verified replacement before residents notice.',
+    label: 'Reliever Offers',
+    eyebrow: 'Step 03 • Absence Coverage',
+    title: 'Reliever offers sent when someone is absent.',
+    copy: 'When an assigned worker is on leave or absent, supervisors send a reliever offer to available standby staff so shifts stay covered.',
     theme: 'parchment',
   },
   {
-    id: 'billing',
+    id: 'report',
     num: '04',
-    label: 'Billing Vault',
-    eyebrow: 'Chapter 04 • Statutory Audit',
-    title: 'Zero phantom billing. 100% EPFO & ESIC matched.',
-    copy: 'Each monthly GST invoice reconciles 1:1 against verified GPS shift logs and ships with EPFO ECR challans and ESIC receipts attached.',
+    label: 'Monthly Report',
+    eyebrow: 'Step 04 • Committee Summary',
+    title: 'Clear monthly reports for the committee or facility head.',
+    copy: 'Each billing cycle includes an organised summary of GPS attendance logs, completed checklist items, and resolved site tickets.',
     theme: 'parchment',
   },
 ];
@@ -234,7 +234,7 @@ export const StickyStoryTheater: React.FC = () => {
                         </div>
                       </div>
                       <div className="mt-5 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 font-mono text-xs text-white">
-                        Baner Society Gate • ±4.2m GPS Verified
+                        Sample Site Gate · GPS Check Active
                       </div>
                     </motion.div>
                   )}
@@ -255,9 +255,9 @@ export const StickyStoryTheater: React.FC = () => {
                         <span>18 / 18 DONE</span>
                       </div>
                       {[
-                        { zone: 'Wing A Lobby & Glass', time: '06:42 AM' },
-                        { zone: 'ICU Scrub Corridor', time: '07:15 AM' },
-                        { zone: 'Basement Waste Bay', time: '08:05 AM' },
+                        { zone: 'Wing A Lobby & Glass', time: 'Sample shift' },
+                        { zone: 'OPD Waiting Corridor', time: 'Sample shift' },
+                        { zone: 'Basement Waste Bay', time: 'Sample shift' },
                       ].map((row, i) => (
                         <motion.div
                           key={row.zone}
@@ -289,11 +289,11 @@ export const StickyStoryTheater: React.FC = () => {
                         <div className="flex items-center gap-3">
                           <Zap className="h-5 w-5 text-[#FF6B57]" />
                           <div>
-                            <div className="text-sm font-bold text-[#1A1512]">Baner Hub → Site Gate</div>
-                            <div className="text-xs text-[#1A1512]/65">KYC Standby Reliever</div>
+                            <div className="text-sm font-bold text-[#1A1512]">Standby Reliever Offer</div>
+                            <div className="text-xs text-[#1A1512]/65">Supervisor-assigned shift cover</div>
                           </div>
                         </div>
-                        <span className="font-mono text-sm font-extrabold text-[#1668E3]">11m 40s</span>
+                        <span className="font-mono text-xs font-semibold text-[#1668E3]">Sample data</span>
                       </div>
 
                       <div className="relative my-9 flex items-center">
@@ -324,13 +324,13 @@ export const StickyStoryTheater: React.FC = () => {
                       className="w-full space-y-3"
                     >
                       <div className="flex items-center gap-2 font-mono text-xs font-bold text-[#1668E3]">
-                        <FileCheck2 className="h-4 w-4" /> STATUTORY AUDIT PACK
+                        <FileCheck2 className="h-4 w-4" /> MONTHLY COMMITTEE REPORT (SAMPLE)
                       </div>
                       {[
-                        { label: 'GPS-Verified Shift Match', badge: '100.0%' },
-                        { label: 'EPFO ECR Challan PDF', badge: 'Attached' },
-                        { label: 'ESIC Contribution Receipt', badge: 'Attached' },
-                        { label: 'Phantom Shifts Billed', badge: '0%' },
+                        { label: 'GPS-Checked Shift Logs', badge: 'Included' },
+                        { label: 'Shift Photo Checklists', badge: 'Included' },
+                        { label: 'Reliever Coverage Summary', badge: 'Included' },
+                        { label: 'Site Ticket Status', badge: 'Included' },
                       ].map((item) => (
                         <div
                           key={item.label}

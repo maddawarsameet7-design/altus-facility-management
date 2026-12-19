@@ -1,0 +1,317 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { siteConfig } from '../config/site';
+
+export function getStaticPaths() {
+  const showPosPage = process.env.SHOW_POS_PAGE === 'true' || import.meta.env.SHOW_POS_PAGE === 'true';
+  if (!showPosPage) {
+    return [];
+  }
+  return [{ params: { pos: 'restaurant-pos' } }];
+}
+
+const posIndexable = process.env.POS_PAGE_INDEXABLE === 'true' || import.meta.env.POS_PAGE_INDEXABLE === 'true';
+const pageTitle = `Restaurant billing pilot | ${siteConfig.name}`;
+const pageDesc =
+  "Early access for Altsan's restaurant billing pilot: menu and tables, kitchen tickets, GST bills and a day-end report.";
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA';
+---
+
+<Layout
+  title={pageTitle}
+  description={pageDesc}
+  canonicalPath="/restaurant-pos"
+  forceNoindex={!posIndexable}
+>
+  <header class="page-header">
+    <div class="container">
+      <span class="eyebrow-light">Early Access Pilot</span>
+      <h1 class="page-title">Billing and kitchen tickets for restaurants, now in early access</h1>
+      <p class="page-subtitle">
+        We're testing a simple billing system for restaurants and cloud kitchens: menu and tables, kitchen tickets, GST bills and a day-end report. We're looking for a few restaurants to try it with us.
+      </p>
+    </div>
+  </header>
+
+  <section class="section bg-white">
+    <div class="container pos-grid">
+      <div>
+        <div class="scope-card">
+          <h2>Included in this pilot</h2>
+          <ul>
+            <li>Menu, tables and orders</li>
+            <li>Kitchen display</li>
+            <li>GST bill printing on thermal printers</li>
+            <li>Split payments</li>
+            <li>Day-end report</li>
+            <li>Manual entry of Swiggy and Zomato orders</li>
+          </ul>
+        </div>
+
+        <div class="scope-card scope-muted" style="margin-top: 1.5rem;">
+          <h2>Not included yet</h2>
+          <ul>
+            <li>Inventory and recipes</li>
+            <li>Automatic aggregator integration</li>
+            <li>Multi-outlet reports</li>
+          </ul>
+        </div>
+
+        <div class="sample-preview-card" style="margin-top: 1.5rem;">
+          <div class="sample-header">
+            <span class="sample-badge">Sample data</span>
+            <span class="sample-title">Sample Restaurant — Counter &amp; Kitchen View</span>
+          </div>
+          <div class="sample-body">
+            <div class="sample-row">
+              <span>Table T-04 · Dine-in</span>
+              <span>KOT Sent · GST Bill Ready</span>
+            </div>
+            <div class="sample-row">
+              <span>Takeaway #108 · Split Payment</span>
+              <span>UPI + Cash</span>
+            </div>
+            <div class="sample-row">
+              <span>Manual Swiggy / Zomato Order</span>
+              <span>Logged in Day-End Report</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="waitlist-box">
+        <h2>Join the restaurant billing pilot</h2>
+        <p class="waitlist-intro">
+          Tell us about your outlet and current billing setup.
+        </p>
+
+        <form id="pos-waitlist-form" class="contact-form" novalidate>
+          <div style="display: none;" aria-hidden="true">
+            <label for="pos-website-hp">Leave this empty</label>
+            <input type="text" id="pos-website-hp" name="b_website_hp" tabindex="-1" autocomplete="off" />
+          </div>
+          <input type="hidden" name="form_ts" id="pos_form_ts" value="" />
+
+          <div class="form-group">
+            <label for="pos-restaurant" class="form-label">Restaurant Name <span class="req">*</span></label>
+            <input type="text" id="pos-restaurant" name="restaurant_name" required maxlength="100" class="form-input" placeholder="e.g. Sample Kitchen" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="pos-city" class="form-label">City <span class="req">*</span></label>
+              <input type="text" id="pos-city" name="city" required maxlength="60" class="form-input" placeholder="Your city" />
+            </div>
+            <div class="form-group">
+              <label for="pos-outlets" class="form-label">Number of Outlets <span class="req">*</span></label>
+              <input type="number" id="pos-outlets" name="outlets" required min="1" max="500" class="form-input" placeholder="1" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="pos-current" class="form-label">Current Billing System</label>
+            <input type="text" id="pos-current" name="current_system" maxlength="100" class="form-input" placeholder="e.g. Paper bill book, desktop billing, none" />
+          </div>
+
+          <div class="form-group">
+            <label for="pos-contact" class="form-label">Contact Name, Phone or Email <span class="req">*</span></label>
+            <input type="text" id="pos-contact" name="contact" required maxlength="120" class="form-input" placeholder="Name + phone or email" />
+          </div>
+
+          <div class="form-group">
+            <label class="consent-label">
+              <input type="checkbox" id="pos-consent" name="consent" required />
+              <span>I agree to Altsan contacting me regarding the restaurant billing pilot.</span>
+            </label>
+          </div>
+
+          <div class="cf-turnstile" data-sitekey={turnstileSiteKey}></div>
+
+          <div id="pos-form-status" class="form-status" aria-live="polite"></div>
+
+          <button type="submit" id="pos-submit-btn" class="btn btn-primary" style="width: 100%; margin-top: 0.75rem;">
+            Request early access
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script is:inline>
+  (function () {
+    const form = document.getElementById('pos-waitlist-form');
+    const tsInput = document.getElementById('pos_form_ts');
+    const statusBox = document.getElementById('pos-form-status');
+    const submitBtn = document.getElementById('pos-submit-btn');
+    if (tsInput) tsInput.value = String(Date.now());
+    if (!form) return;
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (statusBox) {
+        statusBox.textContent = '';
+        statusBox.className = 'form-status';
+      }
+      const restaurant = form.restaurant_name.value.trim();
+      const city = form.city.value.trim();
+      const outlets = form.outlets.value.trim();
+      const currentSystem = form.current_system.value.trim();
+      const contact = form.contact.value.trim();
+      const consent = form.consent.checked;
+
+      if (!restaurant || !city || !outlets || !contact || !consent) {
+        if (statusBox) {
+          statusBox.textContent = 'Please fill all required fields and confirm consent.';
+          statusBox.classList.add('is-error');
+        }
+        return;
+      }
+
+      if (submitBtn) submitBtn.setAttribute('disabled', 'true');
+      try {
+        const res = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: contact,
+            email: contact.includes('@') ? contact : 'inquiries@altsan.com',
+            phone: contact,
+            organization: restaurant,
+            facility_type: 'Restaurant Billing Pilot',
+            message: `City: ${city} | Outlets: ${outlets} | Current system: ${currentSystem || 'Not specified'} | Contact: ${contact}`,
+            consent,
+            b_website_hp: form.b_website_hp.value,
+            form_ts: form.form_ts.value,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          if (statusBox) {
+            statusBox.textContent = data.message || 'Unable to submit inquiry right now.';
+            statusBox.classList.add('is-error');
+          }
+        } else if (statusBox) {
+          statusBox.textContent = data.message || 'Request received.';
+          statusBox.classList.add('is-success');
+          form.reset();
+        }
+      } catch {
+        if (statusBox) {
+          statusBox.textContent = 'Network error. Please write directly to inquiries@altsan.com.';
+          statusBox.classList.add('is-error');
+        }
+      } finally {
+        if (submitBtn) submitBtn.removeAttribute('disabled');
+      }
+    });
+  })();
+</script>
+
+<style>
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+  .btn-primary {
+    background: #1668E3;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 999px;
+    padding: 0.8rem 1.4rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-primary:hover {
+    background: #1254B8;
+  }
+  .page-header {
+    background: #1A1512;
+    color: #FAF3E0;
+    padding: 4.5rem 0 3.5rem;
+  }
+  .eyebrow-light {
+    font-family: monospace;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: #FF8573;
+    display: block;
+    margin-bottom: 0.75rem;
+  }
+  .page-title {
+    font-size: clamp(1.9rem, 3.6vw, 2.8rem);
+    line-height: 1.15;
+    margin: 0 0 1rem;
+    max-width: 780px;
+  }
+  .page-subtitle {
+    color: rgba(250, 243, 224, 0.82);
+    max-width: 680px;
+    line-height: 1.65;
+    margin: 0;
+  }
+  .section { padding: 3.5rem 0; }
+  .pos-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 2.5rem;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .pos-grid { grid-template-columns: 1fr; }
+  }
+  .scope-card, .sample-preview-card, .waitlist-box {
+    border: 1px solid #E5DFD3;
+    border-radius: 16px;
+    padding: 1.5rem;
+    background: #FFFFFF;
+  }
+  .scope-muted { background: #FAF7F2; }
+  .scope-card h2, .waitlist-box h2 { margin: 0 0 0.85rem; font-size: 1.25rem; }
+  .scope-card ul { margin: 0; padding-left: 1.25rem; line-height: 1.75; }
+  .sample-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .sample-badge {
+    font-family: monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: #FEF3C7;
+    color: #92400E;
+    font-weight: 700;
+  }
+  .sample-title { font-weight: 600; font-size: 0.95rem; }
+  .sample-body { display: flex; flex-direction: column; gap: 0.6rem; }
+  .sample-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid #ECE7DC;
+    border-radius: 8px;
+    font-size: 0.88rem;
+  }
+  .waitlist-intro { margin: 0 0 1.25rem; color: #57534E; font-size: 0.92rem; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .form-group { margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.35rem; }
+  .form-label { font-size: 0.85rem; font-weight: 600; }
+  .form-input {
+    padding: 0.65rem 0.8rem;
+    border: 1px solid #D6D3CD;
+    border-radius: 8px;
+    font-size: 0.95rem;
+  }
+  .consent-label { display: flex; align-items: flex-start; gap: 0.55rem; font-size: 0.85rem; }
+  .form-status { margin-top: 0.5rem; font-size: 0.88rem; min-height: 1.25rem; }
+  .form-status.is-error { color: #991B1B; }
+  .form-status.is-success { color: #166534; }
+</style>
+

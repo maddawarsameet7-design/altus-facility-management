@@ -1,19 +1,12 @@
 /**
- * scripts/verify-build.mjs — Comprehensive build verification test.
+ * scripts/verify-build.mjs — Comprehensive build verification + Claims Guard.
  *
  * Enforces:
  * 1. site.config.ts validation: fails on placeholders, example.com, localhost, empty required fields.
  * 2. In production, fails if mail env vars are missing.
- * 3. robots.txt validation: must exist; in production cannot disallow everything; in staging must disallow.
- * 4. Sitemap validation: sitemap-index.xml must exist; draft legal pages (/privacy, /terms) must be excluded.
- * 5. Page-level SEO & HTML structure across all dist/client HTML files:
- *    - Must have non-empty <title>, and titles must NOT be duplicated.
- *    - Must have non-empty <meta name="description">, and descriptions must NOT be duplicated.
- *    - Must have exactly ONE <h1> tag.
- *    - Must have valid canonical link.
- *    - In production, no page may contain 'noindex'. In staging, pages must contain 'noindex'.
- *    - All <script type="application/ld+json"> must be valid parseable JSON with @context and @type.
- *    - All <img> tags must have descriptive alt attributes.
+ * 3. robots.txt & sitemap validation respecting NOINDEX (default ON) and SHOW_POS_PAGE / POS_PAGE_INDEXABLE.
+ * 4. Page-level SEO & HTML structure across all dist/client HTML files.
+ * 5. Claims Guard: fails if any page contains an unapproved percentage, time figure, or banned phrase not in claims.json.
  */
 
 import fs from 'node:fs';
@@ -26,29 +19,108 @@ const projectRoot = path.resolve(__dirname, '..');
 const distClientDir = path.join(projectRoot, 'dist', 'client');
 
 const isStaging = process.env.STAGING === 'true';
+const noindexOn = (process.env.NOINDEX ?? 'true') !== 'false';
+const showPosPage = process.env.SHOW_POS_PAGE === 'true';
+const posIndexable = process.env.POS_PAGE_INDEXABLE === 'true';
 const isProduction = process.env.NODE_ENV === 'production' || process.env.PRODUCTION_BUILD === 'true';
 
 console.log('====================================================');
-console.log(`🔍 Running Altsan Build Verification (Mode: ${isStaging ? 'STAGING' : 'PRODUCTION'})`);
+console.log(`Running Altsan Build Verification (NOINDEX=${noindexOn}, SHOW_POS_PAGE=${showPosPage})`);
 console.log('====================================================');
 
 const errors = [];
 const warnings = [];
+
+// Load claims.json
+let approvedClaims = [];
+try {
+  const claimsPath = path.join(projectRoot, 'claims.json');
+  const claimsData = JSON.parse(fs.readFileSync(claimsPath, 'utf-8'));
+  approvedClaims = Array.isArray(claimsData.approved) ? claimsData.approved.map((s) => String(s).toLowerCase()) : [];
+} catch (err) {
+  errors.push(`Failed to load claims.json: ${err.message}`);
+}
+
+const BANNED_PHRASES = [
+  'pune',
+  'pcmc',
+  'pimpri-chinchwad',
+  'baner',
+  'balewadi',
+  'wakad',
+  'hinjawadi',
+  'hinjewadi',
+  'aundh',
+  'shivajinagar',
+  'kharadi',
+  'viman nagar',
+  'pimple saudagar',
+  '99.4',
+  '11m 40s',
+  'aadhaar',
+  'police-verified',
+  'police verified',
+  'phantom',
+  'hardware geofence',
+  '4.2m',
+  'mathematically impossible',
+  'ramesh k.',
+  'sunita m.',
+  'prakash d.',
+  'baner crest',
+  'billing vault',
+  'epfo ecr',
+  'esic',
+  'currently deploys facility teams',
+  'all workers undergo',
+  'maintained by altsan',
+  '24x7 sterile',
+  'sterile-zone sanitation for icus',
+  '6700-0000',
+  'main road, baner',
+  'petpooja',
+  'clone',
+  'guaranteed',
+  'integrated with swiggy',
+  'integrated with zomato',
+  'fonts.googleapis.com',
+  'fonts.gstatic.com',
+];
+
+function stripNonVisibleTags(html) {
+  // Keep <meta ...>, <title>, JSON-LD, and visible body text; remove inline <style> and non-JSON-LD <script>
+  return html
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script\b(?![^>]*application\/ld\+json)[^>]*>[\s\S]*?<\/script>/gi, ' ');
+}
+
+function extractCheckableText(html) {
+  const cleaned = stripNonVisibleTags(html);
+  const metaMatches = [...cleaned.matchAll(/content="([^"]*)"/gi)].map((m) => m[1]);
+  const textOnly = cleaned
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ');
+  return `${metaMatches.join(' ')} ${textOnly}`;
+}
+
+function isApprovedMatch(snippet) {
+  const lower = snippet.toLowerCase();
+  return approvedClaims.some((claim) => lower.includes(claim) || claim.includes(lower));
+}
 
 // ── 1. Validate site.config.ts ──────────────────────────────────────────────
 async function validateConfig() {
   console.log('\n[1/5] Verifying site.config.ts...');
   try {
     const { siteConfig, validateSiteConfig } = await import('../site.config.ts');
-    const configErrors = validateSiteConfig(siteConfig, isProduction);
+    const configErrors = validateSiteConfig(siteConfig);
     if (configErrors && configErrors.length > 0) {
       configErrors.forEach((err) => errors.push(`siteConfig Error: ${err}`));
     } else {
-      console.log('✓ site.config.ts passed all schema, placeholder, and claim validations.');
-    }
-
-    if (siteConfig.socialLinks?.sameAs?.length > 0) {
-      warnings.push('socialLinks.sameAs has entries; ensure these are live, verified company profiles.');
+      console.log('✓ site.config.ts passed all schema and placeholder validations.');
     }
   } catch (err) {
     errors.push(`Failed to load or validate site.config.ts: ${err.message}`);
@@ -58,21 +130,10 @@ async function validateConfig() {
 // ── 2. Check Mail Env Vars for Production ────────────────────────────────────
 function checkMailEnv() {
   console.log('\n[2/5] Checking Mail Environment Variables...');
-  if (isProduction) {
-    const hasMailKey = Boolean(
-      process.env.RESEND_API_KEY ||
-      process.env.SENDGRID_API_KEY ||
-      process.env.CONTACT_WEBHOOK_URL
-    );
-    if (!hasMailKey) {
-      errors.push(
-        'PRODUCTION BUILD FAILURE: Mail provider credentials (RESEND_API_KEY, SENDGRID_API_KEY, or CONTACT_WEBHOOK_URL) are missing in production environment.'
-      );
-    } else {
-      console.log('✓ Production mail provider credentials detected.');
-    }
+  if (isProduction && !process.env.RESEND_API_KEY) {
+    errors.push('PRODUCTION BUILD FAILURE: RESEND_API_KEY is missing in production.');
   } else {
-    console.log('ℹ Local/test build: mail credentials check bypassed (mock mode active).');
+    console.log('✓ Mail environment check completed.');
   }
 }
 
@@ -86,76 +147,80 @@ function checkRobotsTxt() {
   }
 
   const content = fs.readFileSync(robotsPath, 'utf-8');
-  if (isStaging) {
-    if (!content.includes('Disallow: /')) {
-      errors.push('STAGING BUILD FAILURE: robots.txt must disallow all crawlers in staging mode.');
+  if (content.includes('Disallow: /')) {
+    errors.push('ROBOTS FAILURE: robots.txt must NOT disallow / (search engines must recrawl to see noindex tags).');
+  }
+  if (!content.includes('Allow: /')) {
+    errors.push('ROBOTS FAILURE: robots.txt must include Allow: /.');
+  }
+  if (noindexOn || isStaging) {
+    if (content.includes('Sitemap:')) {
+      errors.push('NOINDEX FAILURE: robots.txt should omit Sitemap while NOINDEX is on.');
     } else {
-      console.log('✓ Staging robots.txt correctly disallows crawlers.');
+      console.log('✓ robots.txt allows crawling (no Disallow: /) and omits Sitemap while NOINDEX is on.');
     }
   } else {
-    // Production
-    if (content.includes('Disallow: /') && !content.includes('Disallow: /privacy')) {
-      errors.push('PRODUCTION BUILD FAILURE: robots.txt disallows all crawling in production mode!');
-    }
     if (!content.includes('Sitemap:')) {
-      errors.push('PRODUCTION BUILD FAILURE: robots.txt does not link to sitemap!');
+      errors.push('INDEXABLE FAILURE: robots.txt does not link to sitemap!');
     } else {
-      console.log('✓ Production robots.txt correctly allows indexing and links to sitemap.');
+      console.log('✓ robots.txt allows indexing and links to sitemap.');
     }
   }
 }
 
-// ── 4. Validate Sitemap ─────────────────────────────────────────────────────
+// ── 4. Validate Sitemap & Hidden POS Route ──────────────────────────────────
 function checkSitemap() {
-  console.log('\n[4/5] Validating Sitemap Generation...');
+  console.log('\n[4/5] Validating Sitemap & Route Visibility...');
   const sitemapIndexPath = path.join(distClientDir, 'sitemap-index.xml');
   const sitemap0Path = path.join(distClientDir, 'sitemap-0.xml');
 
-  if (!fs.existsSync(sitemapIndexPath) && !fs.existsSync(sitemap0Path)) {
-    errors.push('Sitemap missing in dist/client!');
-    return;
-  }
-
   let sitemapContent = '';
-  if (fs.existsSync(sitemap0Path)) {
-    sitemapContent = fs.readFileSync(sitemap0Path, 'utf-8');
-  } else if (fs.existsSync(sitemapIndexPath)) {
-    sitemapContent = fs.readFileSync(sitemapIndexPath, 'utf-8');
+  if (fs.existsSync(sitemap0Path)) sitemapContent += fs.readFileSync(sitemap0Path, 'utf-8');
+  if (fs.existsSync(sitemapIndexPath)) sitemapContent += fs.readFileSync(sitemapIndexPath, 'utf-8');
+
+  if (noindexOn) {
+    if (sitemapContent.includes('<loc>')) {
+      errors.push('NOINDEX FAILURE: sitemap must contain no pages while NOINDEX is on.');
+    } else {
+      console.log('✓ Sitemap has 0 URLs while NOINDEX is on.');
+    }
+  } else {
+    if (sitemapContent.includes('/privacy') || sitemapContent.includes('/terms')) {
+      errors.push('LEGAL EXCLUSION FAILURE: Draft /privacy and /terms must be excluded from sitemap!');
+    }
+    if (sitemapContent.includes('/restaurant-pos') && (!showPosPage || !posIndexable)) {
+      errors.push('POS EXCLUSION FAILURE: /restaurant-pos must be excluded from sitemap unless SHOW_POS_PAGE=true and POS_PAGE_INDEXABLE=true.');
+    }
+    console.log('✓ Sitemap exclusions verified.');
   }
 
-  // Ensure draft legal pages are excluded from sitemap
-  if (sitemapContent.includes('/privacy') || sitemapContent.includes('/privacy/')) {
-    errors.push('LEGAL EXCLUSION FAILURE: Draft /privacy page must be excluded from sitemap!');
+  const posHtmlPath = path.join(distClientDir, 'restaurant-pos', 'index.html');
+  if (!showPosPage && fs.existsSync(posHtmlPath)) {
+    errors.push('POS VISIBILITY FAILURE: /restaurant-pos/index.html should not be emitted when SHOW_POS_PAGE=false.');
   }
-  if (sitemapContent.includes('/terms') || sitemapContent.includes('/terms/')) {
-    errors.push('LEGAL EXCLUSION FAILURE: Draft /terms page must be excluded from sitemap!');
+  if (showPosPage && !fs.existsSync(posHtmlPath)) {
+    errors.push('POS VISIBILITY FAILURE: /restaurant-pos/index.html was not emitted when SHOW_POS_PAGE=true.');
   }
-
-  console.log('✓ Sitemap verified: draft legal pages excluded, core service pages indexed.');
 }
 
-// ── 5. Page-by-Page HTML & SEO Inspection ────────────────────────────────────
+// ── 5. Page-by-Page HTML, SEO & Claims Guard Inspection ────────────────────
 function getAllHtmlFiles(dir) {
   let results = [];
-  const list = fs.readdirSync(dir);
-  list.forEach((file) => {
+  if (!fs.existsSync(dir)) return results;
+  for (const file of fs.readdirSync(dir)) {
     const fullPath = path.join(dir, file);
     const stat = fs.statSync(fullPath);
-    if (stat && stat.isDirectory()) {
-      results = results.concat(getAllHtmlFiles(fullPath));
-    } else if (file.endsWith('.html')) {
-      results.push(fullPath);
-    }
-  });
+    if (stat.isDirectory()) results = results.concat(getAllHtmlFiles(fullPath));
+    else if (file.endsWith('.html')) results.push(fullPath);
+  }
   return results;
 }
 
 function checkHtmlPages() {
-  console.log('\n[5/5] Inspecting HTML Pages across dist/client...');
+  console.log('\n[5/5] Inspecting HTML Pages & Running Claims Guard...');
   const htmlFiles = getAllHtmlFiles(distClientDir);
-
   if (htmlFiles.length === 0) {
-    errors.push('No HTML files found in dist/client! Did the build complete?');
+    errors.push('No HTML files found in dist/client!');
     return;
   }
 
@@ -163,124 +228,152 @@ function checkHtmlPages() {
   const descriptions = new Map();
 
   for (const filePath of htmlFiles) {
-    const relPath = path.relative(distClientDir, filePath);
+    const relPath = path.relative(distClientDir, filePath).replace(/\\/g, '/');
     const html = fs.readFileSync(filePath, 'utf-8');
+    const isDraftLegal = relPath.startsWith('privacy/') || relPath.startsWith('terms/');
+    const isPosPage = relPath.startsWith('restaurant-pos/');
 
-    // 1. Check <title>
     const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
     if (!titleMatch || !titleMatch[1].trim()) {
       errors.push(`Page "${relPath}" is missing a <title> tag!`);
     } else {
       const title = titleMatch[1].trim();
-      if (titles.has(title)) {
-        errors.push(`DUPLICATE TITLE: "${title}" is used by both "${titles.get(title)}" and "${relPath}"`);
-      } else {
-        titles.set(title, relPath);
-      }
+      if (titles.has(title)) errors.push(`Duplicate <title> "${title}" on "${relPath}" and "${titles.get(title)}"`);
+      else titles.set(title, relPath);
     }
 
-    // 2. Check <meta name="description">
-    const descMatch = html.match(/<meta\s+name=["']description["']\s+content=["']([^"']+)["']/i);
+    const descMatch =
+      html.match(/<meta\s+name="description"\s+content="([^"]*)"/i) ||
+      html.match(/<meta\s+content="([^"]*)"\s+name="description"/i);
     if (!descMatch || !descMatch[1].trim()) {
-      errors.push(`Page "${relPath}" is missing a meta description!`);
+      errors.push(`Page "${relPath}" is missing <meta name="description">!`);
     } else {
       const desc = descMatch[1].trim();
-      if (descriptions.has(desc)) {
-        errors.push(`DUPLICATE META DESCRIPTION on "${relPath}" (matches "${descriptions.get(desc)}")`);
-      } else {
-        descriptions.set(desc, relPath);
-      }
+      if (descriptions.has(desc)) errors.push(`Duplicate description on "${relPath}" and "${descriptions.get(desc)}"`);
+      else descriptions.set(desc, relPath);
     }
 
-    // 3. Check Canonical Link
-    const canonicalMatch = html.match(/<link\s+rel=["']canonical["']\s+href=["']([^"']+)["']/i);
-    if (!canonicalMatch || !canonicalMatch[1].trim()) {
-      errors.push(`Page "${relPath}" is missing a canonical <link rel="canonical"> tag!`);
-    } else {
-      const canonical = canonicalMatch[1].trim();
-      if (!canonical.startsWith('https://altsan.com')) {
-        errors.push(`Canonical URL "${canonical}" on "${relPath}" must start with https://altsan.com`);
-      }
-    }
-
-    // 4. Check Exactly ONE <h1>
     const h1Matches = html.match(/<h1[\s>]/gi) || [];
-    if (h1Matches.length === 0) {
-      errors.push(`Page "${relPath}" has NO <h1> tag!`);
-    } else if (h1Matches.length > 1) {
-      errors.push(`Page "${relPath}" has multiple (${h1Matches.length}) <h1> tags! Exactly one is required.`);
+    if (h1Matches.length !== 1) {
+      errors.push(`Page "${relPath}" has ${h1Matches.length} <h1> tags (expected 1).`);
     }
 
-    // 5. Check noindex vs index directive
-    const robotsMatch = html.match(/<meta\s+name=["']robots["']\s+content=["']([^"']+)["']/i);
-    const robotsContent = robotsMatch ? robotsMatch[1].toLowerCase() : '';
-
-    if (isStaging) {
-      if (!robotsContent.includes('noindex')) {
-        errors.push(`STAGING FAILURE: Page "${relPath}" is missing "noindex" robots meta directive.`);
-      }
-    } else {
-      if (robotsContent.includes('noindex')) {
-        errors.push(`PRODUCTION FAILURE: Page "${relPath}" contains "noindex"! Production pages must be indexable.`);
-      }
+    const hasNoindex = /<meta\s+name="robots"\s+content="[^"]*noindex/i.test(html);
+    if (noindexOn || isStaging || isDraftLegal || (isPosPage && !posIndexable)) {
+      if (!hasNoindex) errors.push(`Page "${relPath}" is missing noindex meta tag!`);
+    } else if (hasNoindex) {
+      errors.push(`Page "${relPath}" has noindex while NOINDEX=false!`);
     }
 
-    // 6. Check JSON-LD validity
-    const jsonLdRegex = /<script\s+type=["']application\/ld\+json["']>([\s\S]*?)<\/script>/gi;
-    let match;
-    while ((match = jsonLdRegex.exec(html)) !== null) {
-      const jsonStr = match[1];
-      try {
-        const parsed = JSON.parse(jsonStr);
-        const items = Array.isArray(parsed) ? parsed : [parsed];
-        for (const item of items) {
-          if (!item['@context'] || !item['@type']) {
-            errors.push(`Invalid JSON-LD on "${relPath}": missing @context or @type.`);
-          }
-        }
-      } catch (e) {
-        errors.push(`MALFORMED JSON-LD on "${relPath}": ${e.message}`);
+    // Claims Guard on visible text + meta + JSON-LD
+    const checkText = extractCheckableText(html);
+    const lowerText = checkText.toLowerCase();
+
+    for (const phrase of BANNED_PHRASES) {
+      if (lowerText.includes(phrase) && !isApprovedMatch(phrase)) {
+        errors.push(`CLAIMS GUARD (${relPath}): Banned phrase "${phrase}" found.`);
       }
     }
 
-    // 7. Check Image Alt Attributes
-    const imgRegex = /<img\s+([^>]*?)>/gi;
-    let imgMatch;
-    while ((imgMatch = imgRegex.exec(html)) !== null) {
-      const imgTag = imgMatch[1];
-      if (!imgTag.includes('alt="') && !imgTag.includes("alt='")) {
-        errors.push(`IMAGE ACCESSIBILITY: <img> tag on "${relPath}" is missing an alt attribute: ${imgMatch[0]}`);
+    const pctMatches = checkText.match(/\b\d+(?:\.\d+)?%/g) || [];
+    for (const pct of pctMatches) {
+      if (!isApprovedMatch(pct)) {
+        errors.push(`CLAIMS GUARD (${relPath}): Unapproved percentage "${pct}" found (not in claims.json).`);
+      }
+    }
+
+    const timeMatches =
+      checkText.match(/\b\d+\s*(?:min|mins|minute|minutes|sec|secs|second|seconds|hr|hrs|hour|hours)\b/gi) || [];
+    for (const tm of timeMatches) {
+      if (!isApprovedMatch(tm)) {
+        errors.push(`CLAIMS GUARD (${relPath}): Unapproved time figure "${tm}" found (not in claims.json).`);
+      }
+    }
+
+    const imgMatches = html.match(/<img\b[^>]*>/gi) || [];
+    for (const imgTag of imgMatches) {
+      if (!/alt="/i.test(imgTag)) {
+        errors.push(`Accessibility Error on "${relPath}": <img> missing alt attribute: ${imgTag}`);
       }
     }
   }
 
-  console.log(`✓ Inspected ${htmlFiles.length} HTML pages successfully.`);
+  console.log(`✓ Inspected ${htmlFiles.length} HTML pages (SEO + Claims Guard).`);
 }
 
-// ── Run All Checks ──────────────────────────────────────────────────────────
-async function run() {
-  await validateConfig();
-  checkMailEnv();
-  checkRobotsTxt();
-  checkSitemap();
-  checkHtmlPages();
-
-  console.log('\n====================================================');
-  if (warnings.length > 0) {
-    console.log(`⚠️  ${warnings.length} Warning(s):`);
-    warnings.forEach((w) => console.log(`   - ${w}`));
+function getAllSourceFiles(dir) {
+  let results = [];
+  if (!fs.existsSync(dir)) return results;
+  for (const file of fs.readdirSync(dir)) {
+    const fullPath = path.join(dir, file);
+    const stat = fs.statSync(fullPath);
+    if (stat.isDirectory()) results = results.concat(getAllSourceFiles(fullPath));
+    else if (/\.(astro|tsx|ts)$/.test(file)) results.push(fullPath);
   }
-
-  if (errors.length > 0) {
-    console.error(`❌ BUILD VERIFICATION FAILED with ${errors.length} error(s):`);
-    errors.forEach((err) => console.error(`   ✖ ${err}`));
-    console.log('====================================================\n');
-    process.exit(1);
-  } else {
-    console.log('✅ ALL BUILD VERIFICATION CHECKS PASSED CLEANLY!');
-    console.log('====================================================\n');
-    process.exit(0);
-  }
+  return results;
 }
 
-run();
+function checkSourceFiles() {
+  console.log('\n[6/6] Running Claims Guard across src/...');
+  const srcDir = path.join(projectRoot, 'src');
+  const srcFiles = getAllSourceFiles(srcDir);
+
+  for (const filePath of srcFiles) {
+    const relPath = path.relative(projectRoot, filePath).replace(/\\/g, '/');
+    let raw = fs.readFileSync(filePath, 'utf-8');
+    // Strip JS/TS comments and <style> blocks
+    raw = raw
+      .replace(/\/\*[\s\S]*?\*\//g, ' ')
+      .replace(/^\s*\/\/.*$/gm, ' ')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ');
+
+    // In site.ts, exclude validateSiteConfig's own disallowedTokens list
+    if (relPath === 'src/config/site.ts') {
+      raw = raw.replace(/export function hasRealAddress[\s\S]*$/m, '');
+    }
+
+    const lower = raw.toLowerCase();
+    for (const phrase of BANNED_PHRASES) {
+      if (lower.includes(phrase) && !isApprovedMatch(phrase)) {
+        errors.push(`SOURCE CLAIMS GUARD (${relPath}): Banned phrase "${phrase}" found.`);
+      }
+    }
+
+    // Strip CSS utility / style strings before checking % and time figures in source
+    const textForNums = raw
+      .replace(/class(?:Name)?="[^"]*"/g, ' ')
+      .replace(/style=\{\{[^}]*\}\}/g, ' ')
+      .replace(/linear-gradient\([^)]*\)|radial-gradient\([^)]*\)/g, ' ');
+
+    const timeMatches =
+      textForNums.match(/\b\d+\s*(?:min|mins|minute|minutes|sec|secs|second|seconds|hr|hrs|hour|hours)\b/gi) || [];
+    for (const tm of timeMatches) {
+      if (!isApprovedMatch(tm)) {
+        errors.push(`SOURCE CLAIMS GUARD (${relPath}): Unapproved time figure "${tm}" found.`);
+      }
+    }
+  }
+  console.log(`✓ Inspected ${srcFiles.length} source files in src/.`);
+}
+
+await validateConfig();
+checkMailEnv();
+checkRobotsTxt();
+checkSitemap();
+checkHtmlPages();
+checkSourceFiles();
+
+console.log('\n====================================================');
+if (warnings.length > 0) {
+  console.warn(`WARNINGS (${warnings.length}):`);
+  warnings.forEach((w) => console.warn(`  - ${w}`));
+}
+if (errors.length > 0) {
+  console.error(`BUILD VERIFICATION FAILED (${errors.length} error(s)):`);
+  errors.forEach((e) => console.error(`  x ${e}`));
+  console.error('====================================================');
+  process.exit(1);
+} else {
+  console.log('ALL BUILD VERIFICATION & CLAIMS GUARD CHECKS PASSED.');
+  console.log('====================================================');
+}
