@@ -5,14 +5,12 @@ Altus is a production-ready, multitenant managed staffing platform connecting cl
 ## 🚀 Quality & Tech Stack
 - **Backend**: Django REST Framework + PostgreSQL (Strict multitenancy, SocietyScopedMixin, RBAC-native)
 - **Frontend**: React.js + Modern Vanilla CSS (Client, Supervisor, and Director Dashboards)
-- **Mobile**: React Native Worker Experience (Geofenced attendance, photo tasks, relievers, offline sync)
 - **Security & Storage**: Private object storage with signed URLs, sanitized image pipeline, EXIF stripping
-- **Authentication**: Passwordless phone OTP for workers, HMAC-SHA256 digests, multi-device approval tracking
+- **Authentication**: Passwordless phone OTP, HMAC-SHA256 digests, multi-device approval tracking
 
 ## 📂 Project Structure
 - `/backend`: Core API, staffing engine, housekeeping SLA quality engine, OTP auth, and management commands.
 - `/frontend-web`: Unified client and supervisor management portal.
-- `/mobile-app`: Mobile worker application with geofenced clock-in and photo evidence capture.
 - `render.yaml`: Production infrastructure definition with web service and automated background cron jobs.
 - `docker-compose.yml`: Local multi-service orchestrator (PostgreSQL, Redis, Backend, Frontend).
 
